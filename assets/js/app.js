@@ -51,7 +51,16 @@
   }
   var DBS = loadDB();
   try { var cu = JSON.parse(localStorage.getItem('dcpa_cur2')); if (cu) { S.cur = cu.cur || 'USD'; S.cny = cu.cny || 7.1; } } catch (e) { }
-  function saveDB() { try { localStorage.setItem(LS_DB, JSON.stringify(DBS)); S.dirty = false; markDirtyUI(); } catch (e) { toast(Lt('Browser storage unavailable — export your projects.', '浏览器存储不可用——请导出项目。')); } saveCur(); }
+  function saveDB(quiet) { try { localStorage.setItem(LS_DB, JSON.stringify(DBS)); S.dirty = false; markDirtyUI(); } catch (e) { toast(Lt('Browser storage unavailable — export your projects.', '浏览器存储不可用——请导出项目。')); } saveCur(); backupAfterSave(quiet); }
+  /* copy to the backup folder chosen under My projects (assets/js/backup.js); a quiet save never asks for the browser's permission */
+  function backupAfterSave(quiet) {
+    var BK = window.DCBackup; if (!BK) return;
+    if (quiet) { BK.changed(); return; }
+    BK.saved().then(function (r) {
+      if (r === 'failed') toast(Lt('Saved, but the backup copy failed — see My projects', '已保存，但备份副本失败——请查看“我的项目”'));
+      if (r === 'paused') toast(Lt('Saved. The backup folder needs your permission — see My projects', '已保存。备份文件夹需要您的授权——请查看“我的项目”'));
+    });
+  }
   function saveCur() { try { localStorage.setItem('dcpa_cur2', JSON.stringify({ cur: S.cur, cny: S.cny })); } catch (e) { } }
   /* changes stay in this browser tab until the user saves them to the workspace (or discards them) */
   function touch() { S.dirty = true; markDirtyUI(); }
@@ -415,16 +424,59 @@
   }
   function pageProjects() {
     var n = DBS.projects.length;
-    var h = phead('My projects', '我的项目', 'Projects are saved in this browser. Start a blank project, use a reference as a template, or import a workspace file.', '项目保存在本浏览器中。可新建空白项目、以参考项目为模板，或导入工作区文件。',
+    var h = phead('My projects', '我的项目', 'Projects are saved in this browser; turn on automatic backup below to keep a copy on this computer. Start a blank project, use a reference as a template, or import a workspace file.', '项目保存在本浏览器中；可在下方开启自动备份，在本电脑中保留副本。可新建空白项目、以参考项目为模板，或导入工作区文件。',
       '<div class="row" style="gap:6px"><button type="button" class="btn" data-act="newproj">' + ic('plus') + L('New blank project', '新建空白项目') + '</button><button type="button" class="btn ghost" data-sub="library">' + ic('building') + L('Start from a reference', '从参考项目开始') + '</button>' +
       '<label class="btn ghost" style="cursor:pointer">' + ic('upload') + L('Import', '导入') + '<input type="file" id="fileImport" accept=".json" hidden></label>' + (n ? '<button type="button" class="btn ghost" data-act="exportdb">' + ic('download') + L('Export workspace', '导出工作区') + '</button>' : '') + '</div>');
     if (!n) h += '<div class="card empty"><div class="ficon" style="background:var(--indigo)">' + ic('folder') + '</div><h3>' + L('Your workspace has no projects yet', '工作区暂无项目') + '</h3><p class="muted">' +
       L('Open one of the reference examples below to see a complete assessment (read-only), then use it as a template and edit any value — or start from a blank project.', '可打开下方任一参考示例查看完整评估（只读），再将其用作模板并修改任何参数——或新建空白项目。') + '</p>' +
       '<div class="row" style="justify-content:center"><button type="button" class="btn" data-act="newproj">' + ic('plus') + L('New blank project', '新建空白项目') + '</button><button type="button" class="btn ghost" data-sub="library">' + ic('building') + L('Browse the reference library', '浏览参考项目库') + '</button></div></div>';
     else h += projectsTable();
+    h += backupCard();
     h += '<div class="phead" style="margin-top:22px"><div><h3 style="margin:0">' + L('Reference examples', '参考示例') + '</h3><div class="small muted">' + L('Benchmark designs in Indonesian locations with the complete assessment — view one read-only, or use it as a template for a new project.', '位于印尼各地的基准设计，含完整评估——可只读查看，或用作新项目模板。') + '</div></div><button type="button" class="btn small ghost" data-sub="library">' + L('All references →', '全部参考项目 →') + '</button></div>' +
       '<div class="grid g3">' + DB.references.filter(isArch).map(exCard).join('') + '</div>';
     return h;
+  }
+  /* ---------- automatic backup to a folder on this computer (assets/js/backup.js) */
+  function backupCard() {
+    var BK = window.DCBackup; if (!BK) return '';
+    var st = BK.state(), nm = '<b>' + esc(st.name || Lt('the chosen folder', '所选文件夹')) + '</b>', chip = '', text, btns = '';
+    function fill(s) { return s.replace('{f}', nm); }
+    function bb(act, icon, en, zh, main) { return '<button type="button" class="btn small' + (main ? '' : ' ghost') + '" data-act="' + act + '">' + (icon ? ic(icon) : '') + L(en, zh) + '</button>'; }
+    var more = bb('bkchoose', 'folder', 'Change folder', '更换文件夹') + bb('bkoff', '', 'Turn off', '关闭');
+    if (!st.supported) {
+      chip = '<span class="chip">' + L('Not available in this browser', '本浏览器不支持') + '</span>';
+      text = L('Automatic backup needs Chrome or Microsoft Edge on a computer. In this browser, use Export workspace above.', '自动备份需要电脑上的Chrome或Microsoft Edge浏览器；在本浏览器中请使用上方的“导出工作区”。');
+    } else if (!st.ready) text = L('Checking the backup folder…', '正在检查备份文件夹…');
+    else if (!st.linked) {
+      chip = '<span class="chip">' + L('Off', '未开启') + '</span>';
+      text = L('Keep a copy of your projects in a folder on this computer, for example your project backup folder. The copy is updated every time you save, so your projects are safe even if this browser’s data is lost.', '在本电脑的文件夹（例如项目备份文件夹）中保留项目副本。每次保存时副本自动更新，即使本浏览器的数据丢失，项目仍然安全。');
+      btns = bb('bkchoose', 'folder', 'Choose backup folder', '选择备份文件夹', true);
+    } else if (st.error) {
+      chip = '<span class="chip coral"><span class="dot"></span>' + L('Last copy failed', '上次备份失败') + '</span>';
+      text = fill(L('The last copy could not be saved to {f}: ', '上次副本未能保存到{f}：')) + esc(st.error) + ' ' + L('Check that the folder still exists, or choose another one.', '请确认该文件夹仍然存在，或选择其他文件夹。');
+      btns = bb('bknow', 'reset', 'Try again', '重试', true) + more;
+    } else if (st.perm !== 'granted') {
+      chip = '<span class="chip amber"><span class="dot"></span>' + L('Waiting for permission', '等待授权') + '</span>';
+      text = fill(L('On each visit the browser asks once before the site may save into {f}. It asks at your next save, or click Allow now. Choose “Allow on every visit” and it stops asking.', '每次访问时，浏览器会先询问一次是否允许本网站保存到{f}。下次保存时会询问，也可点击“立即允许”。选择“每次访问时都允许”后将不再询问。'));
+      btns = bb('bknow', 'shield', 'Allow now', '立即允许', true) + more;
+    } else {
+      chip = '<span class="chip green"><span class="dot"></span>' + (st.busy ? L('Saving…', '正在保存…') : L('On', '已开启')) + '</span>';
+      text = fill(L('Every save is copied to the folder {f}.', '每次保存都会复制到文件夹{f}。')) + (I18N.lang() === 'zh' ? '' : ' ') + (st.last ? L('Last copy: ', '最近一次：') + esc(fmtWhen(st.last)) : L('No copy yet.', '尚无副本。'));
+      btns = bb('bknow', 'download', 'Back up now', '立即备份', true) + more;
+    }
+    var files = st.supported && st.linked ? '<div class="small muted" style="margin-top:8px">' + L('Files: ' + BK.file + ' (latest copy) and the ' + BK.history + ' folder (one file per day). To load a copy into a browser, use Import above.', '文件：' + BK.file + '（最新副本）及' + BK.history + '文件夹（每天一份）。如需载入浏览器，请使用上方的“导入”。') + '</div>' : '';
+    return '<div class="card" id="bkCard" style="margin-top:16px"><div class="row" style="margin-bottom:6px"><h3 class="bk-head">' + ic('shield') + L('Automatic backup to a folder', '自动备份到文件夹') + '</h3>' + chip + '</div>' +
+      '<div class="small">' + text + '</div>' + files + (btns ? '<div class="row" style="gap:6px;margin-top:10px">' + btns + '</div>' : '') + '</div>';
+  }
+  function fmtWhen(t) { try { return new Date(t).toLocaleString(I18N.lang() === 'zh' ? 'zh-CN' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return new Date(t).toISOString(); } }
+  function backupAct(a) {
+    var BK = window.DCBackup; if (!BK) return;
+    if (a === 'bkoff') { if (!confirm(Lt('Turn off automatic backup? The files already in the folder are kept.', '关闭自动备份？文件夹中已有的文件将保留。'))) return; BK.off(); toast(Lt('Automatic backup turned off', '已关闭自动备份')); return; }
+    (a === 'bkchoose' ? BK.choose() : BK.now()).then(function (r) {
+      if (r === 'saved') toast(a === 'bkchoose' ? Lt('Backup folder set — every save is copied there', '已设置备份文件夹——每次保存都会复制到其中') : Lt('Backup copy saved', '备份副本已保存'));
+      else if (r === 'paused') toast(Lt('The browser did not allow saving into the folder', '浏览器未允许保存到该文件夹'));
+      else if (r === 'failed') toast(Lt('The backup copy could not be saved', '备份副本未能保存'));
+    });
   }
   function pageExport() {
     var r = curRef();
@@ -497,7 +549,7 @@
   }
   function preview(id) { S.preview = id; recompute(); go('sum'); }
   function closePreview() { S.preview = null; recompute(); go(isProjPage() ? (hasProj() ? S.asub : 'projects') : S.asub); }
-  function openProject(id) { S.preview = null; DBS.active = id; if (!S.dirty) saveDB(); recompute(); go(isProjPage() ? S.asub : 'sum'); }
+  function openProject(id) { S.preview = null; DBS.active = id; if (!S.dirty) saveDB(true); recompute(); go(isProjPage() ? S.asub : 'sum'); }
   function deleteProject(id) {
     var pr = find(DBS.projects, id); if (!pr.id) return;
     if (!confirm(Lt('Delete project “' + pr.name + '”?', '删除项目“' + pr.name + '”？'))) return;
@@ -553,6 +605,7 @@
       var seg = b.closest('.seg'); if (seg && b.dataset.v !== undefined) { setVal(seg.dataset.k, b.dataset.v, true); return; }
       if (b.dataset.open) { openProject(b.dataset.open); return; }
       var a = b.dataset.act, id = b.dataset.id;
+      if (a === 'bkchoose' || a === 'bknow' || a === 'bkoff') { backupAct(a); return; }
       if (a === 'savews') { saveDB(); renderSide(); renderAHead(); renderPage(); toast(Lt('Saved to My projects', '已保存至我的项目')); return; }
       if (a === 'discardws') { if (!confirm(Lt('Discard all unsaved changes and return to the last saved workspace?', '放弃所有未保存的修改并恢复至上次保存的工作区？'))) return; discardWS(); go(hasProj() ? S.asub : 'projects'); toast(Lt('Changes discarded', '已放弃修改')); return; }
       if (a === 'newproj') { newProject(); go('in1'); return; }
@@ -1126,7 +1179,7 @@
       '<h4>' + L('Key sources', '主要来源') + '</h4><ul style="padding-left:20px" class="small">' + [['PLN tariffs Q4 2026 (JournalArta)', 'https://journalarta.com/news/2026/10/06/tarif-listrik-pln-terbaru-oktober-2026/'], ['UMP 2026 (Bisnis.com)', 'https://ekonomi.bisnis.com/read/20260108/12/1942811/lengkap-ini-daftar-ump-2026-di-38-provinsi-versi-kemnaker'],
         ['HPE NVIDIA GB300 NVL72 documentation', 'https://www.hpe.com/us/en/collaterals/collateral.a50009244enw.html'], ['Uptime Institute Tier Standard', 'https://uptimeinstitute.com/'], ['ANSI/TIA-942-C', 'https://tiaonline.org/'], ['ASHRAE TC 9.9', 'https://www.ashrae.org/'], ['SNI 8799 — BSN', 'https://bsn.go.id/'], ['PLN REC sales (Kontan)', 'https://industri.kontan.co.id/news/pln-catat-penjualan-energi-hijau-tembus-1368-twh-pada-semester-i-2025']]
         .map(function (x) { return '<li><a href="' + x[1] + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a></li>'; }).join('') + '</ul>' +
-      '<h4>' + L('Data & privacy', '数据与隐私') + '</h4><p class="small">' + L('Everything runs in your browser. Projects are stored in this browser (localStorage); export the workspace to back up or share.', '所有计算均在浏览器中运行。项目存储于本浏览器（localStorage）；可导出工作区备份或分享。') + '</p><p class="small">v3.1 | 2026-10 | <a href="https://github.com/Alexandervsq/Data-Center-Project-Assessment" target="_blank" rel="noopener">GitHub</a> | docx.js & ExcelJS (MIT)</p></div></div>';
+      '<h4>' + L('Data & privacy', '数据与隐私') + '</h4><p class="small">' + L('Everything runs in your browser and nothing is uploaded. Projects are stored in this browser (localStorage). To keep a copy on your computer, turn on automatic backup to a folder under My projects (Chrome or Edge), or export the workspace to back up or share.', '所有计算均在浏览器中运行，不上传任何数据。项目存储于本浏览器（localStorage）。如需在电脑中保留副本，可在“我的项目”中开启自动备份到文件夹（Chrome或Edge），或导出工作区进行备份或分享。') + '</p><p class="small">v3.2 | 2026-12 |<a href="https://github.com/Alexandervsq/Data-Center-Project-Assessment" target="_blank" rel="noopener">GitHub</a> | docx.js & ExcelJS (MIT)</p></div></div>';
   }
 
   /* ========================================================== wiring & routing
@@ -1210,5 +1263,6 @@
     setLang: function (l) { I18N.set(l); renderAll(); }, show: function (v) { if (v === 'assess') go(S.asub); else show(v); }
   };
   window.addEventListener('beforeunload', function (ev) { if (S.dirty) { ev.preventDefault(); ev.returnValue = ''; } });
+  if (window.DCBackup) window.DCBackup.onChange(function () { var c = document.getElementById('bkCard'); if (c) c.outerHTML = backupCard(); });
   bindAssess(); renderAll(); markDirtyUI();
 })();

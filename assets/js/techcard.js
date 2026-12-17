@@ -663,7 +663,7 @@
   /* ST.chg[basis][engineKey] = value: design changes shared by every card that uses the basis; ST.loc[basis][calc][input]: local calculator assumptions */
   var CARDS = [], ST = { card: null, open: null, focus: false, userRot: null, basis: {}, chg: {}, loc: {} };
   try { var sv = JSON.parse(localStorage.getItem('dcpa_tc')); if (sv) { ST.basis = sv.basis || {}; ST.card = sv.card || null; ST.chg = sv.chg || {}; ST.loc = sv.loc || {}; } } catch (x) { }
-  function save() { try { localStorage.setItem('dcpa_tc', JSON.stringify({ basis: ST.basis, card: ST.card, chg: ST.chg, loc: ST.loc })); } catch (x) { } }
+  function save() { try { localStorage.setItem('dcpa_tc', JSON.stringify({ basis: ST.basis, card: ST.card, chg: ST.chg, loc: ST.loc })); if (window.DCBackup) window.DCBackup.changed(); } catch (x) { } }
   var VIEW = null, CTX = null, PANELS = [], CUR_CARD = null;
   var mm = function (q) { return !!(g.matchMedia && g.matchMedia(q).matches); };
   var TOUCH = mm('(pointer: coarse)') || (navigator.maxTouchPoints > 0 && mm('(hover: none)'));
