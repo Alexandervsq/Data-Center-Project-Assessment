@@ -42,16 +42,35 @@
             ref: { q: '', kind: 'all', type: 'all' }, eq: { sel: 'EL-01', q: '', sys: 'all' }, std: { r: 'all', a: 'all', q: '' }, gl: { q: '' } };
   function uid() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function newInput(base) { var i = Object.assign(E.defaults(), base || {}); i.ov = Object.assign({}, (base && base.ov) || {}); return i; }
-  function loadDB() {
+  function loadDB(src) { /* src: a workspace as JSON text (a kept draft); default: the saved workspace */
     var db = null;
-    try { db = JSON.parse(localStorage.getItem(LS_DB)); } catch (e) { }
+    try { db = JSON.parse(src === undefined ? localStorage.getItem(LS_DB) : src); } catch (e) { }
     if (!db || !db.projects) db = { active: null, projects: [] };
     if (!find(db.projects, db.active).id) db.active = db.projects.length ? db.projects[0].id : null;
     return db;
   }
   var DBS = loadDB();
+  /* unsaved changes are kept in this browser (dcpa_draft) until they are saved or discarded, so closing or reloading the page
+     does not lose them. base = the saved workspace they started from: a draft over a workspace saved elsewhere since is dropped */
+  var LS_DRAFT = 'dcpa_draft', draftTimer = 0;
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function sig(s) { s = String(s || ''); for (var h = 5381, i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return s.length + '.' + h; }
+  function dropDraft() { clearTimeout(draftTimer); draftTimer = 0; try { localStorage.removeItem(LS_DRAFT); } catch (e) { } }
+  function keepDraft(now) { /* -> false only when the changes could not be stored */
+    clearTimeout(draftTimer); draftTimer = 0;
+    if (!now) { draftTimer = setTimeout(function () { keepDraft(true); }, 400); return true; }
+    if (!S.dirty) return true;
+    try { localStorage.setItem(LS_DRAFT, JSON.stringify({ v: 1, at: Date.now(), base: S.base, db: DBS })); return true; } catch (e) { return false; }
+  }
+  S.base = sig(lsGet(LS_DB));
+  (function () {
+    var d = null; try { d = JSON.parse(lsGet(LS_DRAFT)); } catch (e) { }
+    if (!d) return;
+    var db = d.base === S.base ? loadDB(JSON.stringify(d.db || null)) : null;
+    if (db && JSON.stringify(db) !== JSON.stringify(DBS)) { DBS = db; S.dirty = true; S.restored = true; } else dropDraft();
+  })();
   try { var cu = JSON.parse(localStorage.getItem('dcpa_cur2')); if (cu) { S.cur = cu.cur || 'USD'; S.cny = cu.cny || 7.1; } } catch (e) { }
-  function saveDB(quiet) { try { localStorage.setItem(LS_DB, JSON.stringify(DBS)); S.dirty = false; markDirtyUI(); } catch (e) { toast(Lt('Browser storage unavailable — export your projects.', '浏览器存储不可用——请导出项目。')); } saveCur(); backupAfterSave(quiet); }
+  function saveDB(quiet) { try { var js = JSON.stringify(DBS); localStorage.setItem(LS_DB, js); S.base = sig(js); S.dirty = false; dropDraft(); markDirtyUI(); } catch (e) { toast(Lt('Browser storage unavailable — export your projects.', '浏览器存储不可用——请导出项目。')); } saveCur(); backupAfterSave(quiet); }
   /* copy to the backup folder chosen under My projects (assets/js/backup.js); a quiet save never asks for the browser's permission */
   function backupAfterSave(quiet) {
     var BK = window.DCBackup; if (!BK) return;
@@ -62,14 +81,14 @@
     });
   }
   function saveCur() { try { localStorage.setItem('dcpa_cur2', JSON.stringify({ cur: S.cur, cny: S.cny })); } catch (e) { } }
-  /* changes stay in this browser tab until the user saves them to the workspace (or discards them) */
-  function touch() { S.dirty = true; markDirtyUI(); }
+  /* changes are kept as a draft in this browser (keepDraft) until the user saves them to the workspace (or discards them) */
+  function touch() { S.dirty = true; markDirtyUI(); keepDraft(); }
   function markDirtyUI() { var t = document.querySelector('.tab[data-view="assess"]'); if (t) t.classList.toggle('dirty', !!S.dirty); }
-  function discardWS() { DBS = loadDB(); S.dirty = false; markDirtyUI(); recompute(); renderHome(); renderAssess(); }
+  function discardWS() { DBS = loadDB(); S.base = sig(lsGet(LS_DB)); S.dirty = false; dropDraft(); markDirtyUI(); recompute(); renderHome(); renderAssess(); }
   function active() { return find(DBS.projects, DBS.active); }
   function inp() { return active().input; }
 
-  function toast(msg) { var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2400); }
+  function toast(msg, ms) { var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, ms || 2400); }
   function fxNow() { return S.cur === 'IDR' ? (S.x ? S.x.p.fx : DB.idFx) : (S.cur === 'CNY' ? S.cny : 1); }
   function money(usd, dec) {
     var v = usd * fxNow(), a = Math.abs(v), sfx = '';
@@ -439,7 +458,7 @@
   /* ---------- automatic backup to a folder on this computer (assets/js/backup.js) */
   function backupCard() {
     var BK = window.DCBackup; if (!BK) return '';
-    var st = BK.state(), nm = '<b>' + esc(st.name || Lt('the chosen folder', '所选文件夹')) + '</b>', chip = '', text, btns = '';
+    var st = BK.state(), nm = '<b>' + esc(st.name || Lt('the chosen folder', '所选文件夹')) + (st.sub ? ' › ' + esc(st.sub) : '') + '</b>', chip = '', text, btns = '';
     function fill(s) { return s.replace('{f}', nm); }
     function bb(act, icon, en, zh, main) { return '<button type="button" class="btn small' + (main ? '' : ' ghost') + '" data-act="' + act + '">' + (icon ? ic(icon) : '') + L(en, zh) + '</button>'; }
     var more = bb('bkchoose', 'folder', 'Change folder', '更换文件夹') + bb('bkoff', '', 'Turn off', '关闭');
@@ -449,7 +468,7 @@
     } else if (!st.ready) text = L('Checking the backup folder…', '正在检查备份文件夹…');
     else if (!st.linked) {
       chip = '<span class="chip">' + L('Off', '未开启') + '</span>';
-      text = L('Keep a copy of your projects in a folder on this computer, for example your project backup folder. The copy is updated every time you save, so your projects are safe even if this browser’s data is lost.', '在本电脑的文件夹（例如项目备份文件夹）中保留项目副本。每次保存时副本自动更新，即使本浏览器的数据丢失，项目仍然安全。');
+      text = L('Keep a copy of your projects on this computer. Choose a folder, for example your project folder: the site keeps its copies in a ' + BK.sub + ' folder inside it and updates them every time you save, so your projects are safe even if this browser’s data is lost.', '在本电脑中保留项目副本。选择一个文件夹（例如项目文件夹）后，网站会在其中的' + BK.sub + '文件夹里保存副本，并在每次保存时自动更新；即使本浏览器的数据丢失，项目仍然安全。');
       btns = bb('bkchoose', 'folder', 'Choose backup folder', '选择备份文件夹', true);
     } else if (st.error) {
       chip = '<span class="chip coral"><span class="dot"></span>' + L('Last copy failed', '上次备份失败') + '</span>';
@@ -464,7 +483,7 @@
       text = fill(L('Every save is copied to the folder {f}.', '每次保存都会复制到文件夹{f}。')) + (I18N.lang() === 'zh' ? '' : ' ') + (st.last ? L('Last copy: ', '最近一次：') + esc(fmtWhen(st.last)) : L('No copy yet.', '尚无副本。'));
       btns = bb('bknow', 'download', 'Back up now', '立即备份', true) + more;
     }
-    var files = st.supported && st.linked ? '<div class="small muted" style="margin-top:8px">' + L('Files: ' + BK.file + ' (latest copy) and the ' + BK.history + ' folder (one file per day). To load a copy into a browser, use Import above.', '文件：' + BK.file + '（最新副本）及' + BK.history + '文件夹（每天一份）。如需载入浏览器，请使用上方的“导入”。') + '</div>' : '';
+    var files = st.supported && st.linked ? '<div class="small muted" style="margin-top:8px">' + L('Files in ' + BK.sub + ': ' + BK.file + ' (latest copy) and the ' + BK.history + ' folder (one file per day). To load a copy into a browser, use Import above.', BK.sub + '中的文件：' + BK.file + '（最新副本）及' + BK.history + '文件夹（每天一份）。如需载入浏览器，请使用上方的“导入”。') + '</div>' : '';
     return '<div class="card" id="bkCard" style="margin-top:16px"><div class="row" style="margin-bottom:6px"><h3 class="bk-head">' + ic('shield') + L('Automatic backup to a folder', '自动备份到文件夹') + '</h3>' + chip + '</div>' +
       '<div class="small">' + text + '</div>' + files + (btns ? '<div class="row" style="gap:6px;margin-top:10px">' + btns + '</div>' : '') + '</div>';
   }
@@ -549,7 +568,7 @@
   }
   function preview(id) { S.preview = id; recompute(); go('sum'); }
   function closePreview() { S.preview = null; recompute(); go(isProjPage() ? (hasProj() ? S.asub : 'projects') : S.asub); }
-  function openProject(id) { S.preview = null; DBS.active = id; if (!S.dirty) saveDB(true); recompute(); go(isProjPage() ? S.asub : 'sum'); }
+  function openProject(id) { S.preview = null; DBS.active = id; if (!S.dirty) saveDB(true); else keepDraft(); recompute(); go(isProjPage() ? S.asub : 'sum'); }
   function deleteProject(id) {
     var pr = find(DBS.projects, id); if (!pr.id) return;
     if (!confirm(Lt('Delete project “' + pr.name + '”?', '删除项目“' + pr.name + '”？'))) return;
@@ -1179,7 +1198,7 @@
       '<h4>' + L('Key sources', '主要来源') + '</h4><ul style="padding-left:20px" class="small">' + [['PLN tariffs Q4 2026 (JournalArta)', 'https://journalarta.com/news/2026/10/06/tarif-listrik-pln-terbaru-oktober-2026/'], ['UMP 2026 (Bisnis.com)', 'https://ekonomi.bisnis.com/read/20260108/12/1942811/lengkap-ini-daftar-ump-2026-di-38-provinsi-versi-kemnaker'],
         ['HPE NVIDIA GB300 NVL72 documentation', 'https://www.hpe.com/us/en/collaterals/collateral.a50009244enw.html'], ['Uptime Institute Tier Standard', 'https://uptimeinstitute.com/'], ['ANSI/TIA-942-C', 'https://tiaonline.org/'], ['ASHRAE TC 9.9', 'https://www.ashrae.org/'], ['SNI 8799 — BSN', 'https://bsn.go.id/'], ['PLN REC sales (Kontan)', 'https://industri.kontan.co.id/news/pln-catat-penjualan-energi-hijau-tembus-1368-twh-pada-semester-i-2025']]
         .map(function (x) { return '<li><a href="' + x[1] + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a></li>'; }).join('') + '</ul>' +
-      '<h4>' + L('Data & privacy', '数据与隐私') + '</h4><p class="small">' + L('Everything runs in your browser and nothing is uploaded. Projects are stored in this browser (localStorage). To keep a copy on your computer, turn on automatic backup to a folder under My projects (Chrome or Edge), or export the workspace to back up or share.', '所有计算均在浏览器中运行，不上传任何数据。项目存储于本浏览器（localStorage）。如需在电脑中保留副本，可在“我的项目”中开启自动备份到文件夹（Chrome或Edge），或导出工作区进行备份或分享。') + '</p><p class="small">v3.2 | 2026-12 |<a href="https://github.com/Alexandervsq/Data-Center-Project-Assessment" target="_blank" rel="noopener">GitHub</a> | docx.js & ExcelJS (MIT)</p></div></div>';
+      '<h4>' + L('Data & privacy', '数据与隐私') + '</h4><p class="small">' + L('Everything runs in your browser and nothing is uploaded. Projects are stored in this browser (localStorage), so each visitor has their own; unsaved changes are kept there too until you save or discard them. To keep a copy on your computer, turn on automatic backup to a folder under My projects (Chrome or Edge), or export the workspace to back up or share.', '所有计算均在浏览器中运行，不上传任何数据。项目存储于本浏览器（localStorage），每位访问者各自独立；未保存的修改也会保留在其中，直至您保存或放弃。如需在电脑中保留副本，可在“我的项目”中开启自动备份到文件夹（Chrome或Edge），或导出工作区进行备份或分享。') + '</p><p class="small">v3.3 | 2026-12 |<a href="https://github.com/Alexandervsq/Data-Center-Project-Assessment" target="_blank" rel="noopener">GitHub</a> | docx.js & ExcelJS (MIT)</p></div></div>';
   }
 
   /* ========================================================== wiring & routing
@@ -1262,7 +1281,10 @@
     openEquipment: function (id) { S.eq.sel = id; S.eqTab = 'eq'; S.eq.q = ''; S.eq.sys = 'all'; renderEquip(); show('equip'); },
     setLang: function (l) { I18N.set(l); renderAll(); }, show: function (v) { if (v === 'assess') go(S.asub); else show(v); }
   };
-  window.addEventListener('beforeunload', function (ev) { if (S.dirty) { ev.preventDefault(); ev.returnValue = ''; } });
+  /* unsaved changes are kept as a draft, so the browser only warns when they cannot be kept (storage full, or the workspace was saved in another tab since) */
+  window.addEventListener('beforeunload', function (ev) { if (S.dirty && !(keepDraft(true) && sig(lsGet(LS_DB)) === S.base)) { ev.preventDefault(); ev.returnValue = ''; } });
+  window.addEventListener('pagehide', function () { if (S.dirty) keepDraft(true); });
   if (window.DCBackup) window.DCBackup.onChange(function () { var c = document.getElementById('bkCard'); if (c) c.outerHTML = backupCard(); });
   bindAssess(); renderAll(); markDirtyUI();
+  if (S.restored) toast(Lt('Your unsaved changes from last time are back — save the project to keep them', '已恢复上次未保存的修改——保存项目即可保留'), 7000);
 })();
