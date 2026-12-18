@@ -830,7 +830,7 @@
     var bar = '<div class="tc-bar"><span>' + te(UI.basis) + ':</span>' + basisSelect(card) + (CTX.fell ? '<span style="color:#B0302A">' + te(card.fallNote || ['The selected design does not use this technology; the card shows its benchmark.', '所选设计未采用该技术；卡片显示其基准设计。']) + '</span>' : '') +
       (FALLFIX ? '<button type="button" class="tc-btn tc-fix" data-fallfix title="' + te(['Adds this change to the selected design: every card and panel follows', '将此修改加入所选设计：所有卡片及面板随之联动']) + '">' + LINK_SVG + te(FALLFIX.label) + '</button>' : '') +
       (nCh ? '<button type="button" class="tc-btn tc-rsall" data-resetall>↺ ' + te(UI.resetAll) + ' <b>' + nCh + '</b></button><button type="button" class="tc-chgk" data-tco="basis"><i></i>' + te(UI.chgKey) + '</button>' : '') +
-      '<span class="tc-sp"></span><button type="button" class="tc-btn" data-expand>' + BTN_EXPAND + te(['Expand', '放大']) + ' <small style="color:#8387A6">(F)</small></button></div>';
+      '<span class="tc-sp"></span>' + viewSwitch() + '<button type="button" class="tc-btn" data-expand>' + BTN_EXPAND + te(['Expand', '放大']) + ' <small style="color:#8387A6">(F)</small></button></div>';
     if (!VIEW.querySelector('.tc-wrap')) VIEW.innerHTML = '<div class="tc-head"></div><div class="tc-wrap"><div class="tc-bg"></div><div class="tc-scr"><div class="tc-size"></div><main class="tc-stage"></main></div><div class="tc-tip" hidden></div><div class="tc-ctl" hidden></div><div class="tc-ov" hidden></div></div><div class="tc-hint"></div>' +
       '<section class="tc-sld" id="sim-sld"><div class="tc-sldh"></div><div class="tc-sldhost" data-sld-live></div><details class="tc-sldgpu"></details></section>';
     VIEW.querySelector('.tc-head').innerHTML = '<div class="tc-top"><div class="tc-intro"><h2 class="sec">' + te(['Project Technology Simulation', '项目技术模拟']) + '</h2><div class="sec-sub" style="margin-bottom:0">' +
@@ -838,7 +838,9 @@
     var wrapEl = VIEW.querySelector('.tc-wrap'), stEl = VIEW.querySelector('.tc-stage');
     wrapEl.classList.toggle('tc-focus', !!ST.focus);
     stEl.setAttribute('aria-label', t(card.title)); stEl.innerHTML = stage; stEl.__s = null; markChanged(stEl, stage0);
-    VIEW.querySelector('.tc-ctl').innerHTML = '<button type="button" data-unexpand title="' + te(UI.close) + '">' + BTN_X + '</button><button type="button" data-rot title="' + te(['Rotate view', '旋转视图']) + '">' + BTN_ROT + '</button>';
+    if (g.DC3D) try { g.DC3D.attach(stEl, CTX, card, is3d() ? '3d' : '2d'); } catch (er) { console.error(er); }
+    VIEW.querySelector('.tc-ctl').innerHTML = '<button type="button" data-unexpand title="' + te(UI.close) + '">' + BTN_X + '</button><button type="button" data-rot title="' + te(['Rotate view', '旋转视图']) + '">' + BTN_ROT + '</button>' +
+      (has3d() ? '<button type="button" data-tcview="' + (is3d() ? '2d' : '3d') + '" title="' + te(is3d() ? ['Show the 2D drawing', '显示二维流程图'] : ['Show the 3D model', '显示三维模型']) + '">' + (is3d() ? BTN_2D : g.DC3D.icon) + '</button>' : '');
     VIEW.querySelector('.tc-hint').textContent = t(['Figures are indicative planning values computed for the selected design basis; equipment panels read the specification & TPG library (links open in a new tab).', '数值为针对所选设计基准计算的规划参考值；设备面板读取技术规范及TPG库（链接在新标签页打开）。']);
     if (!DEFS_ADDED) { document.body.insertAdjacentHTML('beforeend', DEFS); DEFS_ADDED = true; }
     if (ST.focus) document.documentElement.style.overflow = 'hidden';
@@ -847,6 +849,16 @@
     if (ST.open) openPanel(ST.open, true); else syncHash();
   }
   var DEFS_ADDED = false, FALLFIX = null;
+  /* 3D model of the facility (assets/js/sim3d.js) or the 2D process drawing; the 3D model is the default where WebGL works */
+  var BTN_2D = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M6 15l4-4 3 3 5-5"/></svg>';
+  function has3d() { return !!(g.DC3D && g.DC3D.ok()); }
+  function is3d() { return has3d() && ST.view !== '2d'; }
+  function viewSwitch() {
+    if (!has3d()) return '';
+    var on = is3d();
+    return '<span class="tc-vsw" role="group" aria-label="' + te(['View', '视图']) + '"><button type="button" data-tcview="3d" aria-pressed="' + on + '"' + (on ? ' class="on"' : '') + '>' + g.DC3D.icon + te(['3D model', '三维模型']) + '</button>' +
+      '<button type="button" data-tcview="2d" aria-pressed="' + !on + '"' + (on ? '' : ' class="on"') + '>' + BTN_2D + te(['2D drawing', '二维流程图']) + '</button></span>';
+  }
   function applyFallFix() {
     if (!FALLFIX || !CTX) return;
     var key = CTX.key, c = ST.chg[key] || (ST.chg[key] = {});
@@ -872,6 +884,7 @@
     }
     if (sz) sz.style.height = Math.ceil(SH * s) + 'px';
     st.style.setProperty('--s', s); st.style.setProperty('--x', '0px'); st.style.setProperty('--y', '0px');
+    if (g.DC3D && g.DC3D.kick) g.DC3D.kick();
     /* Chromium caches the raster scale of SVG text when it is first laid out; when the stage scale changes the text
        would paint at the old scale. Re-lay-out the slide's SVGs whenever the scale changes. */
     if (st.__s !== s) {
@@ -887,6 +900,7 @@
   function flowRender() {
     if (!VIEW) return; var bar = VIEW.querySelector('.tc-flowbar'), svg = VIEW.querySelector('.tc-stage .tc-pfd'); if (!bar) return;
     var i = FLOW.i, st = FLOW.steps[i];
+    if (g.DC3D) g.DC3D.flow(st ? st.k : null);
     Array.prototype.forEach.call(bar.querySelectorAll('[data-flow-step]'), function (b) { var on = +b.getAttribute('data-flow-step') === i; b.classList.toggle('on', on); });
     var pb = bar.querySelector('[data-flow="play"]'); if (pb) pb.innerHTML = FLOW.timer ? '❚❚ ' + te(['Pause', '暂停']) : '▶ ' + te(['Play', '播放']);
     var txt = bar.querySelector('[data-flow-txt]');
@@ -910,6 +924,8 @@
     VIEW.classList.add('tcv'); VIEW.classList.toggle('tc-lite', lite);
     var stop = STILL || lite || !visible || panelOpen;
     pauseSvgs(svgs(st), stop); VIEW.classList.toggle('tc-still', stop && !lite);
+    if (st && st.classList.contains('tc-3don')) pauseSvgs(Array.prototype.slice.call(st.querySelectorAll('svg.tc-pfd')), true);
+    if (g.DC3D) g.DC3D.motion(visible && !panelOpen, STILL, lite);
     if (ov) pauseSvgs(svgs(ov), STILL || lite || !visible);
     if (lite && visible && !ticker) ticker = setInterval(step12, 85);
     if ((!lite || !visible) && ticker) { clearInterval(ticker); ticker = null; }
@@ -1118,6 +1134,7 @@
       if (tg.closest('[data-expand]')) { setFocus(true); return; }
       if (tg.closest('[data-unexpand]')) { setFocus(false); return; }
       if (tg.closest('[data-rot]')) { ST.userRot = (ST.userRot === 'on' || (ST.userRot === null && TOUCH && vhGtVw())) ? 'off' : 'on'; fit(); return; }
+      var vwb = tg.closest('[data-tcview]'); if (vwb) { ST.view = vwb.getAttribute('data-tcview'); render(); return; }
       var eqb = tg.closest('[data-eqlink]'); if (eqb) { var id = eqb.getAttribute('data-eqlink'); closePanel(); if (ST.focus) setFocus(false); if (g.DCApp && g.DCApp.openEquipment) g.DCApp.openEquipment(id); return; }
       if (tg.closest('[data-goassess]')) { closePanel(); if (ST.focus) setFocus(false); if (g.DCApp) g.DCApp.show('assess'); return; }
       if (tg.closest('[data-fallfix]')) { applyFallFix(); return; }
@@ -1136,7 +1153,7 @@
     if (g.ResizeObserver) try { new ResizeObserver(function () { if (visible && !ST.focus) fit(); }).observe(el); } catch (x) { }
     /* hover: name, values and a hint for every hotspot of the illustration */
     el.addEventListener('pointermove', function (ev) {
-      if (ev.pointerType === 'touch') return; var tip = el.querySelector('.tc-tip'); if (!tip) return;
+      if (ev.pointerType === 'touch' || (ev.target.closest && ev.target.closest('.tc3'))) return; var tip = el.querySelector('.tc-tip'); if (!tip) return;
       var h = ev.target.closest && ev.target.closest('.tc-stage .tc-pfd .tc-hot');
       if (!h || ST.open) { tip.hidden = true; return; }
       var key = h.getAttribute('data-tco'); if (tip.__k !== key) { tip.__k = key; tip.innerHTML = '<b>' + e(h.getAttribute('aria-label') || '') + '</b>' + (h.getAttribute('data-tip') ? '<span>' + e(h.getAttribute('data-tip')) + '</span>' : '') + '<i>' + te(['Click for the full panel', '点击打开完整面板']) + '</i>'; }

@@ -69,7 +69,11 @@
     { id: 'R29', kind: 'real', type: 'COLO', en: 'EdgeConneX — Jakarta campus (incl. former GTN Cikarang)', zh: 'EdgeConneX——雅加达园区（含原GTN芝加朗）', mw: 200, country: 'ID', loc: ['Greater Jakarta (Bekasi–Cikarang), Indonesia', '印尼大雅加达（勿加泗-芝加朗）'], status: ['Operating; expanding', '运营中，扩建中'],
       facts: [['Campus planned up to 200 MW; 6 MW existing facility with 15,000 m² space (datasheet).', '园区规划最高200 MW；现有设施6 MW、15,000 m²（数据表）。'], ['Acquired GTN Cikarang: Uptime Tier III certified since 2016, ≈ 7 MW, 50+ customers.', '收购GTN芝加朗：2016年起获Uptime Tier III认证，约7 MW，50余家客户。']],
       src: 'https://www.edgeconnex.com/wp-content/uploads/2026/03/Jakarta-Data-Sheet-Q1-update.pdf',
-      spec: { itMW: 200, firstMW: 6, tier: 3, tierTxt: ['Uptime Tier III (former GTN site)', 'Uptime Tier III（原GTN站点）'], area: ['15,000 m² existing space', '现有面积15,000 m²'] } }
+      spec: { itMW: 200, firstMW: 6, tier: 3, tierTxt: ['Uptime Tier III (former GTN site)', 'Uptime Tier III（原GTN站点）'], area: ['15,000 m² existing space', '现有面积15,000 m²'] } },
+    { id: 'R30', kind: 'real', type: 'AI', en: 'EDGNEX Data Centers by DAMAC — Jakarta AI data center', zh: 'DAMAC旗下EDGNEX数据中心——雅加达AI数据中心', mw: 144, country: 'ID', loc: ['Jakarta, Indonesia', '印尼雅加达'], status: ['Under construction (phase 1 targeted Q4 2026)', '在建（一期目标2026年四季度）'],
+      facts: [['USD 2.3 billion AI-focused facility with a projected 144 MW at full build-out, deploying high-density racks for AI workloads (announced June 2025).', '投资23亿美元的AI数据中心，全部建成后预计144 MW，部署高密度机柜承载AI负载（2025年6月宣布）。'], ['EDGNEX’s second Jakarta site, after the 19.2 MW MT Haryono facility.', 'EDGNEX在雅加达的第二个站点（首个为19.2 MW的MT Haryono项目）。']],
+      src: 'https://www.datacenterdynamics.com/en/product-news/edgnex-data-centers-by-damac-announces-23-billion-ai-focused-data-center-in-jakarta-indonesia/',
+      spec: { itMW: 144, other: ['≈ USD 2.3 bn (≈ USD 16 M per MW, derived); high-density AI racks', '约23亿美元（约1,600万美元/MW，推算）；高密度AI机柜'], srcs: ['https://w.media/edgnex-data-centers-by-damac-to-build-us-2-3-billion-data-center-in-jakarta/'] } }
   ].forEach(function (r) { D.references.push(r); });
 
   /* findings by facility type: what the real projects say (EN / ZH) */

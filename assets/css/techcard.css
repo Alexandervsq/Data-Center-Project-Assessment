@@ -320,3 +320,53 @@ ol.tc-steps li.upd { border-color: #F2C66D; background: #FFFBF2; box-shadow: ins
 @keyframes tcUpdB { 50% { box-shadow: 0 0 0 3px rgba(227, 155, 27, .25); } }
 @media (max-width: 620px) { .tc-imp ul { grid-template-columns: 1fr; } }
 .tc-tag2 { display: inline-block; font: 800 10.5px var(--tc-f); letter-spacing: .04em; color: #076C75; background: #DDF4F6; border: 1px solid #B5E3E7; border-radius: 6px; padding: 1px 6px; margin-left: 4px; vertical-align: 1px; }
+
+/* ------------------------------------------------------------------ 3D model of the facility (v3.4, assets/js/sim3d.js)
+   It takes the place of the process drawing (same box); sizes are in units of --fz, a font size kept readable at any stage scale. */
+.tc-3don .tc-pfd { visibility: hidden; }
+.tc-3don .tc-pfd * { animation-play-state: paused !important; }
+.tc3 { left: 30px; top: 146px; width: 1860px; height: 840px; border-radius: 18px; overflow: hidden; z-index: 1; font: 400 var(--fz, 18px)/1.35 var(--tc-f); color: var(--tc-ink);
+  background: linear-gradient(180deg, #D6E2F0 0%, #F0F3EE 100%); box-shadow: inset 0 0 0 1px rgba(23, 21, 63, .12), 0 8px 26px rgba(23, 21, 63, .10); }
+.tc3-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; outline: none; }
+.tc-focus .tc3-cv { touch-action: none; }
+.tc3-cv.hov { cursor: pointer; }
+.tc3-cv.drag { cursor: grabbing; }
+.tc3-cv:focus-visible { box-shadow: inset 0 0 0 4px var(--tc-cy); }
+.tc3-labs { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.tc3-lab { position: absolute; left: 0; top: 0; pointer-events: none; }
+.tc3-lab::after { content: ''; position: absolute; left: calc(var(--fz) * -.22); top: calc(var(--fz) * -.22); width: calc(var(--fz) * .44); height: calc(var(--fz) * .44); border-radius: 50%; background: #fff; box-shadow: 0 0 0 calc(var(--fz) * .1) var(--tc-deep); }
+.tc3-ln { position: absolute; left: calc(var(--fz) * -.05); bottom: 0; width: calc(var(--fz) * .1); height: var(--l, 30px); background: rgba(23, 21, 63, .55); }
+.tc3-bx { position: absolute; left: calc(var(--fz) * -.86 + var(--dx, 0px)); bottom: var(--l, 30px); display: flex; align-items: center; gap: .4em; white-space: nowrap; pointer-events: auto; cursor: pointer;
+  font: 600 .8em/1.2 var(--tc-f); color: var(--tc-ink); background: rgba(255, 255, 255, .95); border: 1px solid rgba(23, 21, 63, .18); border-radius: .55em; padding: .22em .6em .22em .25em; box-shadow: 0 .2em .7em rgba(23, 21, 63, .16); }
+.tc3-bx:hover { border-color: var(--tc-ind); color: var(--tc-ind); }
+.tc3-lab.mini .tc3-bx { padding: .2em; }
+.tc3-lab.mini .tc3-bx > span { display: none; }
+.tc3-bx b { display: grid; place-items: center; min-width: 1.55em; height: 1.55em; padding: 0 .3em; border-radius: .78em; color: #fff; font-size: .85em; font-weight: 800; }
+.tc3-tb { position: absolute; left: .8em; top: .8em; display: flex; flex-wrap: wrap; align-items: center; gap: .45em; max-width: 72%; }
+.tc3-seg { display: inline-flex; padding: .18em; gap: .1em; border-radius: 999px; background: rgba(255, 255, 255, .94); border: 1px solid rgba(23, 21, 63, .16); box-shadow: 0 .2em .7em rgba(23, 21, 63, .12); }
+.tc3-seg button, .tc3-tg { font: 700 .82em/1 var(--tc-f); color: var(--tc-muted); border: 0; background: none; padding: .5em .95em; border-radius: 999px; cursor: pointer; }
+.tc3-seg button:hover, .tc3-tg:hover { color: var(--tc-ind); }
+.tc3-seg button.on { background: var(--tc-deep); color: #fff; }
+.tc3-tg { display: inline-flex; align-items: center; gap: .45em; background: rgba(255, 255, 255, .94); border: 1px solid rgba(23, 21, 63, .16); box-shadow: 0 .2em .7em rgba(23, 21, 63, .12); }
+.tc3-tg::before { content: ''; width: .8em; height: .8em; border-radius: .22em; border: .14em solid currentColor; box-sizing: border-box; }
+.tc3-tg.on { color: var(--tc-ind); }
+.tc3-tg.on::before { background: var(--tc-ind); border-color: var(--tc-ind); box-shadow: inset 0 0 0 .12em #fff; }
+.tc3-tr { position: absolute; right: .8em; top: .8em; display: flex; gap: .4em; }
+.tc3-tr button { width: 2.2em; height: 2.2em; display: grid; place-items: center; padding: 0; border-radius: 50%; cursor: pointer; color: var(--tc-deep); background: rgba(255, 255, 255, .94); border: 1px solid rgba(23, 21, 63, .16); box-shadow: 0 .2em .7em rgba(23, 21, 63, .12); }
+.tc3-tr button:hover { color: var(--tc-ind); border-color: var(--tc-ind); }
+.tc3-tr svg, .tc-vsw svg { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tc3-cap { position: absolute; left: .8em; bottom: .8em; max-width: 60%; display: grid; gap: .22em; padding: .5em .8em; border-radius: .7em; font-size: .76em; line-height: 1.38;
+  background: rgba(255, 255, 255, .92); border: 1px solid rgba(23, 21, 63, .12); box-shadow: 0 .2em .7em rgba(23, 21, 63, .10); }
+.tc3-cap b { color: var(--tc-deep); }
+.tc3-cap span { color: var(--tc-muted); }
+.tc3-cap em { display: flex; flex-wrap: wrap; gap: .2em .9em; font-style: normal; }
+.tc3-cap em i { display: inline-flex; align-items: center; gap: .4em; font-style: normal; font-weight: 700; color: var(--tc-ink); }
+.tc3-cap em i::before { content: ''; width: .8em; height: .8em; border-radius: .22em; background: var(--c); }
+.tc3-hint { position: absolute; right: .8em; bottom: .8em; max-width: 36%; padding: .35em .85em; border-radius: .9em; font-size: .7em; color: var(--tc-muted); background: rgba(255, 255, 255, .86); pointer-events: none; text-align: right; }
+.tc3.sm .tc3-cap, .tc3.sm .tc3-hint, .tc3.sm .tc3-tg, .tc3.sm .tc3-tr [data-c3="top"] { display: none; }
+.tc3-msg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: .65em 1.2em; border-radius: .8em; font-weight: 600; font-size: .9em; color: #fff; background: rgba(23, 21, 63, .88); pointer-events: none; }
+.tc-vsw { display: inline-flex; padding: 2px; gap: 2px; border-radius: 10px; border: 1px solid var(--tc-line); background: #fff; }
+.tc-vsw button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border: 0; border-radius: 8px; background: none; color: var(--tc-muted); font: 600 .82rem var(--tc-f); cursor: pointer; }
+.tc-vsw button:hover { color: var(--tc-ind); }
+.tc-vsw button.on { background: var(--tc-ind); color: #fff; }
+.tc-vsw svg { width: 15px; height: 15px; }
