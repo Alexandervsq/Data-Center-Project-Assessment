@@ -735,11 +735,11 @@
              floorLoad: floorLoad, heavyRack: heavy };
 
     /* ------------------------------------------------ fire / security / monitoring */
-    var bigHall = (p.type === 'HYPER' || p.type === 'WHOLE' || p.type === 'AI') && itMW >= 20;
+    var bigHall = p.hallPreaction === true || ((p.type === 'HYPER' || p.type === 'WHOLE' || p.type === 'AI') && itMW >= 20);
     var vol = ws * 4.5;
     R.fs = {
       suppression: bigHall
-        ? ['Pre-action (double-interlock) sprinklers in data halls (hyperscale practice) + aspirating smoke detection; clean-agent gas in MMR, electrical and battery rooms.', '数据机房采用预作用（双连锁）喷淋（超大规模常用做法）+吸气式烟雾探测；运营商交汇间、电气室及电池室采用洁净气体灭火。']
+        ? ['Study basis for halls: aspirating smoke detection and pre-action sprinklers. Verify interlocks with the fire engineer. Size MMR and utility-room agent systems separately.', '机房方案采用吸气式感烟探测与预作用喷淋。联锁须由消防工程师核实。互联室与公用设备间灭火剂另行计算。']
         : ['Clean-agent (FK-5-1-12 / HFC-227ea) or inert-gas (IG-541) total flooding in white space, MMR and electrical rooms, plus pre-action sprinklers where the AHJ requires.', '白区、运营商交汇间及电气室采用洁净气体（全氟己酮/七氟丙烷）或惰性气体（IG-541）全淹没灭火，并按消防主管部门要求增设预作用喷淋。'],
       gasZones: bigHall ? 0 : ceil(ws / 800), agentKg: bigHall ? 0 : vol * K.AGENT_KG_M3, vol: vol,
       asd: ceil(ws / K.ASD_M2) + ceil((elecRoom + mechRoom) / 2000),
@@ -913,7 +913,7 @@
         '制冷：' + R.cool.obj.zh + '；总散热量约' + fmt(me.totalHeat / 1000, 1) + ' MW（' + fmt(me.tr, 0) + '冷吨）；' + fmt(R.cool.liquidShare * 100, 0) + '%的IT热量由液冷带走。');
     if (me.chN) add('ME', 'Chillers ' + (me.chN + me.chR) + ' × ' + fmt(me.chSize, 0) + ' kW (' + me.chLabel + ')' + (me.ctN ? ', cooling towers ' + (me.ctN + me.ctR) + ' cells' : '') + (me.tesM3 ? ', thermal storage ≈ ' + fmt(me.tesM3, 0) + ' m³' : '') + '.',
         '冷水机组' + (me.chN + me.chR) + '台×' + fmt(me.chSize, 0) + ' kW（' + me.chLabel + '）' + (me.ctN ? '，冷却塔' + (me.ctN + me.ctR) + '格' : '') + (me.tesM3 ? '，蓄冷罐约' + fmt(me.tesM3, 0) + ' m³' : '') + '。');
-    if (me.cduN) add('ME', 'Liquid cooling: ' + (me.cduN + me.cduR) + ' × ' + me.cduSize + ' kW CDUs, TCS 30–40 °C, ' + (me.dcN + me.dcR) + ' dry-cooler / tower units for the warm-water loop.',
+    if (me.cduN) add('ME', 'Liquid cooling: ' + (me.cduN + me.cduR) + ' × ' + me.cduSize + ' kW CDUs, illustrative TCS 35–45 °C, ' + (me.dcN + me.dcR) + ' dry-cooler / tower units for the warm-water loop.',
         '液冷：' + (me.cduN + me.cduR) + '台×' + me.cduSize + ' kW CDU，TCS 30–40 °C，温水环路配' + (me.dcN + me.dcR) + '台干冷器/冷却塔。');
     add('ME', 'Server inlet 18–27 °C (ASHRAE); estimated annual PUE ' + fmt(R.eff.pue, 2) + ' (design-day ' + fmt(R.eff.puePeak, 2) + '); WUE ≈ ' + fmt(R.eff.wue, 2) + ' L/kWh.',
         '服务器进风18–27 °C（ASHRAE）；预计年均PUE ' + fmt(R.eff.pue, 2) + '（设计日' + fmt(R.eff.puePeak, 2) + '）；WUE约' + fmt(R.eff.wue, 2) + ' L/kWh。');

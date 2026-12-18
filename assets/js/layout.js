@@ -41,6 +41,7 @@
     if (hdR) spread(hdR, Math.max(1, Math.round(el.rowsHd || Math.ceil(hdR / (el.rowHd || 10)))), true);
     if (stdR) spread(stdR, Math.max(1, Math.round(el.rowsStd || Math.ceil(stdR / (el.rowStd || 20)))), false);
     if (!rows.length) rows.push({ n: 10, hd: false });
+    halls = Math.min(halls, rows.length);
     var perHall = Math.ceil(rows.length / halls), maxN = 1; rows.forEach(function (r) { if (r.n > maxN) maxN = r.n; });
     var term = me.term || null;
     var unit = air === 'DX' ? 'crac' : (air === 'IEC' ? 'iec' : (term && term.id === 'ME-10' ? 'inrow' : (term && term.id === 'ME-07' ? 'crah' : 'fanwall')));
@@ -49,9 +50,9 @@
     var pitch = 2 * rd + HOT + COLD, pods = Math.max(1, Math.ceil(perHall / 2));
     var hallX = pods * pitch + COLD + 1.2, hallZ = maxN * rw + 2 * ENDA + PER + CDUZ;
     var hallHd = [], hdHalls = 0;
-    for (var i = 0; i < halls; i++) { var hd = rows.slice(i * perHall, (i + 1) * perHall).some(function (r) { return r.hd; }); hallHd.push(hd); if (hd) hdHalls++; }
+    for (var i = 0; i < halls; i++) { var hd = rows.slice(Math.floor(i * rows.length / halls), Math.floor((i + 1) * rows.length / halls)).some(function (r) { return r.hd; }); hallHd.push(hd); if (hd) hdHalls++; }
     var unitsT = air === 'DX' ? num(me.cracN) + num(me.cracR) : (air === 'IEC' ? num(me.iecN) + num(me.iecR) : (term ? num(term.n) + num(term.r) : 0));
-    return { R: R, p: p, el: el, me: me, cap: cap, sp: sp, cool: cool, air: air, liq: liq, halls: halls, rows: rows, perHall: perHall, maxN: maxN, rw: rw, rd: rd, rh: 2.25,
+    return { R: R, p: p, el: el, me: me, cap: cap, sp: sp, cool: cool, air: air, liq: liq, halls: halls, rows: rows, perHall: perHall, maxN: maxN, rw: rw, rd: rd, rh: Math.max(2, .18 + cl(num(p.rackU, 48), 36, 54) * .04445),
       unit: unit, raised: raised, HOT: HOT, COLD: COLD, ENDA: ENDA, GAL: GAL, PER: PER, CDUZ: CDUZ, pitch: pitch, pods: pods, hallX: hallX, hallZ: hallZ,
       hallHd: hallHd, hdHalls: hdHalls, unitsT: unitsT, cduT: num(me.cduN) + num(me.cduR), hdR: hdR, stdR: stdR };
   }

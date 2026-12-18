@@ -114,10 +114,20 @@
       mvx0 = sx0 + 2; mvz0 = sz1 + 6;
       out.txs = txs; out.gxa = gxa; out.gisL = gisL; out.sx0 = sx0; out.sz0 = sz0; out.sx1 = sx1; out.sz1 = sz1;
       S.tag(gP, [gxa + 7.5, gH + 1.5, sz0 + 6 + gisL / 2], T('GIS: ' + kv + ' kV busbars and breakers', 'GIS：' + kv + ' kV母线与断路器'));
-      if (txs[0]) S.tag(gP, [txs[0][0], txs[0][1] + 3, txs[0][2]], T(kv + ' kV in → 20 kV out (' + (nT2) + ' transformers)', kv + ' kV进 → 20 kV出（' + nT2 + '台主变）'));
-      /* flows inside the substation: GIS → bus ducts → transformers → MV cables to the switchroom */
-      txs.forEach(function (q, ix) { if (ix > 5) return; S.flow(gP, [[gxa + 6.2, 2.6, q[2]], [gxa + 15, 6.4, q[2]], [q[0] - 2, 6.4, q[2]], [q[0], q[1], q[2]]], .2, FC.hv, { L: 'site', k: 'sub' });
-        S.flow(gMV, [[q[0] + 2, q[1] - 1, q[2]], [q[0] + 2, .35, q[2]], [q[0] + 2, .35, mvz0 - 2], [mvx0 + mvW / 2, .35, mvz0 - 2], [mvx0 + mvW / 2, .8, mvz0 + 1]], .18, FC.mv, { L: 'site', k: 'cable' }); });
+      // Interbus transformer banks feed the 150 kV bus, never a 20 kV panel.
+      txs.forEach(function(q,ix){
+        var high=q[3]||!nIBT, from=high?kv:150, to=q[3]?150:20;
+        var bz=sz0+8+(ix+circ)*(gisL-4)/nBay, y=high?yb1:yb2;
+        var pts=[[gxa+4,y,sz0+8],[gxa+4,y,bz],[gxa+6.2,y,bz],[gxa+6.2,2.6,bz],[gxa+10.5,2.6,bz],[gxa+14,6.4,bz],[gxa+14,6.4,q[2]],[q[0]-2,6.4,q[2]],[q[0],q[1],q[2]]];
+        S.pipe(pts.slice(4),.24,{c:SF6,k:'sub',L:'int',m:M.steel});
+        S.flow(gP,pts,.33,FC.hv,{L:'site',k:'sub'});
+        if(!ix||ix===nIBT)S.tag(gP,[q[0],q[1]+2,q[2]],T(from+' kV IN → '+to+' kV OUT',from+' kV输入 → '+to+' kV输出'));
+        var outlet=[q[0]+2,q[1]-1,q[2]];
+        var cable=[outlet,[outlet[0],.35,q[2]]].concat(q[3]?
+          [[gxa+4,.35,q[2]],[gxa+4,.35,sz0+8],[gxa+4,yb2,sz0+8]]:
+          [[outlet[0],.35,mvz0-2],[mvx0+mvW/2,.35,mvz0-2],[mvx0+mvW/2,.8,mvz0+1]]);
+        S.flow(q[3]?gP:gMV,cable,.18,q[3]?FC.hv:FC.mv,{L:'site',k:'cable'});
+      });
     }
     /* customer MV switchroom: section A and section B facing each other across the aisle, cable trench below */
     shell(S, mvx0, mvz0, mvx0 + mvW, mvz0 + mvL, 5, { k: 'mvsg', t: C.subR });
@@ -181,9 +191,16 @@
       var gpts = []; for (i = 0; i < 6; i++) gpts.push([sub.gantry[0], 15.2, sub.gantry[1] + (sub.gantry[2] - sub.gantry[1]) * (i + .5) / 6]);
       tw[0].forEach(function (a5, ix) {
         var w0 = EQ.wire(S, tw[2][ix], tw[1][ix], 6, { k: 'sub' }), w1 = EQ.wire(S, tw[1][ix], a5, 5.5, { k: 'sub' }), w2 = EQ.wire(S, a5, gpts[ix % 6], 3.2, { k: 'sub' });
-        if (ix % 2 === 0) S.flow(gP, w0.concat(w1.slice(1), w2.slice(1)), .16, FC.hv, { L: 'site', k: 'sub' });
+        S.flow(gP, w0.concat(w1.slice(1), w2.slice(1)), .16, FC.hv, { L: 'site', k: 'sub' });
       });
-      S.flow(gP, [[sub.gantry[0], 15, zt], [sub.gantry[0] + 5, 7, zt], [sub.gxa - .6, 7, zt], [sub.gxa + 2, 4, zt], [sub.gxa + 6.2, 3, zt]], .24, FC.hv, { L: 'site', k: 'sub' });
+      gpts.forEach(function(q,i){
+        var az=sub.gantry[1]+1.5+Math.floor(i/3)*3.6+(i%3)*1.1;
+        var ingress=[q,[sub.sx0+10,9.7,az],[sub.sx0+13,9.35,az],[sub.gxa-.6,9.2,az],[sub.gxa-.6,6,az],
+          [sub.gxa+4,6,az],[sub.gxa+4,3.8,az],[sub.gxa+4,3.8,sub.sz0+8]];
+        S.pipe(ingress,.08,{k:'sub',c:C.wire,seg:6});
+        S.flow(gP,ingress,.14,FC.hv,{L:'site',k:'sub'});
+        [10,13].forEach(function(dx){S.pipe([[sub.sx0+dx,dx===10?4.6:5.5,az],[sub.sx0+dx,dx===10?9.7:9.35,az]],.055,{k:'sub',c:C.wire,seg:6});});
+      });
       S.tag(gP, [xs[1], th2 + 3, zt], T('PLN ' + kv + ' kV transmission line — power in', 'PLN ' + kv + ' kV输电线——电力输入'));
     } else {
       /* PLN 20 kV overhead distribution on concrete poles along the public road, a cable-riser pole per circuit, underground to the kiosk */
@@ -224,9 +241,9 @@
     /* ---------------------------------------------------------------- fire ring main and hydrants round the buildings */
     var rx0 = st.rx0 + 2, rx1 = st.rx1 - 2, rz0 = st.rz0 + 2, rz1 = st.rz1 - 2, ring = [[rx0, .3, rz0], [rx1, .3, rz0], [rx1, .3, rz1], [rx0, .3, rz1], [rx0, .3, rz0]];
     S.pipe([fp.out, [fp.out[0] + 2, .3, fp.out[2]], [rx1, .3, fp.out[2]], [rx1, .3, rz0]], .16, { c: RED, k: 'fire', fg: NOEDGE });
-    S.pipe(ring, .16, { c: RED, k: 'fire', fg: NOEDGE });
+    S.pipe(ring, .16, { L:'int', c: RED, k: 'fire', fg: NOEDGE });
     S.flow(gFW2, [fp.out, [fp.out[0] + 2, .3, fp.out[2]], [rx1, .3, fp.out[2]], [rx1, .3, rz0], [rx0, .3, rz0], [rx0, .3, rz1]], .22, FC.fire, { L: 'site', k: 'fire' });
-    S.tag(gFW2, [fp.out[0], 4.6, fp.out[2]], T('Fire pumps → ring main ≈ 7–10 bar', '消防泵 → 环网约7–10 bar'));
+    S.tag(gFW2, [fp.out[0], 4.6, fp.out[2]], T('Duty pump → fire main', '工作泵 → 消防环网'));
     var per = 0, hyd = 0;
     for (i = 0; i < 4; i++) { var a = ring[i], b = ring[i + 1], len = Math.hypot(b[0] - a[0], b[2] - a[2]); for (var s = 25; s < len; s += 55) { var hx = a[0] + (b[0] - a[0]) * s / len, hz = a[2] + (b[2] - a[2]) * s / len; S.cyl(hx, 0, hz, .17, .85, { c: RED, k: 'hydrant', seg: 10, pick: 1 }); S.cyl(hx, .85, hz, .2, .12, { c: rgb('#B71C1C'), k: 'hydrant', seg: 10 }); hyd++; } }
     S.count('hydrant', hyd);
@@ -239,16 +256,35 @@
     });
     var routeA = [[cabA[0], .5, cabA[1]], [cabA[0], .25, st.fz1 + 4], [cabA[0], .25, X.m0.z + BW + 3], [er0[0][0], .25, X.m0.z + BW + 3], [er0[0][0], .25, X.m0.z + BW - .6], [er0[0][0], er0[0][1], er0[0][2]]];
     var erB = er0[1] || er0[0], routeB = [[cabB[0], .5, cabB[1]], [st.fx1 - 4, .25, cabB[1]], [st.fx1 - 4, .25, X.m0.z - 2], [erB[0], .25, X.m0.z - 2], [erB[0], .25, X.m0.z + BW - .6], [erB[0], erB[1], erB[2]]];
+    // A pair of offset optical channels shares each duct. Both directions terminate at equipment.
+    function duplex(route, layer, fl, size) {
+      var opt = { L: layer, k: 'fibre', f: fl || 0, seg: 5 };
+      var pts = route.filter(function (v, i) { return !i || v.some(function (x,j) { return x !== route[i-1][j]; }); });
+      if (pts.length < 2) return;
+      if(layer==='int' || fl) S.pipe(pts, size * .72, Object.assign({ c: PUR, fg: NOEDGE }, opt));
+      S.flow(gFib, pts, size, FC.data, opt);
+      var back = pts.map(function (q) { return [q[0] + size * 1.7, q[1] + size * 1.65, q[2] + size * 1.5]; }).reverse();
+      back.unshift(pts[pts.length - 1]); back.push(pts[0]);
+      S.flow(gFib2, back, size * .85, FC.txData, opt);
+    }
     [routeA, routeB].forEach(function (r, ix) {
-      S.pipe(r.map(function (q) { return [q[0], Math.max(.12, q[1] - .1), q[2]]; }).slice(0, -1), .09, { c: PUR, k: 'fibre', seg: 6, fg: NOEDGE });
-      S.flow(gFib, r, .14, FC.data, { L: 'span', k: 'fibre' }); S.flow(gFib2, r.slice().reverse(), .1, mix(FC.data, [255, 255, 255], .35), { L: 'span', k: 'fibre' });
-      S.tag(gFib, [r[0][0], 2.4, r[0][2]], ix ? T('Carrier B — diverse fibre route (input/output)', '运营商B——异路由光缆（输入/输出）') : T('Carrier A — single-mode fibre in duct (input/output)', '运营商A——管道单模光缆（输入/输出）'));
+      duplex(r, 'span', 0, .115);
+      var n = ix ? 'B' : 'A';
+      S.tag(gFib, [r[0][0], 2.4, r[0][2]], T('Carrier ' + n + ' • IN / OUT • fibre duct', '运营商' + n + ' • 进出光缆管道'));
     });
-    S.tag(gFib, [er0[0][0], er0[0][1] + 1.2, er0[0][2]], T('Entrance room A: carriers meet here', '进线间A：运营商在此交汇'));
-    if (mda0) { S.flow(gFib, [er0[0], [er0[0][0], er0[0][1] + .4, er0[0][2] + .4], [mda0[0], mda0[1] + .4, er0[0][2] + .4], mda0], .1, FC.data, { L: 'int', f: 0, k: 'fibre' }); if (erB !== er0[0]) S.flow(gFib, [erB, [erB[0], erB[1] + .4, erB[2] + .4], [mda0[0], mda0[1] + .4, erB[2] + .4], mda0], .1, FC.data, { L: 'int', f: 0, k: 'fibre' }); S.tag(gFib, [mda0[0], mda0[1] + 1.4, mda0[2]], T('MDA: core routers & switches', 'MDA：核心路由器与交换机')); }
-    /* campus backbone to the other buildings */
-    X.MODS.slice(1).forEach(function (info) { var e = info.fl[0].net.er[0]; if (!e || !mda0) return; S.flow(gFib, [mda0, [mda0[0], .25, X.m0.z + BW + 2], [e[0], .25, X.m0.z + BW + 2 < info.m.z ? info.m.z - 3 : info.m.z + BW + 2], [e[0], .25, info.m.z + BW + 2], [e[0], .25, info.m.z + BW - .6], e], .1, FC.data, { L: 'span', k: 'fibre' }); });
-
+    X.MODS.forEach(function (info, bi) {
+      S.mod = bi;
+      var net = info.fl[0].net;
+      net.er.forEach(function (e, ix) {
+        if (bi) {
+          var zc = X.m0.z + BW + (ix ? 3 : 2), zf = info.m.z + BW + (ix ? 3 : 2);
+          duplex([mda0, [mda0[0], .32, zc], [e[0], .32, zc], [e[0], .32, zf], e], 'span', 0, .09);
+        }
+        if (net.mda !== e) duplex([e, [e[0], 2.85, e[2]], [net.mda[0], 2.85, e[2]], net.mda], 'int', 0, .075);
+        S.tag(gFib, [e[0], 3.4, e[2]], T('MMR ' + (ix ? 'B' : 'A') + ' • optical patch panel', '互联室' + (ix ? 'B' : 'A') + ' • 光纤配线架'));
+      });
+      if (net.er[0] !== net.mda) S.tag(gFib, [net.mda[0], 3.6, net.mda[2]], T('Core switches • MDA', '主配线区 • 核心交换机'));
+    });
     /* ---------------------------------------------------------------- per building */
     X.MODS.forEach(function (info, bi) {
       var m = info.m, x0 = m.x, z0 = m.z, x1 = x0 + BL, z1 = z0 + BW, Y = info.yard, A0 = info.an, full = bi === 0, few = !full && X.big; S.mod = bi;
@@ -256,7 +292,7 @@
       /* fire riser in the west core, sprinkler main along the corridor and into every hall; pre-action valve stations; call points */
       var rzF = info.fl[0].zS + .9;
       S.pipe([[coreX, .2, rzF], [coreX, BH - .4, rzF]], .11, { c: RED, L: 'int', k: 'sprk' });
-      S.pipe([[x0 - .3, .3, rz0 > z0 - 1 ? z0 + BW + 1 : z0 + BW + 1], [coreX, .3, z0 + BW + 1], [coreX, .3, rzF]], .12, { c: RED, L: 'site', k: 'sprk' });
+      S.pipe([[rx0, .3, z1 + 1], [coreX, .3, z0 + BW + 1], [coreX, .3, rzF]], .12, { c: RED, L: 'site', k: 'sprk' });
       S.box(x0 + CORE + 2.2, .9, z1 + .12, x0 + CORE + 2.8, 1.5, z1 + .35, { c: RED, L: 'ext', k: 'hydrant', pick: 1 });   /* fire-brigade inlet */
       S.flow(gFW2, [[rx0, .3, z1 + 1], [coreX, .3, z1 + 1], [coreX, .3, rzF], [coreX, BH - .6, rzF]], .16, FC.fire, o2(SP, 'sprk'));
       for (f = 0; f < nf; f++) {
@@ -268,67 +304,99 @@
         FL.halls.forEach(function (hi, hix) {
           var cx = (hi.hx0 + hi.hx1) / 2, yS = hi.yC - .25, zIn = hi.hz1 - 1;
           S.pipe([[cx, yM, rzF], [cx, yM, zIn], [cx, yS, zIn], [hi.hx0 + 1, yS, zIn], [hi.hx1 - 1, yS, zIn]], .07, { c: RED, L: 'int', k: 'sprk', f: f });
-          if (full && hix < 2 || (!few && hix < 1)) S.flow(gFW2, [[coreX, yM, rzF], [cx, yM, rzF], [cx, yM, zIn], [cx, yS, zIn], [hi.hx0 + 1, yS, zIn]], .08, FC.fire, o2(IN(f), 'sprk'));
+          S.flow(gFW2, [[coreX, yM, rzF], [cx, yM, rzF], [cx, yM, zIn], [cx, yS, zIn], [hi.hx0 + 1, yS, zIn]], .08, FC.fire, o2(IN(f), 'sprk'));
           /* aspirating detector of the hall, sampling pipes along the cold aisles */
           var vx = hi.hx0 + .8, vz = hi.hz1 - .12;
-          if (hix || f !== 0 || true) S.box(vx - .35, hi.y + 1.1, vz - .1, vx + .35, hi.y + 1.8, vz, { c: C.vesda, L: 'int', k: 'vesda', f: f, pick: 1 });
-          if (full || hix === 0) hi.pods.slice(0, full ? 4 : 2).forEach(function (pd) { var xv = pd.px - G.COLD / 2 - .45; S.flow(gV, [[xv, hi.yC - .2, pd.zA + .5], [xv, hi.yC - .2, vz - .5], [vx, hi.yC - .2, vz - .5], [vx, hi.y + 1.8, vz - .2]], .05, FC.vesda, o2(IN(f), 'vesda')); });
+          S.box(vx - .35, hi.y + 1.1, vz - .1, vx + .35, hi.y + 1.8, vz, { c: C.vesda, L: 'int', k: 'vesda', f: f, pick: 1 });
+          hi.pods.forEach(function (pd) { var xv = pd.px - G.COLD / 2 - .45; S.flow(gV, [[xv, hi.yC - .2, pd.zA + .5], [xv, hi.yC - .2, vz - .5], [vx, hi.yC - .2, vz - .5], [vx, hi.y + 1.8, vz - .2]], .05, FC.vesda, o2(IN(f), 'vesda')); });
           /* the alarm signal of the hall detector to the fire alarm panel and on to the NOC */
-          if (hix === 0 && (full || f === X.fTop)) {
-            var p0 = [vx, hi.y + 1.5 + f * 0, vz], mid = [(vx + OFC.fap[0]) / 2, BH + 10, (vz + OFC.fap[2]) / 2], pts = [];
-            for (var s2 = 0; s2 <= 12; s2++) { var t3 = s2 / 12, u3 = 1 - t3; pts.push([u3 * u3 * p0[0] + 2 * u3 * t3 * mid[0] + t3 * t3 * OFC.fap[0], u3 * u3 * (p0[1]) + 2 * u3 * t3 * mid[1] + t3 * t3 * OFC.fap[1], u3 * u3 * p0[2] + 2 * u3 * t3 * mid[2] + t3 * t3 * OFC.fap[2]]); }
-            S.flow(gAl, pts, .07, FC.fire, { L: 'span', k: 'fap' });
-          }
+          signal([[vx,hi.y+1.55,vz],[vx,yM,vz],[coreX+.9,yM,vz],[coreX+.9,yM,rzF],[coreX+.9,.42,rzF],
+            [coreX+.9,.42,z1+.7],[OFC.fap[0],.42,z1+.7],[OFC.fap[0],.42,OFC.fap[2]],OFC.fap],gAl,'fap');
         });
         /* clean agent: cylinders in the corridor, discharge pipe over the electrical rooms with nozzles */
         if (X.fs.gasZones && eA.y != null) {
           var gx = x1 - CORE - 10, ya = f * H + H - .7, zA = (eA.za + eA.zb) / 2;
           S.pipe([[gx + 1.4, yF + 1.6, FL.zS + 1], [gx + 1.4, ya, FL.zS + 1], [gx + 1.4, ya, zA], [x0 + CORE + 2, ya, zA]], .06, { c: rgb('#9AA0B0'), L: 'int', k: 'agent', f: f });
           for (var nz = x0 + CORE + 4; nz < x1 - CORE - 4; nz += 8) S.cyl(nz, ya - .25, zA, .07, .25, { c: C.steel, L: 'int', k: 'agent', f: f, seg: 6 });
-          if (full && f === X.fTop) S.flow(gAg, [[gx + 1.4, yF + 1.6, FL.zS + 1], [gx + 1.4, ya, FL.zS + 1], [gx + 1.4, ya, zA], [x0 + CORE + 2, ya, zA]], .08, rgb('#E2E8F0'), o2(IN(f), 'agent'));
+          S.flow(gAg, [[gx + 1.4, yF + 1.6, FL.zS + 1], [gx + 1.4, ya, FL.zS + 1], [gx + 1.4, ya, zA], [x0 + CORE + 2, ya, zA]], .08, rgb('#E2E8F0'), o2(IN(f), 'agent'));
         }
       }
       /* ---------------------------------------------------------------- power: transformer yard → LV (every floor), LV → UPS → batteries; UPS → busways */
-      var lvRise = x0 + 2.2;
-      Y.tx.slice(0, full ? 6 : 2).forEach(function (q, ix) {
-        for (f = 0; f < (full ? nf : 1); f++) {
-          var e = info.fl[f].eA || {}, lx = e.lv ? (e.lv[0] + e.lv[1]) / 2 : x0 + CORE + 4, lz = e.lv ? e.lv[2] - .4 : z0 + 2, yO = f * H + Math.min(H - .6, 3.4) - .2, ff = full ? f : X.fTop;
-          if (!full) { e = info.fl[X.fTop].eA || {}; lx = e.lv ? (e.lv[0] + e.lv[1]) / 2 : lx; lz = e.lv ? e.lv[2] - .4 : lz; yO = X.fTop * H + Math.min(H - .6, 3.4) - .2; }
-          S.flow(gTx, [[q[0], 1.4, q[1]], [q[0], 1.4, z0 - .4], [q[0], yO, z0 - .4], [q[0], yO, lz], [lx + (ix - 2) * .4, yO, lz], [lx + (ix - 2) * .4, (full ? f : X.fTop) * H + 2.4, lz + .4]], .14, FC.lv, o2(SP, 'tx'));
-          if (!ix && f === 0) S.tag(gTx, [q[0], 4.2, q[1]], T('20 kV in → 400 V out', '20 kV进 → 400 V出'));
-        }
-      });
-      for (f = 0; f < nf; f++) {
-        if (!full && f !== X.fTop) continue;
-        var E = info.fl[f].eA || {}, yO2 = f * H + Math.min(H - .6, 3.4) - .2, yT = f * H;
-        if (!E.lv || !E.ups) continue;
-        var lvX = (E.lv[0] + E.lv[1]) / 2, lvZ = E.lv[2] - .4, upsX = (E.ups[0] + E.ups[1]) / 2, upsZ = E.ups[2] - .4;
-        S.flow(gLU, [[lvX, yT + 2.4, lvZ + .4], [lvX, yO2, lvZ], [upsX, yO2, upsZ], [upsX, yT + 2.2, upsZ + .4]], .14, FC.lv, o2(IN(f), 'lv'));
-        if (E.batt) { var bX = (E.batt[0] + E.batt[1]) / 2, bZ = E.batt[2] - .4; S.flow(gUB, [[upsX, yT + 2.2, upsZ + .4], [upsX + .3, yO2 - .3, upsZ], [bX, yO2 - .3, bZ], [bX, yT + 2.1, bZ + .4]], .13, FC.batt, o2(IN(f), 'ups')); if (full && f === X.fTop) S.tag(gUB, [bX, yT + 3, bZ], T('Batteries ⇄ UPS: charge / discharge', '电池⇄UPS：充电/放电')); }
-        if (full && f === X.fTop) { S.tag(gLU, [lvX, yT + 3.2, lvZ], T('LV board + ATS: 400 V (PLN or generators)', '低压柜+ATS：400 V（市电或发电机）')); S.tag(gBus, [upsX, yT + 3.2, upsZ], T('UPS out: A and B paths → busways', 'UPS输出：A、B两路 → 母线')); }
-        info.fl[f].halls.slice(0, full ? 4 : 1).forEach(function (hi, hix) {
-          hi.pods.slice(0, full ? 6 : 3).forEach(function (pd) {
-            var yB = hi.y + rh + 1.12, FLf = info.fl[f];
-            S.flow(gBus, [[upsX, yO2, upsZ], [upsX, yO2, FLf.zN + .4], [pd.px + .25, yO2, FLf.zN + .4], [pd.px + .25, yB + .2, pd.za - .2], [pd.px + .25, yB + .2, pd.zA]], .09, FC.busA, o2(IN(f), 'busway'));
-            var zBs = X.Ds ? FLf.zH + .4 : FLf.zN + .6;
-            S.flow(gBus, [[upsX + 1, yO2, X.Ds ? FLf.zS - .6 : upsZ], [upsX + 1, yO2, zBs], [pd.px + rd - .25, yO2, zBs], [pd.px + rd - .25, yB + .45, X.Ds ? pd.zA + .2 : pd.za - .2], [pd.px + rd - .25, yB + .45, X.Ds ? pd.za : pd.zA]], .09, FC.busB, o2(IN(f), 'busway'));
-          });
-          if (full && hix === 0 && f === X.fTop && hi.pods[0]) S.tag(gBus, [hi.pods[0].px, hi.y + rh + 1.9, hi.pods[0].zA], T('Busway A + B → rack PDUs → servers', 'A+B母线 → 机柜PDU → 服务器'));
+      // Each transformer and generator serves an LV lineup. Where a floor shares a UPS, follow its riser.
+      var boards = [];
+      info.fl.forEach(function (floor) {
+        [floor.eA, floor.eB].forEach(function (e, side) {
+          if (!e || !e.lv) return;
+          var point = function (row, y) { return [(row[0]+row[1])/2, floor.yF+y, row[2]]; };
+          var lv = point(e.lv,2.22), top = floor.yF+3.05;
+          boards.push(lv);
+          if (!e.ups) return;
+          var ups = point(e.ups,2.03);
+          S.flow(gLU,[lv,[lv[0],top,lv[2]],[ups[0],top,lv[2]],ups],.13,FC.lv,o2(IN(floor.f),'lv'));
+          if (e.batt) {
+            var bat = point(e.batt,2);
+            S.flow(gUB,[ups,[ups[0],top-.3,ups[2]],[bat[0],top-.3,bat[2]],bat],.115,FC.batt,o2(IN(floor.f),'ups'));
+          }
+          if (!side) {
+            S.tag(gLU,[lv[0],top+.3,lv[2]],T('400 V AC • ATS → LV board','400 V交流 • ATS → 低压柜'),IN(floor.f));
+            S.tag(gBus,[ups[0],top+.4,ups[2]],T('UPS output → busway','UPS输出 → 母线'),IN(floor.f));
+          }
         });
-      }
-      /* generators → ATS on the LV boards; fuel from the bulk tanks to the gensets */
-      var eTop = info.fl[X.fTop].eA || {}, lvXt = eTop.lv ? (eTop.lv[0] + eTop.lv[1]) / 2 : x0 + CORE + 4, lvZt = eTop.lv ? eTop.lv[2] - .4 : z0 + 2, yOt = X.fTop * H + Math.min(H - .6, 3.4) - .2;
-      Y.gen.slice(0, full ? 8 : 3).forEach(function (q, ix) {
-        S.flow(gGen, [[q.x, 1.4, q.z], [q.x, 1.4, Y.zg + 1], [q.x + .6, 1.4, Y.zg + 1], [q.x + .6, 1.4, z0 - .4], [q.x + .6, yOt, z0 - .4], [lvXt + 1.5, yOt, lvZt], [lvXt + 1.5, X.fTop * H + 2.4, lvZt + .4]], .14, FC.gen, o2(SP, 'gen'));
-        if (full && !ix) S.tag(gGen, [q.x, 6.2, q.z], T('Generator out: 400 V → ATS', '发电机输出：400 V → ATS'));
       });
-      if (Y.tanks.length && Y.gen.length) Y.gen.slice(0, full ? 8 : 3).forEach(function (q, ix) { if (ix % 2) return; S.flow(gFuel, [[Y.tanks[0][0], .3, Y.fz0 - .3], [Y.tanks[0][0], .3, Y.zg + 1.8], [q.x + .9, .3, Y.zg + 1.8], [q.x + .9, .3, q.z]], .1, FC.fuel, { L: 'site', k: 'fuel' }); if (full && !ix) S.tag(gFuel, [Y.tanks[0][0], 3.4, Y.tanks[0][2]], T('Diesel: bulk tanks → day tanks', '柴油：储罐 → 日用油箱')); });
-      Y.gen.slice(0, full ? 6 : 2).forEach(function (q) { S.emitter({ type: 'plume', gr: gEx, p: q.st, r: .25, n: 10, rise: 3.4, life: 3.6, size: 1.4, c: [92, 96, 108], a: 120, L: 'site', f: 0 }); });
-
+      function feeder(q,ix,standby) {
+        if (!boards.length) return;
+        var dest = boards[ix%boards.length], lane = z0-(standby ? .8:.42), y = dest[1]+.85;
+        var line = [q,[q[0],1.4,lane],[dest[0],1.4,lane],[dest[0],y,lane],[dest[0],y,dest[2]],dest];
+        S.flow(standby?gGen:gTx,line,.135,standby?FC.gen:FC.lv,o2(SP,standby?'gen':'tx'));
+        S.pipe(line,.09,{L:'span',k:'cable',c:C.tray,seg:5});
+      }
+      Y.tx.forEach(function (q,ix) {
+        var landing = X.cableTo[bi];
+        S.flow(GR('mvring'),[[landing[0],.3,landing[1]],[q[0],.3,landing[1]],[q[0],.3,q[1]],[q[0],1.4,q[1]]],.13,FC.mv,o2(SP,'tx'));
+        feeder([q[0],1.4,q[1]],ix,false);
+        if(!ix) S.tag(gTx,[q[0],4.2,q[1]],T('20 kV IN → 400 V OUT','20 kV输入 → 400 V输出'));
+      });
+      Y.gen.forEach(function(q,ix) {
+        feeder([q.x,1.4,q.z],ix,true);
+        if(!ix) S.tag(gGen,[q.x,5,q.z],T('Standby • generator → ATS','备用 • 发电机 → ATS'));
+        if (Y.tanks.length) {
+          var tk = Y.tanks[ix%Y.tanks.length], line = [[tk[0],1,tk[2]],[tk[0],.3,Y.zg+1.8],[q.x+.9,.3,Y.zg+1.8],[q.x+.9,.3,q.z]];
+          S.flow(gFuel,line,.1,FC.fuel,{L:'site',k:'fuel'});
+          S.pipe(line,.07,{c:FC.fuel,k:'fuel',seg:5});
+        }
+        S.emitter({type:'plume',gr:gEx,p:q.st,r:.25,n:8,rise:3.4,life:3.6,size:1.4,c:[92,96,108],a:120,L:'site',f:0});
+      });
+      info.fl.forEach(function (floor) {
+        floor.halls.forEach(function (hi) {
+          hi.pods.forEach(function (pd) {
+            [0,1].forEach(function (side) {
+              var source = side && floor.eB && floor.eB.ups ? floor.eB : floor.eA;
+              if (!source.ups) source = info.fl.map(function (fl) {return fl.eA;}).find(function(e){return e.ups;});
+              if (!source) return;
+              var ux=(source.ups[0]+source.ups[1])/2, uz=source.ups[2], col=side?FC.busB:FC.busA;
+              var y=hi.y+rh+1.19+side*.25, z=side && X.Ds ? floor.zH+.4 : floor.zN+.4;
+              [pd.px,pd.xh1].forEach(function (x,row) {
+                if (row && !pd.nB) return;
+                var xb=x+(row===side ? .25:rd-.25), end=row?pd.zB:pd.zA;
+                var feed = [[ux,source.y+2.03,uz],[ux,y,uz],[ux,y,z],[xb,y,z],[xb,y,side&&X.Ds?end:pd.za],[xb,y,side&&X.Ds?pd.za:end]];
+                S.flow(gBus,feed,.092,col,o2(source.y===floor.yF?IN(floor.f):SP,'busway'));
+                var xP=x+(row ? .1:rd-.1), zp=pd.za+X.rw*(side ? .8:.2);
+                var drop=[[xb,y,zp],[xb,y-.36,zp],[xP,hi.y+rh+.1,zp],[xP,hi.y+rh-.24,zp],[xP,hi.y+1,zp]];
+                S.pipe(drop,.027,{c:col,L:'int',k:'busway',f:floor.f,seg:5});
+                S.flow(gBus,drop,.047,col,o2(IN(floor.f),'busway'));
+              });
+            });
+          });
+          var first=hi.pods[0];
+          if(first) S.tag(gBus,[first.px,hi.y+rh+1.6,first.za],T('A / B taps → rack power','A / B插接箱 → 机柜电源'),IN(floor.f));
+        });
+      });
       /* ---------------------------------------------------------------- cooling water: headers, risers, gallery mains, branches, valves */
       var srcX = A0.hx != null ? A0.hx : x1 + 2, srcY = A0.yS != null ? A0.yS : 3, rX = x1 - 1.2, wallU = unit === 'fanwall';
-      if ((air === 'WCCH' || air === 'ACCH') && !(liq && air === 'ACCH') && unit !== 'iec') {   /* liquid designs: the residual air still goes through chilled water when the plant is water-cooled */
-        if (A0.hx == null) { var ac0 = info.roof.items.filter(function (it) { return it.k === 'achill'; })[0] || info.east.items.filter(function (it) { return it.k === 'achill'; })[0]; if (ac0) { srcX = ac0.x + ac0.w / 2; srcY = ac0.y + .8; } }
+      if ((air === 'WCCH' || air === 'ACCH') && unit !== 'iec') {   /* liquid designs: the residual air still goes through chilled water when the plant is water-cooled */
+        var ac0=null;
+        if (A0.hx == null) { ac0 = info.roof.items.filter(function (it) { return it.k === 'achill'; })[0] || info.east.items.filter(function (it) { return it.k === 'achill'; })[0]; if (ac0) { srcX = ac0.x + ac0.w / 2; srcY = ac0.y + .8; } }
+        var srcZ = ac0 ? ac0.z + ac0.d/2 : z0 + BW/2;
         var zr0 = wallU ? info.fl[0].zG - .6 : info.fl[0].zH - 1.7;
         /* risers: supply and return, insulated, the full height of the building */
         S.pipe([[rX, .3, zr0], [rX, BH - .3, zr0]], .22, { c: C.pipeS, L: 'int', k: 'pipes', m: M.insul }); S.pipe([[rX - .6, .3, zr0 - .5], [rX - .6, BH - .3, zr0 - .5]], .22, { c: C.pipeR, L: 'int', k: 'pipes', m: M.insul });
@@ -338,19 +406,19 @@
           FLc.halls.forEach(function (hi) { uu = uu.concat(hi.units); });
           if (!uu.length) continue;
           var xa = Math.min.apply(null, uu.map(function (u) { return u[0]; })), xb = rX;
-          S.pipe([[rX, yG, zr], [xa, yG, zr]], .14, { c: C.pipeS, L: 'int', k: 'pipes', f: 0, m: M.insul }); S.pipe([[rX - .6, yG + .45, zr - .5], [xa, yG + .45, zr - .5]], .14, { c: C.pipeR, L: 'int', k: 'pipes', f: 0, m: M.insul });
+          S.pipe([[rX, yG, zr], [xa, yG, zr]], .14, { c: C.pipeS, L: 'int', k: 'pipes', f: f, m: M.insul }); S.pipe([[rX - .6, yG + .45, zr - .5], [xa, yG + .45, zr - .5]], .14, { c: C.pipeR, L: 'int', k: 'pipes', f: f, m: M.insul });
           uu.forEach(function (u, ui) {
             var zz = wallU ? u[2] - 1.2 : u[2] + .4;
-            S.pipe([[u[0], yG, zr], [u[0], yG, zz], [u[0], u[1] + .4, zz]], .05, { c: C.pipeS, L: 'int', k: 'pipes', f: 0 }); S.pipe([[u[0] + .35, yG + .45, zr - .5], [u[0] + .35, yG + .45, zz], [u[0] + .35, u[1] + .7, zz]], .05, { c: C.pipeR, L: 'int', k: 'pipes', f: 0 });
-            S.box(u[0] - .12, yG - .12, zr + .25, u[0] + .12, yG + .12, zr + .45, { c: C.steel, L: 'int', k: 'pipes', fg: NOEDGE });
-            if (full || ui < 2) {
-              S.flow(gCHW, [[u[0], yG, zr], [u[0], yG, zz], [u[0], u[1], zz]], .07, FC.chws, o2({ L: 'int', f: 0 }, 'crah'));
-              S.flow(gCHW, [[u[0] + .35, u[1] + .3, zz], [u[0] + .35, yG + .45, zz], [u[0] + .35, yG + .45, zr - .5]], .07, FC.chwr, o2({ L: 'int', f: 0 }, 'crah'));
+            S.pipe([[u[0], yG, zr], [u[0], yG, zz], [u[0], u[1] + .4, zz]], .05, { c: C.pipeS, L: 'int', k: 'pipes', f: f }); S.pipe([[u[0] + .35, yG + .45, zr - .5], [u[0] + .35, yG + .45, zz], [u[0] + .35, u[1] + .7, zz]], .05, { c: C.pipeR, L: 'int', k: 'pipes', f: f });
+            S.box(u[0] - .12, yG - .12, zr + .25, u[0] + .12, yG + .12, zr + .45, { c: C.steel, L: 'int', k: 'pipes', f:f, fg: NOEDGE });
+            {
+              S.flow(gCHW, [[u[0], yG, zr], [u[0], yG, zz], [u[0], u[1], zz]], .07, FC.chws, o2({ L: 'int', f: f }, 'crah'));
+              S.flow(gCHW, [[u[0] + .35, u[1] + .3, zz], [u[0] + .35, yG + .45, zz], [u[0] + .35, yG + .45, zr - .5]], .07, FC.chwr, o2({ L: 'int', f: f }, 'crah'));
             }
           });
-          if (full || f === X.fTop) {
-            S.flow(gCHW, [[srcX, srcY, z0 + BW / 2], [srcX, srcY, zr0], [rX, srcY, zr0], [rX, yG, zr], [xa, yG, zr]], .2, FC.chws, o2(SP, 'pipes'));
-            S.flow(gCHW, [[xa, yG + .45, zr - .5], [rX - .6, yG + .45, zr - .5], [rX - .6, srcY + .6, zr0 - .5], [srcX + .9, srcY + .6, zr0 - .5], [srcX + .9, srcY + .6, z0 + BW / 2]], .2, FC.chwr, o2(SP, 'pipes'));
+          {
+            S.flow(gCHW, [[srcX, srcY, srcZ], [srcX, srcY, zr0], [rX, srcY, zr0], [rX, yG, zr], [xa, yG, zr]], .2, FC.chws, o2(SP, 'pipes'));
+            S.flow(gCHW, [[xa, yG + .45, zr - .5], [rX - .6, yG + .45, zr - .5], [rX - .6, srcY + .6, zr0 - .5], [srcX + .9, srcY + .6, zr0 - .5], [srcX + .9, srcY + .6, srcZ]], .2, FC.chwr, o2(SP, 'pipes'));
           }
           if (full && f === X.fTop) { S.tag(gCHW, [xa + 3, yG + 1.4, zr], T('Chilled water supply ' + tS + ' °C →', '冷冻水供水' + tS + ' °C →')); S.tag(gCHW, [rX - 4, yG + 1.9, zr - .5], T('← return ' + tR + ' °C to the chillers', '← 回水' + tR + ' °C至冷机')); }
         }
@@ -362,20 +430,27 @@
             S.pipe([[cx + 1, .9, cz + pl.chW * .28], [cx + 1, srcY + .6, cz + pl.chW * .28], [srcX + .9, srcY + .6, cz + pl.chW * .28]], .1, { c: C.pipeR, L: 'int', k: 'chiller' });
             if (pl.wcc) { S.pipe([[cx - 1, .9, cz + pl.chW * .72], [cx - 1, pl.CUPH - .6, cz + pl.chW * .72]], .1, { c: C.pipeC, L: 'int', k: 'cwp' }); S.pipe([[cx + 1, .9, cz + pl.chW * .72], [cx + 1, pl.CUPH - .3, cz + pl.chW * .72]], .1, { c: rgb('#E08A5A'), L: 'int', k: 'cwp' }); }
           });
-          var tw = info.roof.items.filter(function (it) { return it.k === 'tower'; });
+          var tw = info.roof.items.concat(info.east.items).filter(function (it) { return it.k === 'tower'; });
           if (pl.wcc && tw.length && A0.ch[0]) {
-            var ch0 = A0.ch[0], ty = (full ? 1 : 1);
-            tw.slice(0, full ? tw.length : 2).forEach(function (t0, ti) {
-              var tx1 = t0.x + t0.w / 2, tz1 = t0.z + t0.d / 2, zc = ch0[1] + pl.chW + .2 + (ti % 3) * .1;
-              S.pipe([[x1 + .6, BH + .9, zc], [tx1, BH + .9, zc], [tx1, BH + .9, tz1]], .12, { c: C.pipeC, L: 'roof', k: 'tower', f: nf });
-              if (ti < (full ? 3 : 1)) {
-                S.flow(gCW, [[ch0[0] + pl.chL / 2, 1.2, ch0[1] + pl.chW], [x1 + .6, 1.2, ch0[1] + pl.chW], [x1 + .6, BH + 1.2, ch0[1] + pl.chW], [tx1, BH + 1.2, ch0[1] + pl.chW], [tx1, BH + 1.2, tz1], [tx1, BH + 2.4, tz1]], .22, FC.cws, o2(SP, 'tower'));
-                S.flow(gCW, [[tx1 + 1.2, BH + .9, tz1], [tx1 + 1.2, BH + .9, ch0[1] + pl.chW + .7], [x1 + 1.3, BH + .9, ch0[1] + pl.chW + .7], [x1 + 1.3, .9, ch0[1] + pl.chW + .7], [ch0[0] + pl.chL / 2, .9, ch0[1] + pl.chW + .7]], .22, FC.cwr, o2(SP, 'tower'));
+            var ch0=A0.ch[0];
+            tw.forEach(function (tower,ti) {
+              var ch=A0.ch[ti%A0.ch.length], tx=tower.x+tower.w/2, tz=tower.z+tower.d/2, cy=tower.y;
+              var cz=ch[1]+pl.chW*.72, cx=ch[0]+pl.chL/2;
+              var hot=[[cx+1,.9,cz],[cx+1,pl.CUPH-.3,cz],[x1+.6,pl.CUPH-.3,cz],[x1+.6,cy+1,cz],[tx,cy+1,cz],[tx,cy+1,tz],[tx,cy+2.4,tz]];
+              var cold=[[tx+1,cy+.55,tz],[tx+1,cy+.55,cz+.6],[x1+1.3,cy+.55,cz+.6],[x1+1.3,pl.CUPH-.6,cz+.6],[cx-1,pl.CUPH-.6,cz+.6],[cx-1,pl.CUPH-.6,cz],[cx-1,.9,cz]];
+              var cwPumps=A0.pm.filter(function(p){return p[2]==='cwp';});
+              if(cwPumps.length) {
+                var pump=cwPumps[ti%cwPumps.length], px=pump[0]+1.25,pz=pump[1]+.45;
+                cold.splice(4,0,[px+.6,pl.CUPH-.6,cz+.6],[px+.6,pl.CUPH-.6,pz],[px+.6,.81,pz],[px,.81,pz],[px,pl.CUPH-.92,pz],[px,pl.CUPH-.92,cz+.6]);
               }
+              [hot,cold].forEach(function (run,ix) {
+                var col=ix?FC.cws:FC.cwr;
+                S.pipe(run,.13,{c:col,k:'cwp',L:'span',m:M.insul});
+                S.flow(gCW,run,.17,col,o2(SP,'tower'));
+              });
             });
-            S.pipe([[x1 + .6, 1.2, ch0[1] + pl.chW], [x1 + .6, BH + .9, ch0[1] + pl.chW]], .2, { c: C.pipeC, L: 'site', k: 'cwp', m: M.insul }); S.pipe([[x1 + 1.3, .9, ch0[1] + pl.chW + .7], [x1 + 1.3, BH + .9, ch0[1] + pl.chW + .7]], .2, { c: rgb('#E08A5A'), L: 'site', k: 'cwp', m: M.insul });
             if (full) { S.tag(gCW, [x1 + 1, BH + 3, ch0[1] + pl.chW], T('Condenser water ' + F1(cws + 5.5, 1) + ' °C → towers', '冷却水' + F1(cws + 5.5, 1) + ' °C → 冷却塔')); S.tag(gCW, [tw[0].x + tw[0].w / 2, BH + 7.5, tw[0].z], T('Towers return ' + F1(cws, 1) + ' °C (wet-bulb ' + F1(wb, 1) + ' °C)', '冷却塔出水' + F1(cws, 1) + ' °C（湿球' + F1(wb, 1) + ' °C）')); }
-            tw.slice(0, full ? 12 : 3).forEach(function (t0) { if (t0.top) S.emitter({ type: 'plume', gr: gPl, p: [t0.top[0], t0.top[1], t0.top[2]], r: t0.top[3], n: 14, rise: 2.6, life: 5, size: 2.2, c: [242, 246, 250], a: 110, L: 'roof', f: nf }); });
+            tw.forEach(function (t0) { if (t0.top) S.emitter({ type: 'plume', gr: gPl, p: [t0.top[0], t0.top[1], t0.top[2]], r: t0.top[3], n: 14, rise: 2.6, life: 5, size: 2.2, c: [242, 246, 250], a: 110, L: 'roof', f: nf }); });
           }
           if (info.east.tes) { var te = info.east.tes; S.pipe([[te[0], 1.2, te[1]], [A0.x1 + .5, 1.2, te[1]]], .2, { c: C.pipeS, L: 'site', k: 'tes', m: M.insul }); S.flow(gTES, [[te[0], 1.2, te[1]], [A0.x1 + .5, 1.2, te[1]], [A0.x1 - .5, srcY, te[1]], [srcX, srcY, te[1]]], .2, FC.chws, { L: 'site', f: 0, k: 'tes' }); if (full) S.tag(gTES, [te[0], pl.tesH + 2, te[1]], T('Stored chilled water carries the load while chillers restart', '蓄冷水在冷机重启期间承担负荷')); }
           if (pl.wcc) S.flow(gPHE, [[A0.x0 + 2, 2.4, z0 + BW - 3], [A0.x0 + 2, srcY, z0 + BW - 3], [srcX, srcY, z0 + BW - 3]], .14, FC.chws, { L: 'int', f: 0, k: 'phe' });
@@ -390,15 +465,14 @@
           if (!cd.length) continue;
           var zc2 = FLd.halls[0].hz1 - (G.PER || 0) - .4, yF2 = f * H + H - 1.2, xmin = Math.min.apply(null, cd.map(function (q) { return q[0]; }));
           S.pipe([[fx, yF2, zc2], [xmin, yF2, zc2]], .13, { c: C.pipeF, L: 'int', k: 'pipes', m: M.insul }); S.pipe([[fx - .6, yF2 + .45, zc2 - .45], [xmin, yF2 + .45, zc2 - .45]], .13, { c: C.pipeFR, L: 'int', k: 'pipes', m: M.insul });
-          cd.forEach(function (q) { S.pipe([[q[0], yF2, zc2], [q[0], q[1] + .2, zc2]], .045, { c: C.pipeF, L: 'int', k: 'cdu' }); S.pipe([[q[0] + .3, yF2 + .45, zc2 - .45], [q[0] + .3, q[1] + .2, zc2 - .45]], .045, { c: C.pipeFR, L: 'int', k: 'cdu' }); });
-          if (dc && (full || f === X.fTop)) {
+          if (dc) {
             S.flow(gFW, [[dc.x + dc.w / 2, dc.y + .8, dc.z + dc.d / 2], [fx, dc.y + .8, dc.z + dc.d / 2], [fx, yF2, dc.z + dc.d / 2], [fx, yF2, zc2], [xmin, yF2, zc2]], .18, FC.fws, o2(SP, 'dry'));
             S.flow(gFW, [[xmin, yF2 + .45, zc2 - .45], [fx - .6, yF2 + .45, zc2 - .45], [fx - .6, dc.y + 1.3, zc2 - .45], [fx - .6, dc.y + 1.3, dc.z + dc.d / 2 + .6], [dc.x + dc.w / 2, dc.y + 1.3, dc.z + dc.d / 2 + .6]], .18, FC.fwr, o2(SP, 'dry'));
-            if (full && f === X.fTop) { S.tag(gFW, [xmin + 3, yF2 + 1.4, zc2], T('Facility water 32 °C → CDUs', '设施水32 °C → CDU')); S.tag(gFW, [dc.x + dc.w / 2, dc.y + 3.6, dc.z], T('Dry coolers: 42 °C water out to air, no evaporation', '干冷器：42 °C水向空气散热、不耗水')); }
+            if (full && f === X.fTop) { S.tag(gFW, [xmin + 3, yF2 + 1.4, zc2], T('Facility water 32 °C → CDUs', '设施水32 °C → CDU')); S.tag(gFW, [dc.x + dc.w / 2, dc.y + 3.6, dc.z], T('Warm return • 42 °C example → heat to air', '温水回流 • 示例42 °C → 空气散热')); }
           }
-          FLd.halls.slice(0, full ? 4 : 1).forEach(function (hi, hix) {
-            hi.pods.slice(0, full ? 6 : 2).forEach(function (pd, ix) {
-              if (!hi.cdus.length) return;
+          FLd.halls.forEach(function (hi, hix) {
+            hi.pods.forEach(function (pd, ix) {
+              if (!hi.cdus.length || !pd.hdA) return;
               var c0 = hi.cdus[ix % hi.cdus.length], yM = hi.y + rh + .45, xm = pd.px + rd * .5;
               S.flow(gTCS, [[c0[0], c0[1], c0[2]], [c0[0], yM + .4, c0[2]], [xm - .12, yM + .4, c0[2]], [xm - .12, yM, pd.zA], [xm - .12, yM, pd.za]], .07, FC.tcs, o2(IN(f), 'manifold'));
               S.flow(gTCS, [[xm + .12, yM + .02, pd.za], [xm + .12, yM + .02, pd.zA], [xm + .12, yM + .6, c0[2] + .3], [c0[0] + .3, yM + .6, c0[2] + .3], [c0[0] + .3, c0[1], c0[2] + .3]], .07, FC.tcr, o2(IN(f), 'manifold'));
@@ -406,16 +480,9 @@
             if (full && hix === 0 && f === X.fTop && hi.pods[0]) { S.tag(gTCS, [hi.pods[0].px, hi.y + rh + 1.4, hi.pods[0].za], T('Coolant 35 °C → cold plates → 45 °C back to the CDU', '冷却液35 °C → 冷板 → 45 °C回CDU')); }
           });
         }
-        dcs.slice(0, full ? 12 : 3).forEach(function (it) { (it.fans || []).slice(0, 2).forEach(function (fq) { S.emitter({ type: 'plume', gr: gWm, p: [fq[0], fq[1], fq[2]], r: fq[3], n: 5, rise: 3.2, life: 2.2, size: 1, c: [246, 160, 120], a: 90, L: it.y > 1 ? 'roof' : 'site', f: it.y > 1 ? nf : 0 }); }); });
-        /* residual air on air-cooled trim chillers */
-        if (air === 'ACCH') {
-          var ach = info.roof.items.concat(info.east ? info.east.items : []).filter(function (it) { return it.k === 'achill'; })[0], FLt = info.fl[X.fTop], uu2 = []; FLt.halls.forEach(function (hi) { uu2 = uu2.concat(hi.units); });
-          if (ach && uu2.length) { var zr2 = wallU ? FLt.zG - .6 : FLt.zH - 1.7, yG2 = X.fTop * H + Math.min(H - .8, 4.4);
-            S.flow(gCHW, [[ach.x + ach.w / 2, ach.y + .8, ach.z + ach.d / 2], [x1 - 2.6, ach.y + .8, ach.z + ach.d / 2], [x1 - 2.6, yG2, zr2], [uu2[0][0], yG2, zr2]], .16, FC.chws, o2(SP, 'pipes'));
-            S.flow(gCHW, [[uu2[0][0], yG2 + .5, zr2 - .4], [x1 - 3.2, yG2 + .5, zr2 - .4], [x1 - 3.2, ach.y + 1.3, ach.z + ach.d / 2 + .6], [ach.x + ach.w / 2, ach.y + 1.3, ach.z + ach.d / 2 + .6]], .16, FC.chwr, o2(SP, 'pipes')); }
-        }
+        dcs.forEach(function (it) { (it.fans || []).slice(0, 2).forEach(function (fq) { S.emitter({ type: 'plume', gr: gWm, p: [fq[0], fq[1], fq[2]], r: fq[3], n: 5, rise: 3.2, life: 2.2, size: 1, c: [246, 160, 120], a: 90, L: it.y > 1 ? 'roof' : 'site', f: it.y > 1 ? nf : 0 }); }); });
       }
-      if (!liq && air === 'ACCH') info.roof.items.filter(function (it) { return it.k === 'achill'; }).slice(0, full ? 8 : 2).forEach(function (it) { (it.fans || []).slice(0, 2).forEach(function (fq) { S.emitter({ type: 'plume', gr: gWm, p: [fq[0], fq[1], fq[2]], r: fq[3], n: 5, rise: 3.2, life: 2.2, size: 1, c: [246, 160, 120], a: 90, L: 'roof', f: nf }); }); });
+      if (air === 'ACCH') info.roof.items.concat(info.east.items).filter(function (it) { return it.k === 'achill'; }).slice(0, full ? 8 : 2).forEach(function (it) { (it.fans || []).slice(0, 2).forEach(function (fq) { S.emitter({ type: 'plume', gr: gWm, p: [fq[0], fq[1], fq[2]], r: fq[3], n: 5, rise: 3.2, life: 2.2, size: 1, c: [246, 160, 120], a: 90, L: 'roof', f: nf }); }); });
 
       /* ---------------------------------------------------------------- fibre inside: entrance room → MDA → riser → hall switches → trays over the rows */
       var mda = info.fl[0].net.mda, fr = x0 + CORE + .3;
@@ -425,42 +492,59 @@
         FLn.net.hda.forEach(function (hd, hix) {
           var hi = hd[3], pd = hi.pods[0];
           S.box(fr, yt - .05, zt - .25, hd[0], yt + .05, zt + .25, { c: C.tray, L: 'int', k: 'fibre', f: f, m: M.tray, s: 1 + 4 + 8 });
-          if ((full && hix < 3) || (!full && hix < 1 && f === X.fTop)) S.flow(gFib, [[mda[0], mda[1], mda[2]], [fr, .5 + .4, zt], [fr, yt, zt], [hd[0], yt, zt], [hd[0], hd[1], hd[2]], pd ? [pd.px - G.COLD / 2, hi.y + rh + 1.85, hd[2]] : hd, pd ? [pd.px - G.COLD / 2, hi.y + rh + 1.85, pd.za] : hd], .08, FC.data, { L: 'span', k: 'fibre' });
-          if (full && hix === 0 && f === X.fTop) { S.tag(gFib, [hd[0], hd[1] + 1, hd[2]], T('Hall switches (HDA)', '机房交换机（HDA）')); if (pd) S.tag(gFib, [pd.px, hi.y + rh + 2.6, pd.za + 1], T('Fibre trays → top-of-rack switches → servers', '光纤桥架 → 机柜顶部交换机 → 服务器')); }
+          duplex([mda, [fr, 2.8, zt], [fr, yt, zt], [hd[0], yt, zt], [hd[0], yt, hd[2]], hd.slice(0,3)], 'span', 0, .082);
+          hi.pods.forEach(function (pod) {
+            var y = hi.y + rh + 1.85, tray = pod.px - G.COLD / 2;
+            duplex([hd.slice(0,3), [hd[0], y, hd[2]], [tray,y,hd[2]], [tray,y,pod.za]], 'int', f, .052);
+            [pod.px, pod.xh1].forEach(function (x, side) {
+              if (side && !pod.nB) return;
+              var port = x + (side ? rd - .14 : .14), end = pod.za + X.rw / 2;
+              duplex([[tray,y,end], [port,y,end], [port,hi.y+rh-.22,end], [port,hi.y+rh*.55,end]], 'int', f, .032);
+            });
+          });
+          S.tag(gFib, [hd[0], hd[1] + .8, hd[2]], T('HDA • hall switches', '水平配线区 • 机房交换机'), IN(f));
+          if (pd) S.tag(gFib, [pd.px, hi.y + rh + .7, pd.za], T('Rack switch ⇄ server NIC', '柜顶交换机 ⇄ 服务器网卡'), IN(f));
         });
       }
       /* ---------------------------------------------------------------- monitoring: each building's BMS / EPMS to the NOC */
-      [[x0 + BL / 2, BH + 2, z0 + BW / 2], [x0 + BL / 2, 3, z0 - 6]].slice(0, full ? 2 : 1).forEach(function (q) {
-        var mid = [(q[0] + nocP[0]) / 2, Math.max(q[1], nocP[1]) + 14, (q[2] + nocP[2]) / 2], pts = [];
-        for (var s3 = 0; s3 <= 16; s3++) { var t4 = s3 / 16, u4 = 1 - t4; pts.push([u4 * u4 * q[0] + 2 * u4 * t4 * mid[0] + t4 * t4 * nocP[0], u4 * u4 * q[1] + 2 * u4 * t4 * mid[1] + t4 * t4 * nocP[1], u4 * u4 * q[2] + 2 * u4 * t4 * mid[2] + t4 * t4 * nocP[2]]); }
-        S.flow(gMon, pts, .08, FC.sig, { L: 'site', f: 0, k: 'noc' });
+      info.fl.forEach(function (floor, level) {
+        var x = x1 - CORE - .8, y = level * H + 1.65, z = floor.zS + .32;
+        S.box(x-.4,y-.78,z-.15,x+.4,y+.52,z+.15,{k:'noc',L:'int',f:level,c:C.noc,m:M.cubicle,pick:1});
+        S.box(x-.25,y,z+.16,x+.25,y+.32,z+.18,{k:'noc',L:'int',f:level,c:C.screen,m:M.screen});
+        signal([[x,y,z], [x+.5,y,z], [x+.5,.45,z], [x+.5,.45,z1+1], [nocP[0],.45,z1+1], [nocP[0],.45,nocP[2]], nocP],gMon,'noc');
       });
       /* ---------------------------------------------------------------- air through the halls of this building */
-      info.fl[X.fTop].halls.slice(0, full ? 2 : 1).forEach(function (hi, hix) { airStreams(X, hi, hix ? 5 : (full ? 8 : 4), gAir); });
+      info.fl.forEach(function (floor) {
+        floor.halls.forEach(function (hi) { airStreams(X, hi, X.big ? 3 : 6, gAir); });
+      });
     });
     S.mod = -1;
     S.tag(gMon, [nocP[0], 6, nocP[2]], T('NOC: BMS, EPMS, DCIM and fire alarms, 24/7', 'NOC：BMS、EPMS、DCIM与火警，7×24'));
     S.tag(gAl, [OFC.fap[0], 3.2, OFC.fap[2]], T('Fire alarm control panel: detection → release', '火灾报警控制器：探测 → 释放'));
     /* plumes from the other parts of the campus, monitoring of the MV room and fire pumps */
     [[X.sub.mvx0 + X.sub.mvW / 2, 5.5, X.sub.mvz0 + X.sub.mvL / 2], [fp.fpx + 5, 4.8, fp.fpz + 4.5]].forEach(function (q) {
-      var mid = [(q[0] + nocP[0]) / 2, Math.max(q[1], nocP[1]) + 14, (q[2] + nocP[2]) / 2], pts = [];
-      for (var s4 = 0; s4 <= 16; s4++) { var t5 = s4 / 16, u5 = 1 - t5; pts.push([u5 * u5 * q[0] + 2 * u5 * t5 * mid[0] + t5 * t5 * nocP[0], u5 * u5 * q[1] + 2 * u5 * t5 * mid[1] + t5 * t5 * nocP[1], u5 * u5 * q[2] + 2 * u5 * t5 * mid[2] + t5 * t5 * nocP[2]]); }
-      S.flow(gMon, pts, .08, FC.sig, { L: 'site', f: 0, k: 'noc' });
+      signal([q, [q[0],.5,q[2]], [nocP[0],.5,q[2]], [nocP[0],.5,nocP[2]], nocP],gMon,'noc');
     });
+    signal([OFC.fap,[OFC.fap[0],3.3,OFC.fap[2]],[nocP[0],3.3,OFC.fap[2]],nocP],gAl,'fap');
+    function signal(pts, group, kind) {
+      S.pipe(pts,.033,{c:C.tray,k:kind,L:'span',seg:4});
+      S.flow(group,pts,.06,group === gAl ? FC.vesda : rgb('#178C99'),{L:'span',k:kind});
+    }
     /* ---------------------------------------------------------------- the showcase hall: heat-exchanger cutaways, smoke, gas, sprinklers, security route */
     showcase(X, { gCHW: gCHW, gFW: gFW, gTCS: gTCS, gRf: gRf, gAir: gAir, gSm: gSm, gAg: gAg, gSp: gSp, gSec: gSec, tS: tS, tR: tR, aS: aS, aR: aR, cws: cws });
   }
   /* air streams: supply → cold aisle → through the racks → contained hot aisle → ceiling → back to the units */
   function airStreams(X, hi, per, gAir) {
-    var S = X.S, G = X.G, rd = X.rd, unit = X.unit, paths = [], yLo = hi.y + .9, yC = hi.yC - .6, src = unit === 'fanwall' ? 'wall' : (unit === 'inrow' ? 'row' : 'floor');
+    var S = X.S, G = X.G, rd = X.rd, unit = X.unit, paths = [], yLo = hi.y + .9, yC = hi.yC - .6, src = unit === 'fanwall' ? 'wall' : (unit === 'inrow' ? 'row' : (G.raised ? 'floor' : 'overhead'));
     hi.pods.forEach(function (pd) {
       var xc = pd.px - G.COLD / 2, xhc = (pd.xh0 + pd.xh1) / 2;
       for (var k3 = 0; k3 < 3; k3++) {
         var zf = pd.za + (k3 + .5) * (pd.zA - pd.za) / 3, yr = hi.y + .6 + k3 * .5;
         [[xc, pd.px + rd * .5, 1], [pd.xh1 + rd + G.COLD / 2, pd.xh1 + rd * .5, -1]].forEach(function (sd, six) {
-          if (six && !pd.nB) return;
+          if (six && (!pd.nB || zf > pd.zB)) return;
           var xa = sd[0], xr = sd[1], pts;
           if (src === 'wall') pts = [[xa, yLo, hi.hz0 - .2], [xa, yLo, zf - 1.2], [xa + .3 * sd[2], yr, zf], [xr, yr, zf], [xhc, yr + .2, zf], [xhc, yC, zf], [xhc, yC, hi.hz0 - 1.4], [xhc, hi.y + 1.2, hi.hz0 - 1.9]];
+          else if (src === 'overhead') pts = [[xa,yC-.7,hi.hz1-1],[xa,yC-.7,zf],[xa,yr,zf],[xr,yr,zf],[xhc,yr+.2,zf],[xhc,yC,zf],[xhc,yC,hi.hz1-1.2],[xhc,hi.y+2,hi.hz1-.9]];
           else if (src === 'floor') pts = [[xa, hi.y - .25, hi.hz1 - 1.5], [xa, hi.y - .25, zf], [xa, yr, zf], [xr, yr, zf], [xhc, yr + .2, zf], [xhc, yC, zf], [xhc, yC, hi.hz1 - 1.2], [xhc, hi.y + 2, hi.hz1 - .9]];
           else pts = [[xa, yr, zf - .8], [xr, yr, zf], [xhc, yr + .2, zf], [xhc, yr + .2, zf + .8], [xa, yr, zf + .8]];
           paths.push({ pts: pts, hi: src === 'row' ? 1 : 3 });
@@ -476,32 +560,21 @@
     if (hi) {
       var tag = function (gr, p, en, zh) { S.tag(gr, p, T(en, zh), { L: 'int', f: X.fTop }); };
       /* fan wall coil: hot air in from the gallery, through the coil, cold air out; water warms from supply to return in the coil */
-      if (X.unit === 'fanwall' && hi.units[0] && !X.liq) {
+      if (X.unit === 'fanwall' && hi.units[0]) {
         var u = hi.units[0], cx = u[0], cy = u[1], cz = u[2] - .75, pts = [];
-        for (var i = 0; i < 7; i++) { pts.push([cx - 1.1, cy - 1.4 + i * .45, cz + (i % 2 ? .25 : -.25)]); pts.push([cx + 1.1, cy - 1.4 + i * .45, cz + (i % 2 ? .25 : -.25)]); }
-        S.flow(o.gCHW, pts.slice(0, 7), .045, X.FC.chws, { L: 'int', f: X.fTop, k: 'crah' }); S.flow(o.gCHW, pts.slice(6), .045, X.FC.chwr, { L: 'int', f: X.fTop, k: 'crah' });
         var ap = []; for (var j = 0; j < 5; j++) { var xx = cx - 1 + j * .5; ap.push({ pts: [[xx, cy - .4 + j * .2, cz - 2.6], [xx, cy - .4 + j * .2, cz - .3], [xx, cy - .4 + j * .2, cz + .3], [xx, cy - .6, cz + 2.4]], hi: 2 }); }
         S.emitter({ type: 'stream', gr: o.gCHW, f: X.fTop, L: 'int', paths: ap, per: 6, spd: 1.8, size: .3, c0: X.AIRH, c1: X.AIRC, a: 170 });
         tag(o.gCHW, [cx, cy + 2.4, cz], 'Coil: return air ' + o.aR + ' °C → supply ' + o.aS + ' °C; water ' + o.tS + ' → ' + o.tR + ' °C', '盘管：回风' + o.aR + ' °C → 送风' + o.aS + ' °C；水' + o.tS + ' → ' + o.tR + ' °C');
-      }
-      /* CDU: the plate heat exchanger between the facility water and the technology coolant */
-      if (X.liq && hi.cdus[0]) {
-        var c0 = hi.cdus[0];
-        S.box(c0[0] - .5, c0[1] + .1, c0[2] - .5, c0[0] + .5, c0[1] + 1.1, c0[2] + .5, { c: C.cduF, a: .35, L: 'int', k: 'cdu', f: X.fTop, m: M.contain });
-        S.box(c0[0] - .3, c0[1] + .2, c0[2] - .2, c0[0] + .3, c0[1] + .9, c0[2] + .2, { c: C.dry, L: 'int', k: 'cdu', f: X.fTop, m: M.fins });
-        S.flow(o.gFW, [[c0[0] - .25, c0[1] + 1.6, c0[2] - .1], [c0[0] - .25, c0[1] + .3, c0[2] - .1], [c0[0] + .25, c0[1] + .3, c0[2] - .1], [c0[0] + .25, c0[1] + 1.6, c0[2] - .1]], .04, X.FC.fws, { L: 'int', f: X.fTop, k: 'cdu' });
-        S.flow(o.gTCS, [[c0[0] + .25, c0[1] + 1.6, c0[2] + .1], [c0[0] + .25, c0[1] + .3, c0[2] + .1], [c0[0] - .25, c0[1] + .3, c0[2] + .1], [c0[0] - .25, c0[1] + 1.6, c0[2] + .1]], .04, X.FC.tcs, { L: 'int', f: X.fTop, k: 'cdu' });
-        tag(o.gTCS, [c0[0], c0[1] + 2.6, c0[2]], 'CDU heat exchanger: coolant 45 → 35 °C, facility water 32 → 42 °C', 'CDU换热器：冷却液45 → 35 °C，设施水32 → 42 °C');
       }
       /* smoke at a rack, clean agent filling the hall, sprinkler water from the heads */
       var pd0 = hi.pods[0];
       if (pd0) {
         S.emitter({ type: 'plume', gr: o.gSm, p: [pd0.px + rd * .5, hi.y + rh + .1, (pd0.za + pd0.zA) / 2], r: .3, n: 24, rise: .8, life: 6, size: .9, c: [120, 124, 136], a: 120, L: 'int', f: X.fTop, cap: hi.yC - .2 });
-        S.emitter({ type: 'cloud', gr: o.gAg, f: X.fTop, L: 'int', box: [hi.hx0 + .5, hi.y + .2, hi.hz0 + .5, hi.hx1 - .5, hi.yC - .3, hi.hz1 - .5], n: 260, size: 1.4, c: [236, 236, 248], a: 70 });
+        if (X.fs.gasZones) S.emitter({ type: 'cloud', gr: o.gAg, f: X.fTop, L: 'int', box: [hi.hx0 + .5, hi.y + .2, hi.hz0 + .5, hi.hx1 - .5, hi.yC - .3, hi.hz1 - .5], n: 260, size: 1.4, c: [236, 236, 248], a: 70 });
         var heads = []; hi.pods.slice(0, 6).forEach(function (pd) { for (var zz = pd.za; zz < pd.zA; zz += 3) heads.push([pd.px - G.COLD / 2 + .45, hi.yC - .3, zz]); });
-        S.emitter({ type: 'spray', gr: o.gSp, f: X.fTop, L: 'int', heads: heads.slice(0, 40), n: 6, size: .22, c: [80, 160, 230], a: 200, floor: hi.y });
+        S.emitter({ type: 'spray', gr: o.gSp, f: X.fTop, L: 'int', heads: heads.slice(0, 1), n: 28, size: .22, c: [80, 160, 230], a: 200, floor: hi.y });
         tag(o.gSm, [pd0.px, hi.yC + .4, pd0.za], 'Smoke drawn into the sampling pipes → detector', '烟雾被吸入采样管 → 探测器');
-        tag(o.gAg, [(hi.hx0 + hi.hx1) / 2, hi.yC + .4, (hi.hz0 + hi.hz1) / 2], 'Clean agent floods the room in ≤ 10 s', '洁净气体≤10 s内充满房间');
+        tag(o.gAg, [(hi.hx0 + hi.hx1) / 2, hi.yC + .4, (hi.hz0 + hi.hz1) / 2], 'Protected zone • agent release example', '防护区 • 气体喷放示例');
         tag(o.gSp, [(hi.hx0 + hi.hx1) / 2, hi.yC + .4, hi.hz1 - 2], 'Pre-action: water only after detection and a sprinkler opens', '预作用：探测确认且喷头开启后才放水');
       }
     }
@@ -509,7 +582,7 @@
     if (A0 && A0.ch && A0.ch[0] && pl.wcc) {
       var q = A0.ch[0], x = q[0], z = q[1], l = pl.chL, w = pl.chW, r = w * .24, yb = .15 + .3 + r + .05;
       S.flow(o.gCHW, [[x + .3, yb, z + w * .28], [x + l - .3, yb, z + w * .28]], r * .55, rgb('#2A9FD8'), { L: 'int', f: 0, k: 'chiller', a: 140 });
-      S.flow(o.gCHW, [[x + l - .3, yb, z + w * .72], [x + .3, yb, z + w * .72]], r * .55, rgb('#4A6FD0'), { L: 'int', f: 0, k: 'chiller', a: 140 });
+      S.flow(X.GR('cw'), [[x + l - .3, yb, z + w * .72], [x + .3, yb, z + w * .72]], r * .55, rgb('#4A6FD0'), { L: 'int', f: 0, k: 'chiller', a: 140 });
       S.flow(o.gRf, [[x + l * .3, yb + r, z + w * .28], [x + l * .5, pl.chH, z + w * .5], [x + l * .7, yb + r, z + w * .72], [x + l * .5, yb - r * .3, z + w * .5], [x + l * .3, yb + r, z + w * .28]], .07, PUR, { L: 'int', f: 0, k: 'chiller' });
       S.tag(o.gCHW, [x + l / 2, pl.chH + 1.6, z + w / 2], T('Chiller: evaporator ' + o.tR + ' → ' + o.tS + ' °C, condenser ' + F1(o.cws, 1) + ' → ' + F1(o.cws + 5.5, 1) + ' °C', '冷机：蒸发器' + o.tR + ' → ' + o.tS + ' °C，冷凝器' + F1(o.cws, 1) + ' → ' + F1(o.cws + 5.5, 1) + ' °C'), { L: 'int', f: 0 });
     }

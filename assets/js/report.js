@@ -55,7 +55,7 @@
     kv([
       [T('IT capacity / racks', 'IT容量/机柜'), F(c.itMW, 2) + ' MW | ' + F(c.racks) + ' ' + T('racks', '柜') + ' | ' + T('avg ', '平均') + F(c.avgDens, 1) + ' kW'],
       [T('IT platforms', 'IT平台'), T(R.stdP.en, R.stdP.zh) + (c.hdR ? ' + ' + F(c.hdR) + ' × ' + hdTxt : '') + (c.gpus ? ' (≈ ' + F(c.gpus) + ' GPUs)' : '')],
-      [T('Resilience', '韧性等级'), T(c.tier.en, c.tier.zh) + ' | ' + c.tier.avail + '%'],
+      [T('Resilience', '韧性等级'), T(c.tier.en, c.tier.zh)],
       [T('Cooling', '制冷'), T(R.cool.obj.en, R.cool.obj.zh) + ' | PUE ' + F(R.eff.pue, 2) + ' | WUE ' + F(R.eff.wue, 2) + ' L/kWh'],
       [T('PLN demand', 'PLN需量'), F(el.mva, 1) + ' MVA | ' + T(el.volt[0], el.volt[1])],
       [T('Backup power', '备用电源'), el.genTotal + ' × ' + F(el.genSize) + ' kWe (' + el.genLabel + ') | ' + p.fuelH + ' h ' + T('fuel', '燃油') + ' | UPS ' + el.upsTotal + ' × ' + F(el.upsSize) + ' kW, ' + p.upsMin + ' min' + (el.bess ? ' | BESS ' + F(el.bess.mw, 1) + ' MW/' + F(el.bess.mwh, 1) + ' MWh' : '')],

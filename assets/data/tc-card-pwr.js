@@ -194,7 +194,7 @@
     var R = c.R, el = R.el, p = c.p;
     return L.principle('tier', 'shield', ['Two paths to every rack', '每柜两条路径'], principleSvg(), ['Independent A and B paths feed every dual-corded server, so either path can be maintained — or fail — without stopping the IT.', '独立的A、B路径为每台双电源服务器供电，任一路维护或故障时IT均不中断。']) +
       L.chips([['fuelsys', 'drop', ['Fuel system', '燃油系统']], ['harm', 'wave', ['Harmonics', '谐波']], ['ldb', 'gauge', ['Load banks', '负载箱']], ['cable', 'plug', ['Cables', '电缆']]]) +
-      L.kpis([['tier', F(R.cap.tier.avail, 3), '%', 'Tier ' + X.roman(p.tier), ['availability target', '可用性目标']],
+      L.kpis([['tier', F(R.cap.tier.avail, 3), '%', 'Tier ' + X.roman(p.tier), ['Uptime example', '可用率示例']],
         ['batt', String(p.upsMin), 'min', ['UPS autonomy', 'UPS后备'], X.bat(c)],
         ['fuel', String(p.fuelH), 'h', ['Fuel autonomy', '燃油自持'], [F(el.fuelL / 1000) + ' m³ diesel', '柴油' + F(el.fuelL / 1000) + ' m³']],
         ['mva', F(el.mva, 1), 'MVA', ['PLN demand', 'PLN需量'], [F(el.demandKW) + ' kW peak', '峰值' + F(el.demandKW) + ' kW']]]);

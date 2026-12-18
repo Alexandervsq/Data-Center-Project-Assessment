@@ -45,7 +45,7 @@
     'rack', 'gpurack', 'aisle', 'crah', 'cdu', 'manifold', 'tcs',
     'tower', 'chiller', 'pump', 'cwp', 'tes', 'dry', 'pipes', 'makeup', 'wtreat', 'phe',
     'mmr', 'fibre', 'fence', 'gate', 'cctv', 'mantrap', 'noc', 'fire', 'agent', 'vesda', 'sprk', 'access', 'leak', 'people', 'lamp',
-    'rackdoor', 'rackopen', 'room', 'mda', 'fap', 'hydrant'];
+    'rackdoor', 'rackopen', 'room', 'mda', 'fap', 'hydrant','tray'];
   var KI = {}; KIND.forEach(function (k, i) { KI[k] = i; });
   var LM = { site: 7, roof: 7, ext: 1, ghost: 6, int: 6, span: 3 };   /* layer → view modes: 1 exterior, 2 inside, 4 floors (span: flows between storeys) */
 
@@ -217,14 +217,24 @@
     ICO.f.forEach(function (t) { B.tri(base + t[0], base + t[1], base + t[2]); });
   };
   /* pipe along a polyline (smooth rings, mitred at the joints) */
+  function distinct(pts){
+    return pts.filter(function(p,i){var q=pts[i-1];return !i||p[0]!==q[0]||p[1]!==q[1]||p[2]!==q[2];});
+  }
   Scene.prototype.pipe = function (pts, r, o) {
+    pts=distinct(pts);
     if (pts.length < 2) return;
     var q = opt(this, o), B = q.B, seg = o.seg || 8, c = o.c || C.pipeG, len = 0, rings = [], i, k;
     for (i = 0; i < pts.length; i++) {
       var dPrev = i > 0 ? norm([pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]]) : null;
       var dNext = i < pts.length - 1 ? norm([pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1], pts[i + 1][2] - pts[i][2]]) : null;
       var d = dPrev && dNext ? norm([dPrev[0] + dNext[0], dPrev[1] + dNext[1], dPrev[2] + dNext[2]]) : (dPrev || dNext);
-      var up = Math.abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0], s1 = norm(cross(d, up)), s2 = cross(s1, d);
+      // Transport the prior cross-section through bends to prevent twisted or pinched pipes.
+      if(Math.hypot(d[0],d[1],d[2])<.01)d=dNext||dPrev;
+      var prev=rings[i-1], up=Math.abs(d[1])>.9?[1,0,0]:[0,1,0];
+      var s1=prev?cross(d,prev.s2):cross(d,up);
+      if(Math.hypot(s1[0],s1[1],s1[2])<.01)s1=prev?prev.s1:cross(d,up);
+      s1=norm(s1);
+      var s2=cross(s1,d);
       if (i > 0) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]);
       rings.push({ p: pts[i], s1: s1, s2: s2, l: len });
     }
@@ -243,6 +253,7 @@
   };
   /* a flow: a tube along a path in a flow group (pulses run along it when the group is on) */
   Scene.prototype.flow = function (gr, pts, r, col, o) {
+    pts=distinct(pts);
     if (pts.length < 2 || gr == null) return;
     o = o || {};
     var L = o.L || 'site', B = this.buf('tube', L, true), seg = o.seg || 6, k = KI[o.k || 'site'] || 0, f = o.f || 0, len = 0, rings = [], i, j;
@@ -250,7 +261,13 @@
       var dPrev = i > 0 ? norm([pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]]) : null;
       var dNext = i < pts.length - 1 ? norm([pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1], pts[i + 1][2] - pts[i][2]]) : null;
       var d = dPrev && dNext ? norm([dPrev[0] + dNext[0], dPrev[1] + dNext[1], dPrev[2] + dNext[2]]) : (dPrev || dNext);
-      var up = Math.abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0], s1 = norm(cross(d, up)), s2 = cross(s1, d);
+      // Transport the prior cross-section through bends to prevent twisted or pinched pipes.
+      if(Math.hypot(d[0],d[1],d[2])<.01)d=dNext||dPrev;
+      var prev=rings[i-1], up=Math.abs(d[1])>.9?[1,0,0]:[0,1,0];
+      var s1=prev?cross(d,prev.s2):cross(d,up);
+      if(Math.hypot(s1[0],s1[1],s1[2])<.01)s1=prev?prev.s1:cross(d,up);
+      s1=norm(s1);
+      var s2=cross(s1,d);
       if (i > 0) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]);
       rings.push({ p: pts[i], s1: s1, s2: s2, l: len });
     }
@@ -289,6 +306,12 @@
     var face = o.face || 'w', col = o.hd ? C.rackHd : C.rack, k = o.hd ? 'gpurack' : 'rack', zb = za + n * rw, x1 = x0 + rd, f = o.f || 0, L = o.L || 'int';
     var fm = face === 'w' ? { mw: M.rack, me: M.cubicle } : { me: M.rack, mw: M.cubicle };
     S.box(x0, y, za, x1, y + rh, zb, { c: col, t: C.rackT, m: M.plain, mw: fm.mw, me: fm.me, cw: face === 'w' ? col : mul(col, 1.08), ce: face === 'e' ? col : mul(col, 1.08), k: k, f: f, L: L, pick: 1 });
+    // Solid hinges, recessed pulls and asset strips break the row into serviceable doors.
+    for(var i=0;i<n;i++) {
+      var xx=face==='w'?x0-.016:x1, zz=za+i*rw;
+      S.box(xx,y+.86,zz+.053,xx+.016,y+1.24,zz+.082,{c:C.steel,k:k,L:L,f:f,m:M.steel});
+      S.box(xx,y+rh-.15,zz+.092,xx+.016,y+rh-.118,zz+.25,{c:i%4?C.steelL:C.busA,k:k,L:L,f:f,fg:NOEDGE});
+    }
     /* plinth line and top cable entry */
     S.box(x0 + .05, y + rh, za + .05, x1 - .05, y + rh + .06, zb - .05, { c: C.rackT, k: k, f: f, L: L, fg: NOEDGE });
     return zb;
@@ -366,6 +389,19 @@
     S.cyl(cx, y + h, cz, r, 1.7, { c: C.ring, k: 'tower', f: f, L: L, seg: 20, cap: false, m: M.clad });
     S.disc(cx, y + h + .55, cz, r * .98, 'y', { c: C.blade, k: 'tower', f: f, L: L, seg: 20 });
     if (o.fans !== false) S.fan(cx, y + h + .7, cz, r * .92, 6, { k: 'tower', f: f, L: L, s: 2.4, a0: o.a0 || 0, c: [52, 84, 98] });
+    // Fan guards, steel posts, a service ladder and safety rails.
+    var bar={c:C.steel,k:'tower',f:f,L:L,m:M.steel,seg:5};
+    S.cyl(cx,y+h+1.68,cz,r+.04,.12,Object.assign({},bar,{cap:false,seg:24}));
+    for(var i=0;i<4;i++){
+      var dx=Math.sin(i*Math.PI/4)*r, dz=Math.cos(i*Math.PI/4)*r;
+      S.pipe([[cx-dx,y+h+1.75,cz-dz],[cx+dx,y+h+1.75,cz+dz]],.04,bar);
+    }
+    [x+.23,x+w-.23].forEach(function(xu){
+      S.pipe([[xu,y+.15,z+d-.1],[xu,y+h+1,z+d-.1],[xu,y+h+1,z+.1],[xu,y+.15,z+.1]],.065,bar);
+    });
+    S.pipe([[x+.25,y+h+1,z+d-.1],[x+w-.25,y+h+1,z+d-.1]],.057,bar);
+    for(var j=0;j<2;j++)S.cyl(x+.85+j*.59,y,z+d+.14,.046,h+1,bar);
+    for(var j=0;j<15;j++)S.cylH('x',x+.85,x+1.44,z+d+.14,y+.2+j*.33,.036,bar);
     return [cx, y + h + 1.7, cz, r];
   };
   /* dry cooler / air-cooled condenser or chiller: coil sides (V-type), fans on top */
@@ -435,8 +471,24 @@
   };
   EQ.person = function (S, x, z, col, o) {
     var L = o && o.L || 'site', f = o && o.f || 0, y = o && o.y || 0;
-    S.cyl(x, y, z, .2, 1.05, { c: col || C.person, k: 'people', L: L, f: f, seg: 8, fg: NOEDGE });
-    S.blob(x, y + 1.32, z, .16, 1.1, { c: C.skin, k: 'people', L: L, f: f });
+    function shape(c){return {c:c,k:'people',L:L,f:f,seg:8,fg:NOEDGE};}
+    var coat=shape(col||C.person), denim=shape(TROU), skin=shape(C.skin), seated=o&&o.seated, waist=seated ? .5:.87;
+    S.cyl(x,y+waist,z,.185,.48,coat);
+    S.cyl(x,y+waist+.48,z,.062,.1,skin);
+    S.blob(x,y+waist+.68,z,.116,1.22,skin);
+    S.blob(x,y+waist+.762,z+.02,.123,.75,shape(rgb('#292829')));
+    [-1,1].forEach(function(a){
+      var l=x+a*.09, z1=seated?z-.37:z;
+      S.pipe([[l,y+waist,z],[l,y+.45,z1],[l,y+.07,z1]],.081,denim);
+      S.box(l-.066,y,z1-.16,l+.066,y+.093,z1+.06,shape(SHOE));
+      var ax=x+a*.205, hand=[ax,y+waist+(seated ? .24:-.1),z-(seated ? .52:.09)];
+      S.pipe([[ax,y+waist+.46,z],[ax,y+waist+.15,z],hand],.061,coat); S.blob(hand[0],hand[1],hand[2],.057,1.2,skin);
+    });
+    if(seated){
+      S.cyl(x,y,z,.05,.49,denim);
+      S.box(x-.23,y+.42,z-.21,x+.23,y+.49,z+.21,denim);
+      S.box(x-.21,y+.49,z+.185,x+.21,y+.96,z+.25,denim);
+    }
   };
   /* lattice transmission tower; returns the six conductor attachment points */
   EQ.pylon = function (S, x, z, h, w0, o) {
@@ -494,12 +546,35 @@
   var SKIN = rgb('#C99A7A'), TROU = rgb('#2C3142'), SHOE = rgb('#1C1F28'), HELM = rgb('#F5C518'), GLS = rgb('#3E5872'), TYRE = rgb('#1E2026'), WHITE = rgb('#EEF0F4');
   function person(hat) {   /* 1.75 m tall; instance colour = shirt / jacket; legs 1 | 2 and arms 5 | 6 swing */
     var a = new AM();
-    a.box(-.17, 0, -.1, -.02, .9, .1, TROU, 1); a.box(.02, 0, -.1, .17, .9, .1, TROU, 2);
-    a.box(-.19, -.0, -.12, -.01, .08, .14, SHOE, 1); a.box(.01, -.0, -.12, .19, .08, .14, SHOE, 2);
-    a.box(-.21, .88, -.12, .21, 1.42, .12, null, 0);
-    a.box(-.3, .9, -.07, -.21, 1.38, .07, null, 5); a.box(.21, .9, -.07, .3, 1.38, .07, null, 6);
-    a.box(-.1, 1.42, -.1, .1, 1.66, .11, SKIN, 0);
-    if (hat) a.box(-.13, 1.62, -.14, .13, 1.74, .14, HELM, 0); else a.box(-.11, 1.62, -.11, .11, 1.69, .11, rgb('#2B2118'), 0);
+    function ell(x,y,z,rx,ry,rz,c,fl){
+      function v(i,j){var t=Math.PI*i/5,p=i===5?0:Math.sin(t),q=j*TAU/9;return [x+rx*p*Math.cos(q),y+ry*Math.cos(t),z+rz*p*Math.sin(q)];}
+      for(var i=0;i<5;i++)for(var j=0;j<9;j++){
+        if(i)a.tri(v(i,j),v(i,j+1),v(i+1,j),c,fl);
+        if(i<4)a.tri(v(i,j+1),v(i+1,j+1),v(i+1,j),c,fl);
+      }
+    }
+    [-1,1].forEach(function(s,i){
+      var x=.102*s;
+      ell(x,.302,0,.084,.306,.098,TROU,1+i);
+      ell(x,.665,0,.103,.312,.126,TROU,1+i);
+      ell(x,.07,.04,.098,.079,.168,SHOE,1+i);
+      ell(.208*s,1.23,0,.076,.21,.086,null,5+i);
+      ell(.234*s,.986,.025,.064,.175,.068,null,5+i);
+      ell(.233*s,.84,.045,.055,.085,.059,SKIN,5+i);
+    });
+    ell(0,1.113,0,.226,.354,.146,null);
+    ell(0,1.32,0,.247,.12,.136,null);
+    ell(0,.917,0,.208,.122,.14,TROU);
+    ell(0,1.44,0,.065,.121,.07,SKIN);
+    ell(0,1.579,.012,.112,.147,.119,SKIN);
+    ell(0,1.62,-.035,.117,.11,.114,SHOE);
+    if(hat){
+      ell(0,1.69,0,.145,.094,.155,HELM);
+      ell(0,1.665,.029,.16,.017,.186,HELM);
+      a.box(-.189,1.06,-.132,.189,1.101,.132,WHITE);
+      [-1,1].forEach(function(s){a.box(.108*s-.018,1.1,-.123,.108*s+.018,1.38,.123,HELM);});
+    }
+    a.box(-.094,1.58,.107,.094,1.61,.123,GLS);
     return a.pack();
   }
   function car() {

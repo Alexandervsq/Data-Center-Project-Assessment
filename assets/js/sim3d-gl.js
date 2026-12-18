@@ -17,10 +17,10 @@
   var HEAD = '#version 300 es\nprecision highp float;precision highp int;\n';
   var VS_MAIN = HEAD +
     'layout(location=0) in vec3 aP;layout(location=1) in vec4 aN;layout(location=2) in vec4 aC;layout(location=3) in vec4 aU;layout(location=4) in uvec4 aI;' +
-    'uniform mat4 uVP;uniform mat4 uLVP;uniform float uX;uniform vec4 uS[' + NK + '];' +
+    'uniform mat4 uVP;uniform mat4 uLVP;uniform float uX;uniform float uCut;uniform vec4 uS[' + NK + '];' +
     'out vec3 vP;out vec3 vN;out vec4 vC;out vec4 vU;out vec4 vL;out vec3 vS;flat out uint vM;flat out uint vF;' +
     'void main(){vec3 p=aP;p.y+=float(aI.y)*uX;vec4 s=uS[aI.x];vP=p;vN=aN.xyz;vC=aC;vU=aU;vS=s.xyz;vM=aI.z;vF=aI.w;' +
-    'vL=uLVP*vec4(p+aN.xyz*.06,1.);gl_Position=uVP*vec4(p,1.);if(s.w>.5)gl_Position=vec4(2.,2.,2.,1.);}';
+    'vL=uLVP*vec4(p+aN.xyz*.06,1.);gl_Position=uVP*vec4(p,1.);if(float(aI.y)>uCut||s.w>.5)gl_Position=vec4(2.,2.,2.,1.);}';
   /* materials (aI.z): 0 plain 1 precast wall 2 metal cladding 3 louvre 4 curtain glass 5 rack front 6 grille 7 fins 8 grass 9 asphalt 10 gravel roof
      11 floor tiles 12 perforated tiles 13 cable tray 14 paving 15 roof membrane 16 insulated pipe 17 screen 18 containment 19 cubicles 20 battery
      21 generator enclosure 22 container 23 foliage 24 tank 25 concrete 26 steel 27 glow 28 fence mesh 29 window band 30 road mark 31 tower casing 32 water
@@ -46,11 +46,11 @@
     'else if(m==4u){vec3 Vd=normalize(uE-vP);float fr=pow(1.-max(dot(n,Vd),0.),3.);vec3 sky=mix(vec3(.30,.42,.55),vec3(.80,.88,.95),clamp(.5+.5*reflect(-Vd,n).y,0.,1.));' +
     'c=mix(c,sky*sky,.45+.4*fr);c*=1.-.65*max(ln(u,1.5,.07),ln(v,1.4,.08));spec=.5;gl=90.;}' +
     /* rack front: perforated door, rack seams, and the status LEDs of the servers behind it blinking at their own rates */
-    'else if(m==5u){float sx=ln(u,.6,.05);float dt=dots(vec2(u,v),.045,.012);c*=1.-.55*sx;c=mix(c,c*.55,dt*.6);' +
+    'else if(m==5u){float rw=U/max(1.,floor(U/.6+.5));float sx=ln(u,rw,.035);float dt=dots(vec2(u,v),.045,.012);c=mix(c,vec3(.094,.112,.138),.26);c*=1.-.78*sx;c=mix(c,c*.55,dt*.6);' +
     'vec2 cl=floor(vec2(u/.6,v/.0889));float hs=h21(cl+floor(vP.xz*.31)*7.13);vec2 q=vec2(fract(u/.6)*.6,fract(v/.0889)*.0889);' +
     'float fwl=max(fwidth(u),fwidth(v));float ld=(1.-smoothstep(.008,.008+fwl,length(q-vec2(.075,.044))))*step(.32,hs)*step(.15,v)*step(v,V-.28)*(1.-smoothstep(.006,.02,fwl));' +
     'float bl=step(.42,fract(uT*(.4+hs*2.3)+hs*9.1));vec3 lc=hs>.93?vec3(1.,.62,.1):(hs>.62?vec3(.25,.6,1.):vec3(.2,1.,.45));' +
-    'c=mix(c,lc*(.35+.9*bl),ld);em=max(em,ld*bl);' +
+    'float ld2=(1.-smoothstep(.006,.006+fwl,length(q-vec2(.102,.044))))*step(.15,v)*step(v,V-.24)*(1.-smoothstep(.008,.03,fwl));c*=1.-.32*ln(v,.0889,.005);c=mix(c,lc*(.45+.95*bl),ld);c=mix(c,vec3(.09,.83,.4),ld2);em=max(em,max(ld*bl,ld2));' +
     'c*=1.-.35*(1.-smoothstep(.0,.06,v))-.35*(1.-smoothstep(.0,.06,V-v));spec=.18;gl=50.;}' +
     /* server bezel (1U modules): drive bays on the left, vents on the right, blinking status LEDs */
     'else if(m==35u){float uh=.0445;vec2 q=vec2(u,fract(v/uh)*uh);float seam=ln(v,uh,.003);c*=1.-.5*seam;' +
@@ -80,7 +80,11 @@
     'else if(m==14u){c*=1.-.12*max(ln(u,1.2,.04),ln(v,1.2,.04));c*=.95+.06*h21(floor(vec2(u,v)/1.2));}' +
     'else if(m==15u){c*=1.-.07*ln(u,1.,.04);c*=.96+.05*vn(vec2(u,v)*.8);}' +
     'else if(m==16u){c*=1.-.15*ln(v,1.,.05);spec=.25;gl=30.;}' +
-    'else if(m==17u){float sl=.86+.14*sin(v*90.);float bl=vn(vec2(u*1.5,v*3.)+uT*.15);c=mix(c,c*sl*(.75+.5*bl),1.);em=.9;}' +
+    'else if(m==17u){vec2 q=fract(vec2(u/max(.001,U),v/max(.001,V))*vec2(U>4.?6.:1.,V>1.?2.:1.));float seed=floor(u*1.8)+floor(v*1.9)+floor(vP.z*2.);'+
+    'float grid=.3*max(ln(q.x,.125,.01),ln(q.y,.166,.01));vec3 col=vec3(.016,.043,.085)+grid*vec3(.05,.12,.17);'+
+    'float tr=.42+.14*sin(q.x*7.+seed+uT*.45)+.047*sin(q.x*23.+seed+uT);float bar=.5*vn(vec2(floor(q.x*15.),seed+uT*.12));'+
+    'col+=vec3(.06,.39,.64)*step(q.y,bar)*step(.11,q.y)*step(.16,fract(q.x*15.));col+=vec3(.12,.89,.62)*(1.-smoothstep(.009,.031,abs(q.y-tr)));'+
+    'col+=step(.82,q.y)*vec3(.07,.15,.27)+step(.86,q.y)*step(q.y,.91)*step(.24,fract(q.x*5.))*vec3(.27,.55,.7);c=col;em=.85;}' +
     'else if(m==18u){float fr=max(ln(u,1.2,.05),ln(v,1.2,.05));fr=max(fr,1.-smoothstep(.0,.06,min(min(u,v),min(U-u,V-v))));c=mix(c,vec3(.72,.75,.8),fr);a=mix(a,1.,fr);spec=.3;}' +
     'else if(m==19u){float sx=ln(u,.8,.03);float hd=(1.-smoothstep(.0,.02,abs(v-1.75)));c*=1.-.45*sx;c*=1.-.25*hd;' +
     'float ind=dots(vec2(u+.2,v-1.92),.8,.025)*step(1.85,v)*step(v,2.);c=mix(c,vec3(.15,.75,.35),ind);em=ind;spec=.14;}' +
@@ -108,24 +112,24 @@
     'float fd=clamp((length(uE-vP)-uFog.x)/(uFog.y-uFog.x),0.,1.);col=mix(col,uFogC,fd*.85);' +
     'o=vec4(sqrt(max(col,0.)),a*(1.-.6*vS.x)*uA);if(o.a<.004)discard;}';
 
-  var VS_DEPTH = HEAD + 'layout(location=0) in vec3 aP;layout(location=4) in uvec4 aI;uniform mat4 uLVP;uniform float uX;uniform vec4 uS[' + NK + '];' +
-    'void main(){vec3 p=aP;p.y+=float(aI.y)*uX;gl_Position=uLVP*vec4(p,1.);if(uS[aI.x].w>.5)gl_Position=vec4(2.,2.,2.,1.);}';
+  var VS_DEPTH = HEAD + 'layout(location=0) in vec3 aP;layout(location=4) in uvec4 aI;uniform mat4 uLVP;uniform float uX;uniform float uCut;uniform vec4 uS[' + NK + '];' +
+    'void main(){vec3 p=aP;p.y+=float(aI.y)*uX;gl_Position=uLVP*vec4(p,1.);if(float(aI.y)>uCut||uS[aI.x].w>.5)gl_Position=vec4(2.,2.,2.,1.);}';
   var FS_DEPTH = HEAD + 'out vec4 o;void main(){o=vec4(1.);}';
 
   /* fans: blade offsets turn about the axis (0 up, 1 +z, 2 −z, 3 +x, 4 −x) */
   var VS_FAN = HEAD + 'layout(location=0) in vec3 aP;layout(location=1) in vec2 aO;layout(location=2) in vec4 aC;layout(location=3) in uvec4 aI;' +
-    'uniform mat4 uVP;uniform float uX;uniform float uT;uniform vec4 uS[' + NK + '];out vec4 vC;out vec3 vS;out vec3 vP;' +
+    'uniform mat4 uVP;uniform float uX;uniform float uCut;uniform float uT;uniform vec4 uS[' + NK + '];out vec4 vC;out vec3 vS;out vec3 vP;' +
     'void main(){float sp=(float(aI.w)-128.)/20.;float an=uT*sp;float c=cos(an),s=sin(an);vec2 q=vec2(aO.x*c-aO.y*s,aO.x*s+aO.y*c);vec3 d;' +
     'uint ax=aI.z;if(ax==0u)d=vec3(q.x,0.,q.y);else if(ax==1u||ax==2u)d=vec3(q.x,q.y,0.);else d=vec3(0.,q.y,q.x);' +
-    'vec3 p=aP+d;p.y+=float(aI.y)*uX;vec4 st=uS[aI.x];vC=aC;vS=st.xyz;vP=p;gl_Position=uVP*vec4(p,1.);if(st.w>.5)gl_Position=vec4(2.,2.,2.,1.);}';
+    'vec3 p=aP+d;p.y+=float(aI.y)*uX;vec4 st=uS[aI.x];vC=aC;vS=st.xyz;vP=p;gl_Position=uVP*vec4(p,1.);if(float(aI.y)>uCut||st.w>.5)gl_Position=vec4(2.,2.,2.,1.);}';
   var FS_FAN = HEAD + 'in vec4 vC;in vec3 vS;in vec3 vP;uniform vec3 uE;uniform vec3 uFogC;uniform vec2 uFog;out vec4 o;' +
     'void main(){vec3 c=vC.rgb;c=mix(c,vec3(.79,.81,.85),vS.x*.8);c=mix(c,vec3(1.,.66,.2),vS.y*.35);float fd=clamp((length(uE-vP)-uFog.x)/(uFog.y-uFog.x),0.,1.);c=mix(c,sqrt(uFogC),fd*.85);o=vec4(c,1.);}';
 
   /* flows: tubes along a path; pulses move along the path length, a group uniform sets on/off, speed, period and pulse length */
   /* the pulses are chevrons (the stripe is skewed by the angle around the tube), so every flow shows its direction of travel */
   var VS_TUBE = HEAD + 'layout(location=0) in vec3 aP;layout(location=1) in vec4 aN;layout(location=2) in vec4 aC;layout(location=3) in float aD;layout(location=4) in uvec4 aI;layout(location=5) in float aA;' +
-    'uniform mat4 uVP;uniform float uX;uniform float uGrow;uniform vec4 uG[' + NG + '];out vec4 vC;out vec3 vN;out vec3 vP;out float vD;out float vA;flat out vec4 vG;' +
-    'void main(){vec3 p=aP+aN.xyz*uGrow;p.y+=float(aI.y)*uX;vC=aC;vN=aN.xyz;vP=p;vD=aD;vA=aA;vG=uG[aI.z];gl_Position=uVP*vec4(p,1.);if(vG.x<.003)gl_Position=vec4(2.,2.,2.,1.);}';
+    'uniform mat4 uVP;uniform float uX;uniform float uCut;uniform float uGrow;uniform vec4 uG[' + NG + '];out vec4 vC;out vec3 vN;out vec3 vP;out float vD;out float vA;flat out vec4 vG;' +
+    'void main(){vec3 p=aP+aN.xyz*uGrow;p.y+=float(aI.y)*uX;vC=aC;vN=aN.xyz;vP=p;vD=aD;vA=aA;vG=uG[aI.z];gl_Position=uVP*vec4(p,1.);if(float(aI.y)>uCut||vG.x<.003)gl_Position=vec4(2.,2.,2.,1.);}';
   var FS_TUBE = HEAD + 'in vec4 vC;in vec3 vN;in vec3 vP;in float vD;in float vA;flat in vec4 vG;uniform vec3 uSun;uniform vec3 uE;uniform float uT;uniform float uGlow;out vec4 o;' +
     'void main(){float per=max(vG.z,.5);float sk=abs(fract(vA)-.5)*2.;float s=vD+sk*per*.32*sign(vG.y);float ph=fract(s/per-uT*vG.y/per);float pu=smoothstep(0.,.06,ph)*(1.-smoothstep(vG.w*.55,vG.w,ph));' +
     'vec3 n=normalize(vN);float l=.62+.38*max(dot(n,uSun),0.);vec3 Vd=normalize(uE-vP);float rim=pow(1.-abs(dot(n,Vd)),2.);' +
@@ -164,10 +168,10 @@
       return { p: p, u: u };
     }
     function setup() {
-      R.P.main = prog(VS_MAIN, FS_MAIN, ['uVP', 'uLVP', 'uX', 'uS', 'uSh', 'uShOn', 'uShTx', 'uShB', 'uSun', 'uE', 'uFogC', 'uFog', 'uA', 'uT', 'uLit', 'uSky', 'uGnd']);
-      R.P.depth = prog(VS_DEPTH, FS_DEPTH, ['uLVP', 'uX', 'uS']);
-      R.P.fan = prog(VS_FAN, FS_FAN, ['uVP', 'uX', 'uT', 'uS', 'uE', 'uFogC', 'uFog']);
-      R.P.tube = prog(VS_TUBE, FS_TUBE, ['uVP', 'uX', 'uGrow', 'uG', 'uSun', 'uE', 'uT', 'uGlow']);
+      R.P.main = prog(VS_MAIN, FS_MAIN, ['uVP', 'uLVP', 'uCut', 'uX', 'uS', 'uSh', 'uShOn', 'uShTx', 'uShB', 'uSun', 'uE', 'uFogC', 'uFog', 'uA', 'uT', 'uLit', 'uSky', 'uGnd']);
+      R.P.depth = prog(VS_DEPTH, FS_DEPTH, ['uLVP', 'uCut', 'uX', 'uS']);
+      R.P.fan = prog(VS_FAN, FS_FAN, ['uVP', 'uCut', 'uX', 'uT', 'uS', 'uE', 'uFogC', 'uFog']);
+      R.P.tube = prog(VS_TUBE, FS_TUBE, ['uVP', 'uCut', 'uX', 'uGrow', 'uG', 'uSun', 'uE', 'uT', 'uGlow']);
       R.P.pt = prog(VS_PT, FS_PT, ['uVP', 'uPx']);
       R.P.act = prog(VS_ACT, FS_ACT, ['uVP', 'uSun', 'uE', 'uFogC', 'uFog']);
       R.act = {};
@@ -225,6 +229,7 @@
     var I4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
     function common(P, F) {
       if (P.u.uVP) gl.uniformMatrix4fv(P.u.uVP, false, F.VP);
+      if (P.u.uCut) gl.uniform1f(P.u.uCut,F.cut);
       if (P.u.uX) gl.uniform1f(P.u.uX, F.X);
       if (P.u.uS) gl.uniform4fv(P.u.uS, F.S);
       if (P.u.uE) gl.uniform3fv(P.u.uE, F.E);
@@ -239,7 +244,7 @@
       gl.bindFramebuffer(gl.FRAMEBUFFER, R.shFb); gl.viewport(0, 0, R.shSize, R.shSize);
       gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND);
       gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4); gl.colorMask(false, false, false, false);
-      gl.useProgram(P.p); gl.uniformMatrix4fv(P.u.uLVP, false, F.LVP); gl.uniform1f(P.u.uX, F.X); gl.uniform4fv(P.u.uS, F.S);
+      gl.useProgram(P.p); gl.uniform1f(P.u.uCut,F.cut); gl.uniformMatrix4fv(P.u.uLVP, false, F.LVP); gl.uniform1f(P.u.uX, F.X); gl.uniform4fv(P.u.uS, F.S);
       R.buf.list.forEach(function (b) { if (b.t !== 'main' || b.tr || !(F.mask(b.L)) || b.L === 'ghost') return; gl.bindVertexArray(b.va); gl.drawElements(gl.TRIANGLES, b.n, gl.UNSIGNED_INT, 0); });
       gl.bindVertexArray(null); gl.colorMask(true, true, true, true); gl.disable(gl.POLYGON_OFFSET_FILL);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);

@@ -17,7 +17,7 @@
   /* flow colours */
   var FC = { hv: '#F4A62A', mv: '#E39B1B', lv: '#F2C14E', gen: '#E0762B', ups: '#F0B429', busA: '#E39B1B', busB: '#3F8FD0', batt: '#22C55E', fuel: '#8A5A22',
     chws: '#1FA5DA', chwr: '#E8806E', cws: '#4A6FD0', cwr: '#D9776A', fws: '#1E8FC0', fwr: '#E08A5A', tcs: '#22B8D8', tcr: '#E86B5E', mkp: '#3FA7E0',
-    data: '#8B5CF6', sec: '#22C55E', vesda: '#F43F5E', fire: '#DC2626', sig: '#6366F1' };
+    data: '#8745ED', txData: '#E94DA8', sec: '#22C55E', vesda: '#F43F5E', fire: '#DC2626', sig: '#6366F1' };
   Object.keys(FC).forEach(function (k) { FC[k] = rgb(FC[k]); });
   var AIRC = rgb('#4CC3EA'), AIRH = rgb('#F2836F');
   /* groups: tags = panel keys of all slides that light them; idle = shown without a step on slides that use them */
@@ -161,7 +161,7 @@
     /* one data hall: rows, containment, overhead services, air-side units, CDUs; air streams in the showcase hall */
     function hall(m, f, s, h, det) {
       var hx0 = m.x + CORE + s * (hallX + WT), hx1 = hx0 + hallX, hz0 = m.z + Dn + GAL, hz1 = hz0 + hallZ, y = f * H + .15, yC = f * H + H - (nf === 1 ? 1.6 : .9);
-      var raised = G.raised, list = h < 0 ? [] : rows.slice(h * perHall, (h + 1) * perHall), hd = list.some(function (r) { return r.hd; });
+      var raised = G.raised, list = h < 0 ? [] : rows.slice(Math.floor(h * rows.length / G.halls), Math.floor((h + 1) * rows.length / G.halls)), hd = list.some(function (r) { return r.hd; });
       S.box(hx0, y - .05, hz0, hx1, y, hz1, { c: h < 0 ? C.slab : C.hallF, L: 'int', k: 'hallfloor', f: f, m: h < 0 ? M.conc : (raised ? M.tiles : M.conc), pick: 1, s: 1, fg: NOEDGE });
       if (!list.length) { support(m, f, s, hx0, hx1, hz0 - GAL, hz1, y); return null; }
       S.anchor('hallfloor', [(hx0 + hx1) / 2, y, (hz0 + hz1) / 2], f, 'int', m.b ? 0 : 3);
@@ -170,7 +170,7 @@
         var px = hx0 + .6 + G.COLD + q * G.pitch, A = list[2 * q], B = list[2 * q + 1], nA = A.n, nB = B ? B.n : 0, zA = za + nA * rw, zB = za + nB * rw, zM = Math.max(zA, zB);
         /* cold aisle (perforated tiles on a raised floor) */
         S.box(px - G.COLD + .05, y, za - .6, px - .05, y + .015, zM + .6, { c: C.cold, L: 'int', k: 'hallfloor', f: f, m: raised ? M.perf : M.conc, s: 1, fg: NOEDGE });
-        if (!rackSlot && m.b === 0 && f === fTop && q === 0 && nA > 2) { rackSlot = { x: px, z: za, y: y, f: f, hd: A.hd }; EQ.rackRow(S, px, y, za + rw, nA - 1, rw, rd, rh, { face: 'w', hd: A.hd, f: f }); }
+        if (!rackSlot && m.b === 0 && f === fTop && q === 0 && nA > 0) { rackSlot = { x: px, z: za, y: y, f: f, hd: A.hd }; if (nA > 1) EQ.rackRow(S, px, y, za + rw, nA - 1, rw, rd, rh, { face: 'w', hd: A.hd, f: f }); }
         else EQ.rackRow(S, px, y, za, nA, rw, rd, rh, { face: 'w', hd: A.hd, f: f });
         if (B) EQ.rackRow(S, px + rd + G.HOT, y, za, nB, rw, rd, rh, { face: 'e', hd: B.hd, f: f });
         S.count(A.hd ? 'gpurack' : 'rack', nA); if (B) S.count(B.hd ? 'gpurack' : 'rack', nB); S.count('rows', B ? 2 : 1);
@@ -190,7 +190,7 @@
           if (B) { EQ.busway(S, px + rd + G.HOT + .25, yB + .25, za, zB, C.busB, { f: f, step: det > 1 ? 1.2 : 99 }); EQ.busway(S, px + rd + G.HOT + rd - .25, yB, za, zB, C.busA, { f: f, step: det > 1 ? 1.2 : 99 }); }
           if (!q) S.anchor('busway', [px + .25, yB + .14, za + .4], f, 'int', m.b ? 0 : 2);
           EQ.tray(S, px - G.COLD / 2, yB + .7, za - .6, zM + .4, .5, C.tray, { f: f, k: 'fibre' });
-          if (det > 1) {
+          if (det > 0) {
             S.box(px - G.COLD / 2 - .1, yC - .05, za - .6, px - G.COLD / 2 + .1, yC, zM + .4, { c: C.light, L: 'int', k: 'hallfloor', f: f, m: M.glow, fg: NOEDGE });
             S.pipe([[px - G.COLD / 2 + .45, yC - .25, za - .8], [px - G.COLD / 2 + .45, yC - .25, zM + .6]], .04, { c: C.fire, L: 'int', k: 'sprk', f: f, seg: 5 });
             S.pipe([[px - G.COLD / 2 - .45, yC - .2, za - .8], [px - G.COLD / 2 - .45, yC - .2, zM + .6]], .03, { c: C.vesda, L: 'int', k: 'vesda', f: f, seg: 5 });
@@ -200,7 +200,7 @@
           var yT = y + rh + .45;
           S.pipe([[px + rd * .5 - .12, yT, za], [px + rd * .5 - .12, yT, zA]], .06, { c: C.manS, L: 'int', k: 'manifold', f: f, seg: 6, pick: 1 });
           S.pipe([[px + rd * .5 + .12, yT + .02, za], [px + rd * .5 + .12, yT + .02, zA]], .06, { c: C.manR, L: 'int', k: 'manifold', f: f, seg: 6 });
-          if (B) { S.pipe([[xh1 + rd * .5 - .12, yT, za], [xh1 + rd * .5 - .12, yT, zB]], .06, { c: C.manS, L: 'int', k: 'manifold', f: f, seg: 6 }); S.pipe([[xh1 + rd * .5 + .12, yT + .02, za], [xh1 + rd * .5 + .12, yT + .02, zB]], .06, { c: C.manR, L: 'int', k: 'manifold', f: f, seg: 6 }); }
+          if (B && B.hd) { S.pipe([[xh1 + rd * .5 - .12, yT, za], [xh1 + rd * .5 - .12, yT, zB]], .06, { c: C.manS, L: 'int', k: 'manifold', f: f, seg: 6 }); S.pipe([[xh1 + rd * .5 + .12, yT + .02, za], [xh1 + rd * .5 + .12, yT + .02, zB]], .06, { c: C.manR, L: 'int', k: 'manifold', f: f, seg: 6 }); }
           if (!q) S.anchor('manifold', [px + rd * .5, yT + .1, (za + zA) / 2], f, 'int', m.b ? 0 : 2);
         }
         pods.push({ px: px, xh0: xh0, xh1: xh1, za: za, zA: zA, zB: zB, nA: nA, nB: nB, hdA: A.hd, hdB: B && B.hd });
@@ -448,11 +448,11 @@
       var m = m0, ox0 = m.x + CORE + 2, ow = cl(BL * .38, 16, 46), ox1 = ox0 + ow, oz0 = m.z + BW + .5, oz1 = oz0 + 13, oh = 4.2, nfl = cap.itMW >= 50 ? 3 : 2;
       for (var f2 = 0; f2 < nfl; f2++) {
         var y0 = f2 * oh;
-        S.box(ox0, y0, oz0, ox1, y0 + .35, oz1, { c: C.pave, L: 'site', k: 'office', m: M.conc, pick: 1 });
-        S.box(ox0 + .3, y0 + .35, oz0 + .3, ox1 - .3, y0 + oh, oz1 - .3, { c: C.glass, a: .5, L: 'site', k: 'office', m: M.glass });
+        S.box(ox0, y0, oz0, ox1, y0 + .35, oz1, { c: C.pave, L: f2 ? 'ext' : 'site', k: 'office', m: M.conc, pick: 1 });
+        S.box(ox0 + .3, y0 + .35, oz0 + .3, ox1 - .3, y0 + oh, oz1 - .3, { c: C.glass, a: .5, L: 'ext', k: 'office', m: M.glass });
       }
-      S.box(ox0 - .3, nfl * oh, oz0 - .3, ox1 + .3, nfl * oh + .6, oz1 + .3, { c: C.parapet, L: 'site', k: 'office', m: M.conc, pick: 1 });
-      S.box(ox0 - .35, nfl * oh + .1, oz1 + .25, ox1 + .35, nfl * oh + .5, oz1 + .38, { c: C.brand, L: 'site', k: 'office', fg: NOEDGE });
+      S.box(ox0 - .3, nfl * oh, oz0 - .3, ox1 + .3, nfl * oh + .6, oz1 + .3, { c: C.parapet, L: 'ext', k: 'office', m: M.conc, pick: 1 });
+      S.box(ox0 - .35, nfl * oh + .1, oz1 + .25, ox1 + .35, nfl * oh + .5, oz1 + .38, { c: C.brand, L: 'ext', k: 'office', fg: NOEDGE });
       S.pick([ox0, 0, oz0, ox1, nfl * oh, oz1], 'office', 0, 'site');
       var ex = ox0 + ow * .55;
       S.box(ex, oh - .45, oz1, ex + 8, oh - .15, oz1 + 3.6, { c: C.brand, L: 'site', k: 'office', pick: 1 });
@@ -462,7 +462,7 @@
       S.box(ox0 + 1.5, .35, oz0 + .7, ox0 + 11, 3.3, oz0 + 1, { c: C.noc, L: 'site', k: 'noc', pick: 1 });
       S.box(ox0 + 1.7, .9, oz0 + 1.01, ox0 + 10.8, 3.1, oz0 + 1.04, { c: C.screen, L: 'site', k: 'noc', m: M.screen, fg: NOEDGE });
       for (var d2 = 0; d2 < 3; d2++) S.box(ox0 + 2 + d2 * 3, .35, oz0 + 3.4, ox0 + 4.4 + d2 * 3, 1.1, oz0 + 4.2, { c: C.desk, L: 'site', k: 'noc', pick: 1 });
-      for (d2 = 0; d2 < 3; d2++) EQ.person(S, ox0 + 3.2 + d2 * 3, oz0 + 4.8, null, { y: .35 });
+      for (d2 = 0; d2 < 3; d2++) EQ.person(S, ox0 + 3.2 + d2 * 3, oz0 + 4.62, null, { y: .35, seated: true });
       S.anchor('noc', [ox0 + 6, 3.3, oz0 + 1], 0, 'site', 3); S.anchor('office', [ox0 + ow / 2, nfl * oh + .6, oz0 + 6], 0, 'site', 1);
       /* fire control room by the entrance: fire alarm control panel (FACP) and the security desk */
       S.box(ex - 6, .35, oz1 - 4.2, ex - 5.3, 2.2, oz1 - 2.6, { c: C.fire, L: 'site', k: 'fap', m: M.cubicle, pick: 1 }); S.box(ex - 4.6, .35, oz1 - 4.2, ex - 1, 1.1, oz1 - 3.3, { c: C.desk, L: 'site', k: 'fap' });
@@ -571,11 +571,12 @@
 
     /* ============================================================ every process in 3D, in every building: pipes, cables, fibre, fire mains, flows, tags, particles */
     SYS.systems(X);
+    g.DCDetail.build(X);
     if (g.DC3DRack) g.DC3DRack.build(X);
     if (g.DC3DLife) g.DC3DLife.actors(X);
 
     var F0 = M0.fl[fTop], hiS = F0.halls[0];
-    S.meta = { nb: nb, nf: nf, halls: G.halls, empty: empty, H: H, BH: BH, plan: pl, kv: sub.kv, gis: gis, big: big, fTop: fTop, rooms: ROOMS.length,
+    S.meta = { nb: nb, nf: nf, halls: G.halls, empty: empty, H: H, BH: BH, plan: pl, kv: sub.kv, gis: gis, big: big, fTop: fTop, rooms: ROOMS.length, stops: S.stops,
       fence: [fx0, 0, fz0, fx1, Math.max(BH + 6, 12), fz1],
       core: [bb[0] - 6, 0, bb[2] - 6, bb[3] + 6, Math.max(BH + 4, 10), pz1],
       show: [m0.x - 2, 0, m0.z - pl.Dy, m0.x + BL + pl.eastW, BH + 4, m0.z + BW + 18],

@@ -405,3 +405,24 @@ ol.tc-steps li.upd { border-color: #F2C66D; background: #FFFBF2; box-shadow: ins
 .tc3-rack ul { margin: 0; padding-left: 1.1em; display: grid; gap: .15em; } .tc3-rack ul b { color: var(--tc-ind); }
 .tc3-rack .src { font-size: .82em; } .tc3-rack button { justify-self: start; font: 700 1em/1 var(--tc-f); padding: .5em .9em; border-radius: 999px; border: 1px solid var(--tc-ind); background: var(--tc-ind); color: #fff; cursor: pointer; }
 .tc3.sm .tc3-rack { max-width: 70%; font-size: .8em; }
+
+/* Inspect individual items without obscuring the centre of the viewport. */
+.tc3-guide {position:absolute;bottom:.78em;right:.8em;display:flex;gap:.32em;padding:.35em;align-items:center;background:#16233bf2;color:white;border:1px solid #ffffff40;border-radius:.86em;box-shadow:0 .3em 1.1em #14203e36}
+.tc3-guide select,.tc3-guide button {font:650 1em/1.2 var(--tc-f);color:white;border:1px solid #ffffff36;border-radius:.52em;background:#263958;padding:.55em .62em;cursor:pointer;min-width:0}
+.tc3-guide select:first-child{background:#f4f8ff;color:#152139}
+.tc3-guide button:hover,.tc3-guide button:focus-visible {background:#445a82}
+.tc3-guide button:last-child {background:#6ee5cf;color:#0f3440}
+.tc3-route {position:absolute;bottom:4.9em;right:.84em;padding:.54em .8em;max-width:57%;border-radius:.62em;color:white;background:#13203aeb;border-left:.25em solid #65e4cd;font-weight:600;font-size:.94em}
+.tc3-route:empty,.tc3 .tc3-hint,.tc3.touring .tc3-lay,.tc3.touring .tc3-cap,.tc3.inspecting .tc3-guide,.tc3.inspecting .tc3-cap,.tc3.inspecting .tc3-lay {display:none}
+.tc3 .tc3-cap {max-width:47%}
+.tc3 .tc3-step {top:3.5em}
+.tc3:has(.tc3-step:not([hidden])) .tc3-lay {display:none}
+.tc3.sm .tc3-guide {font-size:.83em;left:.55em;right:.55em;justify-content:center}
+.tc3.sm .tc3-guide select {max-width:34%}
+.tc3.sm .tc3-route {font-size:.83em;max-width:94%;bottom:4.75em}
+.tc3.sm .tc3-lay {display:none}
+.tc-evidence {padding:5px 12px 8px;color:#41526e;font-size:13px;line-height:1.55}
+.tc-evidence summary {cursor:pointer;color:#3347a5;font-weight:700}
+.tc-evidence p {margin:.5em 0}
+.tc-evidence a {display:inline-block;margin-right:1.1em;color:#3043a6;font-weight:650}
+.tc3 .tc3-rack {background:#f9fbfffa}

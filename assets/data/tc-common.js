@@ -478,7 +478,7 @@
     tier: { i: [['tier', ['Tier', '等级'], '', 1, 4, 1, function (c) { return c.p.tier; }], ['n', ['Duty units needed (N)', '所需工作单元（N）'], ['units', '台'], 1, 60, 1, function (c) { return c.R.el.upsN; }]],
       f: function (v) {
         var tr = DB.tiers[Math.min(3, Math.max(0, Math.round(v.tier) - 1))], r = E.redundancy(Math.round(v.tier), Math.round(v.n), 'ups'), dt = (1 - tr.avail / 100) * 8760;
-        return [[['Availability target', '可用性目标'], tr.tia + ' | ' + tr.sni, F(tr.avail, 3) + ' %'],
+        return [[['Uptime example', '可用率示例'], tr.tia + ' | ' + tr.sni, F(tr.avail, 3) + ' %'],
           [['Downtime per year', '年停机时间'], '(1 − ' + F(tr.avail, 3) + ' %) × 8,760 h', F(dt, 1) + ' h (' + F(dt * 60) + ' min)'],
           [['Redundancy rule', '冗余规则'], tr.red, E.redLabel(Math.round(v.n), r, 'block')],
           [['Units installed', '安装台数'], F(v.n) + ' + ' + r, F(v.n + r)],
@@ -779,8 +779,8 @@
       body: ['Redundancy is written as N (just enough capacity), N+1 (one spare unit) or 2N (two complete systems). Uptime Tier III requires concurrent maintainability — any component or path can be taken out for maintenance without shutting down the IT; Tier IV adds fault tolerance, so a single failure anywhere does not drop the IT load.',
         '冗余表示为N（容量刚好满足）、N+1（一台备用）或2N（两套完整系统）。Uptime Tier III要求可同时维护——任一组件或路径均可退出维护而不中断IT；Tier IV增加容错，任何单点故障都不会导致IT失电。'],
       formula: ['Downtime per year = (1 − availability) × 8,760 h', '年停机时间 = (1 − 可用性) × 8,760 h'],
-      ex: function (c) { var tr = c.R.cap.tier; return ['Tier ' + roman(c.p.tier) + ': ' + tr.avail + ' % → <b>' + F((1 - tr.avail / 100) * 8760, 1) + ' h/yr</b>. UPS in this basis: ' + c.R.el.upsN + ' duty + ' + c.R.el.upsR + ' (' + c.R.el.upsLabel + '); generators ' + c.R.el.genLabel + '; transformers ' + c.R.el.txLabel + '.',
-        'Tier ' + roman(c.p.tier) + '：' + tr.avail + ' % → <b>' + F((1 - tr.avail / 100) * 8760, 1) + ' h/年</b>。本基准UPS：' + c.R.el.upsN + '台工作 + ' + c.R.el.upsR + '台（' + c.R.el.upsLabel + '）；发电机' + c.R.el.genLabel + '；变压器' + c.R.el.txLabel + '。']; },
+      ex: function (c) { var tr = c.R.cap.tier; return ['Example for Tier ' + roman(c.p.tier) + ': ' + tr.avail + ' % → <b>' + F((1 - tr.avail / 100) * 8760, 1) + ' h/yr</b>. UPS in this basis: ' + c.R.el.upsN + ' duty + ' + c.R.el.upsR + ' (' + c.R.el.upsLabel + '); generators ' + c.R.el.genLabel + '; transformers ' + c.R.el.txLabel + '.',
+        'Tier ' + roman(c.p.tier) + '示例：' + tr.avail + ' % → <b>' + F((1 - tr.avail / 100) * 8760, 1) + ' h/年</b>。本基准UPS：' + c.R.el.upsN + '台工作 + ' + c.R.el.upsR + '台（' + c.R.el.upsLabel + '）；发电机' + c.R.el.genLabel + '；变压器' + c.R.el.txLabel + '。']; },
       visual: function () { return IV.twoN(); },
       table: function (c) { return '<div><h3>' + L.te(['Tier cross-reference (knowledge base)', '等级对照（知识库）']) + '</h3>' + L.ptable(['Uptime', ['Redundancy', '冗余'], ['Availability', '可用性'], 'TIA-942', 'SNI 8799', 'EN 50600', 'GB 50174'], DB.tiers.map(function (x) { var r = [L.te([x.en, x.zh]), x.red, x.avail + ' %', x.tia, x.sni, x.en50600, L.e(x.gb)]; r.cur = x.n === c.p.tier; return r; })) + '</div>'; } },
     dens: { title: ['Rack density & IT capacity', '机柜密度与IT容量'],

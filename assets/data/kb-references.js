@@ -53,6 +53,17 @@
       d: ['Regional edge campus serving northern Sumatra (CDN, 5G core, AI inference) to cut latency to Jakarta.', '服务北苏门答腊的区域边缘园区（CDN、5G核心网、AI推理），降低到雅加达的时延。'],
       lessons: [['At 25 MW a central chilled-water plant with CRAH/fan walls beats DX CRAC units.', '25 MW规模下，中央冷冻水站+精密空调/风墙优于直膨精密空调。']] },
 
+    { id: 'A12', kind: 'arch', type: 'COLO', en: 'Bekasi • PDG JC2 study — 22 MW', zh: '勿加泗 • PDG JC2 示例——22 MW', loc: ['Bekasi, West Java', '西爪哇勿加泗'],
+      input: { name: 'JC2 reference study • Bekasi', loc: 'JB-BKS', type: 'COLO', sizing: 'mw', itMW: 22, hallPreaction: true, cooling: 'WCCH', fuelH: 48, hdShare: 0, floors: 3, raised: true,
+        ov: { cooling: true, fuelH: true, hdShare: true, floors: true, raised: true } },
+      d: ['Based on PDG’s 22 MW JC2 factsheet (R31). Chiller type and fuel duration follow the operator. The three floors, equipment selections, costs and routes are study assumptions.', '参照PDG的22 MW JC2资料（R31）。冷机类型和储油时长采用运营商数据。三层布局、设备选型、费用及走线为模拟假设。'],
+      lessons: [['Compare the calculated PUE with the published design target below 1.4. Actual annual performance requires metered data.', '将估算PUE与公布的低于1.4的设计目标比较。实际年度表现须用计量数据核实。'], ['Verify capacity and carrier diversity separately. Four cable entries can still share upstream infrastructure.', '分别核实容量与运营商路由多样性。四个光缆入口仍可能共用上游设施。']] },
+    { id: 'R31', kind: 'real', type: 'COLO', en: 'Princeton Digital Group — JC2 Jakarta', zh: '普林斯顿数字集团——雅加达JC2', mw: 22, country: 'ID',
+      loc: ['Bekasi, West Java', '西爪哇勿加泗'], status: ['Existing facility • PDG factsheet', '现有设施 • PDG资料'],
+      facts: [['22 MW IT, 26,826 m² gross floor area, 6.4 m between slabs and a design PUE below 1.4.', 'IT容量22 MW，总建筑面积26,826 m²，层高6.4 m，设计PUE低于1.4。'], ['Four fibre entrances serve two meet-me rooms. The halls have aspirating smoke detection and pre-action sprinklers. Gas protection covers meet-me and utility rooms.', '四个光纤入口服务两间互联室。机房设吸气式感烟探测和预作用喷淋，互联室和公用设备间设气体灭火。']],
+      spec: { itMW: 22, cool: 'WCCH', coolTxt: ['N+1 water-cooled chilled-water plant with more than five minutes of cold storage at full load', 'N+1水冷冷站，满载蓄冷超过五分钟'], power: ['Two utility substations, distributed redundant UPS and 48 hours of fuel', '两座公用变电站，分布式冗余UPS及48小时储油'] },
+      src: 'https://princetondg.com/wp-content/uploads/2024/07/JC2_Factsheet.pdf' },
+
     /* ========================= REAL PROJECTS — INDONESIA ========================= */
     { id: 'R01', kind: 'real', type: 'COLO', en: 'DCI Indonesia — Cibitung Campus', zh: 'DCI Indonesia——芝比通园区', mw: 73, country: 'ID',
       loc: ['Cibitung, Bekasi, Indonesia', '印尼勿加泗芝比通'], status: ['Operating / expanding', '运营中/扩建中'],
@@ -67,7 +78,7 @@
       facts: [['18,000 m² IT space and 45 MW IT load at full build-out (operator data).', '全部建成后IT面积18,000 m²、IT负载45 MW（运营商数据）。']],
       src: 'https://services.global.ntt/en-us/services-and-products/global-data-centers/global-locations/asia-pacific/jakarta-3-data-center' },
     { id: 'R04', kind: 'real', type: 'HYPER', en: 'Princeton Digital Group — JC3 Greater Jakarta', zh: '普林斯顿数字集团——JC3大雅加达园区', mw: 120, country: 'ID',
-      loc: ['Bekasi, Greater Jakarta, Indonesia', '印尼大雅加达勿加泗'], status: ['Under construction (phase 1 target Q4 2026)', '在建（一期目标2026年四季度）'],
+      loc: ['Bekasi, Greater Jakarta, Indonesia', '印尼大雅加达勿加泗'], status: ['Groundbreaking Nov 2025 • Q4 2026 was the phase 1 target', '2025年11月动工 • 原计划2026年四季度一期投产'],
       facts: [['USD 1 billion, 120 MW hyperscale campus; ground broken Nov 2025.', '投资10亿美元、120 MW超大规模园区；2025年11月动工。']],
       src: 'https://princetondg.com/press-releases/princeton-digital-group-breaks-ground-on-milestone-usd-1-billion-120-mw-greater-jakarta-campus/' },
     { id: 'R05', kind: 'real', type: 'WHOLE', en: 'DayOne — Batam Campus (Nongsa Digital Park)', zh: 'DayOne——巴淡园区（农萨数字园）', mw: 72, country: 'ID',

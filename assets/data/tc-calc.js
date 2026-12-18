@@ -153,7 +153,7 @@
       b: { tier: { k: 'tier' } },
       f: function (v) {
         var t = T(v), tr = DB.tiers[t - 1], r = E.redundancy(t, Math.round(v.n), 'ups'), dt = (1 - tr.avail / 100) * 8760;
-        return [[['Availability target', '可用性目标'], tr.tia + ' | ' + tr.sni, F(tr.avail, 3) + ' %'],
+        return [[['Uptime example', '可用率示例'], tr.tia + ' | ' + tr.sni, F(tr.avail, 3) + ' %'],
           [['Downtime per year', '年停机时间'], '(1 − ' + F(tr.avail, 3) + ' %) × 8,760 h', F(dt, 1) + ' h (' + F(dt * 60) + ' min)'],
           [['Redundancy rule', '冗余规则'], tr.red, E.redLabel(Math.round(v.n), r, 'block')],
           [['Units installed', '安装台数'], F(v.n) + ' + ' + r, F(v.n + r)],

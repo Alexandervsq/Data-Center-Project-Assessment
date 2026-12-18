@@ -53,13 +53,13 @@
 
   /* ================================================================ state */
   var CV = null, RD = null, HOST = null, OK = null, SCN = null, SIG = '', DSIG = '', STUDY = null, PREV = null, PLAN = null;
-  var FOV = 30 * PI / 180, AR = 1860 / 840, CAM = { t: [0, 0, 0], d: 200, yaw: .62, pit: .56 }, GOAL = null, HOMEV = null, DMIN = 4, DMAX = 5000;
+  var FOV = 30 * PI / 180, AR = 1860 / 840, CAM = { t: [0, 0, 0], d: 200, yaw: .62, pit: .56 }, GOAL = null, HOMEV = null, DMIN = 1.25, DMAX = 5000;
   var MODE = 2, MODE_SET = false, EXP = 0, EXP_T = 0, EXP_FULL = 10, TIME = 0, FLOWS = true;
   var CARD = 'DC', CTX = null, AIRK = 'crah', PIDS = {}, HOTS = {}, CHG = {}, UNITNO = {}, FLOWK = null, STEP = null, HOVER = null;
   var ST4 = new Float32Array(NK * 4), GST = new Float32Array(NG * 4), LIT = null, LITD = {};
   var SUN = mm.norm([-.46, .82, .34]), SHV = null, SHOT = 0;
   var PMAX = 9000, PAB = new ArrayBuffer(PMAX * 20), PF = new Float32Array(PAB), PU = new Uint8Array(PAB);
-  var SW3 = 1860, SH3 = 840, SCALE = 0, LBL = true, ROT = false, ON = false, INVIEW = true, STILL = false, LITE = false, ACTIVE = false;
+  var SW3 = 1860, SH3 = 840, SCALE = 0, LBL = false, ROT = false, ON = false, INVIEW = true, STILL = false, LITE = false, ACTIVE = false;
   var RUN = false, LASTT = 0, LASTDRAW = 0, DIRTY = true, LABS = [], LAB_SIG = '', MSG_T = null, GON = 0;
   var TOUCHY = !!(g.matchMedia && g.matchMedia('(pointer: coarse)').matches);
   var IC = {
@@ -111,6 +111,10 @@
   }
   function home(now) {
     var lb = lensBox(), wide = (lb[3] - lb[0]) / Math.max(1, lb[5] - lb[2]), v = fitView(lb, wide > 2 ? .38 : .64, .55, .9);
+    if (CARD==='DC' && MODE===1 && SCN.meta.nb===1) {
+      var p=SCN.meta.stops.find(function(s){return s.id==='front';});
+      if(p)v={t:p.t.slice(),d:p.d*1.55,yaw:p.yaw,pit:.49};
+    }
     HOMEV = v; if (now) { CAM = { t: v.t.slice(), d: v.d, yaw: v.yaw, pit: v.pit }; GOAL = null; } else GOAL = v; kick();
   }
   function planView() { GOAL = fitView(SCN.meta.fence, 0, 1.5, .94); kick(); }
@@ -127,10 +131,10 @@
     var pulse = .55 + .45 * Math.sin(TIME * 3.2);
     for (var i = 0; i < NK; i++) {
       var k = KIND[i]; if (!k) { ST4[i * 4] = 0; ST4[i * 4 + 1] = 0; ST4[i * 4 + 2] = 0; ST4[i * 4 + 3] = 0; continue; }
-      var key = keyOf(k), ctx = CONTEXT[k], dim = ctx || key ? 0 : .78, hi = 0;
+      var key = keyOf(k), ctx = CONTEXT[k] || (RACKOPEN && k==='tray') || TOUR, dim = ctx || key ? 0 : .78, hi = 0;
       if (!ctx && FLOWK) { var on = key && FLOWK.indexOf(key) >= 0; dim = on ? 0 : Math.max(dim, .6); hi = on ? .3 + .35 * pulse : 0; }
       if (HOVER && key === HOVER) hi = Math.max(hi, .7);
-      ST4[i * 4] = dim; ST4[i * 4 + 1] = hi; ST4[i * 4 + 2] = key && CHG[key] ? .55 + .4 * pulse : 0; ST4[i * 4 + 3] = (k === 'rackopen' && !RACKOPEN) || (k === 'rackdoor' && RACKOPEN) ? 1 : 0;
+      ST4[i * 4] = dim; ST4[i * 4 + 1] = hi; ST4[i * 4 + 2] = key && CHG[key] ? .55 + .4 * pulse : 0; ST4[i * 4 + 3] = (k === 'rackopen' && !RACKOPEN) || (k === 'rackdoor' && RACKOPEN) || (k==='tray' && (!RACKOPEN || !TRAYOUT)) ? 1 : 0;
     }
   }
   /* which flow groups a process step lights: groups carrying every key of the step, else those carrying the most keys;
@@ -139,10 +143,12 @@
     o1: { upsbat: -1, bus: 1 }, o2: { upsbat: -1, bus: 1, exhaust: 1, gen: .35 }, o3: { gen: 1, lvups: 1, bus: 1, exhaust: 1 },
     o4: { gen: 1, lvups: 1, bus: 1, upsbat: 1, exhaust: 1 }, o5: { gen: 1, fuel: 1, lvups: 1, bus: 1, exhaust: 1 }, o6: { pln: 1, mvring: 1, txlv: 1, lvups: 1, bus: 1 }
   };
-  var STEPX = { 'chiller,chwp': ['cw', 'refr'], 'mmr,secsite,firezone,monzone': ['fibre', 'fibre2', 'sec', 'mon'], 'airack': ['air'], 'flowT': ['tcs', 'fw'], 'trim,resair': ['air'], 'coolEff': ['chw', 'cw'] };
+  var STEPX = { 'crac':['refr','air'], 'preact,f5':['fireW','spray'], 'chiller,chwp': ['cw', 'refr'], 'mmr,secsite,firezone,monzone': ['fibre', 'fibre2', 'sec', 'mon'], 'airack': ['air'], 'flowT': ['tcs', 'fw'], 'trim,resair': ['air'], 'coolEff': ['chw', 'cw'] };
   function litFor(keys) {
     var out = {}; if (!SCN || !keys) return null;
     var sc = null; keys.forEach(function (k) { if (SCEN[k]) sc = SCEN[k]; });
+    if(keys.length===1 && keys[0]==='firezone')sc={vesda:1,alarm:1};
+    if (keys.indexOf('f5')>=0) sc = keys.indexOf('agent')>=0 ? {agent:1} : {fireW:1,spray:1};
     if (sc) { SCN.groups.forEach(function (gp, i) { if (sc[gp.name] != null) out[i] = sc[gp.name]; }); return out; }
     var best = 0, score = SCN.groups.map(function (gp) { var s = 0; keys.forEach(function (k) { if (gp.tags.indexOf(k) >= 0) s++; }); if (s > best) best = s; return s; });
     var full = score.some(function (s) { return s === keys.length; });
@@ -155,9 +161,9 @@
     if (!SCN) return; GON = 0;
     SCN.groups.forEach(function (gp, i) {
       var on = 0, dir = 1;
-      if (FLOWS) {
+      if (FLOWS && !RACKOPEN) {
         if (LIT) { var v = LIT[i]; if (v) { on = Math.abs(v) >= .99 ? 1 : Math.abs(v); dir = v < 0 ? -1 : 1; } }
-        else if (gp.idle && inLens(gp)) on = CARD === 'DC' ? .5 : .7;
+        else if (gp.idle && inLens(gp)) on = CARD === 'DC' ? (MODE===1 ? 0 : .46) : .7;
       }
       GST[i * 4] = on; GST[i * 4 + 1] = gp.spd * dir; GST[i * 4 + 2] = gp.per; GST[i * 4 + 3] = gp.pl;
       if (on > 0) GON++;
@@ -182,7 +188,7 @@
     NP = 0; if (!SCN || !FLOWS) { RD.particles(PAB, 0); return; }
     var lite = LITE ? .5 : 1;
     SCN.emit.forEach(function (e, ei) {
-      var on = GST[e.gr * 4]; if (!(on > .01) || !maskFn(e.L)) { e.wasOn = false; return; }
+      var on = GST[e.gr * 4]; if (e.f>CUT || !(on > .01) || !maskFn(e.L)) { e.wasOn = false; return; }
       if (!e.wasOn) { e.wasOn = true; e.t0 = TIME; }
       prep(e); var oy = (e.f || 0) * EXP, T = TIME, i, k;
       if (e.type === 'stream') {
@@ -230,7 +236,7 @@
   var ROOFOFF = false, ROOFK = ['tower', 'dry', 'chiller', 'crah', 'cdu', 'fws', 'tes', 'chwp', 'cwp', 'wue', 'trim', 'makeup', 'wtreat', 'earth', 'resair'];
   function maskFn(Ly) { return ((LMODE[Ly] || 7) & MODE) !== 0 && !(Ly === 'roof' && ROOFOFF); }
   /* in the Inside view the rooftop plant would hide the top floor when you zoom in on it: it steps aside unless the step is about it */
-  function roofRule() { var need = FLOWK && FLOWK.some(function (k) { return ROOFK.indexOf(k) >= 0; }); ROOFOFF = MODE === 2 && !!SCN && !need && CAM.d < SCN.meta.BH * 3 + 45; }
+  function roofRule() { var need = FLOWK && FLOWK.some(function (k) { return ROOFK.indexOf(k) >= 0; }); ROOFOFF = MODE === 2 && !!SCN && (TOUR ? TOUR !== 'reject' : (CUT!==255 || !need && CAM.d < SCN.meta.BH * 3 + 45)); }
   function shadowView() {
     var R = cl(CAM.d * .9, 30, 1600), c = [CAM.t[0], 0, CAM.t[2]], far = R * 2 + 400, e = [c[0] + SUN[0] * (R + 200), SUN[1] * (R + 200), c[2] + SUN[2] * (R + 200)];
     return { R: R, c: c, LVP: mm.mul4(mm.ortho(-R, R, -R, R, 1, far), mm.lookAt(e, c, [0, 1, 0])), far: far };
@@ -239,32 +245,135 @@
     var VP = matVP(CAM), e = eye(CAM), w = CV.width, h = CV.height;
     roofRule(); kindStates(); groupStates();
     var sv = SHV, R = cl(CAM.d * .9, 30, 1600), moved = !sv || Math.hypot(sv.c[0] - CAM.t[0], sv.c[2] - CAM.t[2]) > sv.R * .12 || Math.abs(sv.R - R) > sv.R * .15 || sv.exp !== EXP || sv.mode !== MODE || sv.scn !== SCN;
-    var F0 = { VP: VP, E: e, X: EXP, S: ST4, G: GST, T: TIME, sun: SUN, mask: maskFn };
+    var F0 = { cut: CUT, VP: VP, E: e, X: EXP, S: ST4, G: GST, T: TIME, sun: SUN, mask: maskFn };
     if (moved && !LITE) { SHV = shadowView(); SHV.exp = EXP; SHV.mode = MODE; SHV.scn = SCN; F0.LVP = SHV.LVP; RD.shadow(F0); }
     var shOn = !LITE && !!SHV;
     var hz = Math.min(3, Math.tan(CAM.pit) / Math.tan(FOV / 2));
     particles(); actorsFrame();
-    RD.draw({ w: w, h: h, VP: VP, E: e, X: EXP, S: ST4, G: GST, T: TIME, sun: SUN, mask: maskFn, LVP: shOn ? SHV.LVP : null, shOn: shOn, shB: shOn ? .35 / SHV.far : 0,
+    RD.draw({ cut: CUT, w: w, h: h, VP: VP, E: e, X: EXP, S: ST4, G: GST, T: TIME, sun: SUN, mask: maskFn, LVP: shOn ? SHV.LVP : null, shOn: shOn, shB: shOn ? .35 / SHV.far : 0,
       fog: [CAM.d * 1.8 + 150, CAM.d * 8 + 1600], fogC: [.86, .89, .92], skyTop: [.64, .77, .9], skyHor: [.92, .94, .95], horizon: hz,
-      amb: [[.5, .56, .64], [.27, .26, .24]], flows: GON > 0, glow: CAM.d > 300 ? .5 : .16, px: h / (2 * Math.tan(FOV / 2)) });
+      amb: [[.5, .56, .64], [.27, .26, .24]], flows: GON > 0, glow: cl(CAM.d*.0017,.019,.45), px: h / (2 * Math.tan(FOV / 2)) });
     return VP;
   }
 
   /* ================================================================ host, toolbar, caption, labels */
+  // A tour uses the same scene and flow groups as the process steps. It never changes the design.
+  var TOUR=null, CUT=255, BUILD=0, LEVEL=0;
+  // name, name (zh), groups, plain-language route, route (zh)
+  var STOPS={
+    front:['Building exterior','建筑外观','','Service access, façade screens and rooftop plant','服务出入口、立面遮阳与屋面设备'],
+    gate:['Gate & grounds','入口和场地','sec','Guard post → vehicle check → staff entrance','门卫 → 车辆检查 → 员工入口'],
+    grid:['Utility intake','市电进线','pln mvring','PLN incoming supply → protected intake → 20 kV feeders','PLN进线 → 进线保护 → 20 kV馈线'],
+    gis:['GIS bay','GIS间隔','pln','Disconnector • circuit breaker • current transformer • busbars','隔离开关 • 断路器 • 电流互感器 • 母线'],
+    mv:['MV switchroom','中压开关室','mvring','Incoming board → outgoing 20 kV cable trenches → building transformers','进线柜 → 20 kV出线电缆沟 → 楼栋变压器'],
+    tx:['Transformer','配电变压器','mvring txlv','20 kV primary → transformer → 400 V secondary → LV board','20 kV一次侧 → 变压器 → 400 V二次侧 → 低压柜'],
+    gen:['Standby generation','备用发电','fuel gen exhaust lvups bus','Outage example • fuel tank → generator → transfer switch → UPS','停电示例 • 油罐 → 发电机 → 转换开关 → UPS'],
+    ups:['UPS room','UPS室','txlv lvups bus','LV board → UPS → protected output to the hall','低压柜 → UPS → 受保护的机房电源'],
+    ports:['Rack power','机柜供电','bus','Amber A / blue B • overhead taps → power cords → rack','金色A路 / 蓝色B路 • 母线插接箱 → 电缆 → 机柜'],
+    hall:['Data hall','数据机房','','Rack rows, overhead services and inspection routes','机柜排、顶部管线与巡检通道'],
+    aisle:['Cold aisle','冷通道','air','Blue intake → servers → warm exhaust → contained hot aisle','蓝色冷风 → 服务器 → 热排风 → 封闭热通道'],
+    coil:['Air handler','空气处理机','chw air refr','Warm air → cooling coil → cool supply air • heat leaves in the return fluid','热风 → 冷却盘管 → 冷风 • 回流介质带走热量'],
+    pumps:['Water pumps','水泵','chw cw','Evaporator → pump → supply header → air handlers','蒸发器 → 水泵 → 供水总管 → 空气处理机'],
+    chiller:['Chiller plant','冷站','chw cw refr','Evaporator → refrigerant cycle → condenser • blue cool / coral warm','蒸发器 → 制冷剂循环 → 冷凝器 • 蓝冷 / 橙热'],
+    reject:['Heat rejection','室外散热','cw plume fw warm chw refr air','Heat from the facility passes to outdoor air','设施热量传给室外空气'],
+    exchange:['CDU plate exchanger','CDU板式换热器','fw tcs','* Example temperatures • heat crosses plates from IT coolant to facility water. Fluids stay separate.','* 示例温度 • 热量经板片从设备冷却液传至设施水，两侧流体隔离。'],
+    mmr:['Fibre & MMR','光纤与互联室','fibre fibre2','Purple IN / pink OUT • carrier fibre ⇄ patch panel ⇄ core switch','紫色入 / 粉色出 • 运营商光纤 ⇄ 配线架 ⇄ 核心交换机'],
+    switch:['Server network','服务器网络','fibre fibre2','Cable tray ⇄ hall switch ⇄ rack switch ⇄ server network port','线缆桥架 ⇄ 机房交换机 ⇄ 柜顶交换机 ⇄ 服务器网口'],
+    pump:['Fire pump house','消防泵房','fireW','Tank → suction header → duty pump → discharge header → ring main','水池 → 吸水总管 → 主泵 → 出水总管 → 环网'],
+    valve:['Pre-action valve','预作用阀','fireW alarm','Double interlock example • detection and loss of supervisory pressure release the valve','双联锁示例 • 火灾探测及管网失压共同触发阀组'],
+    heads:['Smoke & sprinklers','感烟与喷头','vesda fireW','Sample air → detector • separate water branches serve heat-operated sprinklers','采样空气 → 探测器 • 独立配水支管连接感温喷头'],
+    noc:['Control room','监控中心','mon alarm','Equipment telemetry → monitoring consoles • fire panel reports alarms separately','设备遥测 → 监控台 • 消防主机独立上报火警'],
+    office:['Office','办公室','','Administration and technical support','行政与技术支持'],
+    control:['Local control','楼层监控室','','Operator desks and display wall','操作台和监控屏幕墙'],
+    workshop:['Workshop','维修间','','Repair benches and tools','维修台及工具'],
+    staging:['Staging room','备机准备间','','Equipment unpacking and commissioning','设备开箱与调试'],
+    store:['Stores','库房','','Spares and inventory','备件与库存']
+  };
+  function tourUI() {
+    if(!HOST || !SCN)return;
+    var el=HOST.querySelector('.tc3-guide'), stops=SCN.meta.stops;
+    function dropdown(k,title,options,cur) {
+      return '<select data-tour="'+k+'" aria-label="'+te(title)+'">'+options.map(function(o){
+        return '<option value="'+o[0]+'"'+(o[0]===cur?' selected':'')+'>'+esc(o[1])+'</option>';
+      }).join('')+'</select>';
+    }
+    var levels=[], list=[['',t(['Explore in 3D','三维漫游'])]];
+    for(var b=0;b<SCN.meta.nb;b++)for(var f=SCN.meta.nf-1;f>=0;f--)
+      levels.push([b+'-'+f,t(['B'+(b+1)+' • Floor '+(f+1),(b+1)+'号楼 • '+(f+1)+'层'])]);
+    Object.keys(STOPS).forEach(function(k){
+      if(stops.some(function(o){return o.id===k && (o.mod<0 || o.mod===BUILD) && (o.f<0 || o.f===LEVEL || k==='mmr'||k==='noc');}))
+        list.push([k,t(STOPS[k].slice(0,2))]);
+      else if(k==='exchange'){
+        var at=stops.find(function(o){return o.id===k;});
+        if(at)list.push([k,t(STOPS[k].slice(0,2))+' · B'+(at.mod+1)+' F'+(at.f+1)]);
+      }
+    });
+    el.innerHTML=dropdown('view',['Equipment close-ups','设备特写'],list,TOUR||'')+
+      (levels.length>1?dropdown('level',['Building and floor','楼栋和楼层'],levels,BUILD+'-'+LEVEL):'')+
+      '<button type="button" data-tour-go="back" aria-label="'+te(['Previous view','上一视角'])+'">‹</button>'+
+      '<button type="button" data-tour-go="next" aria-label="'+te(['Next view','下一视角'])+'">›</button>'+
+      '<button type="button" data-tour-go="rack">'+te(['Open rack','打开机柜'])+'</button>';
+    HOST.classList.toggle('touring',!!TOUR);
+    HOST.querySelector('.tc3-route').textContent=TOUR?t(STOPS[TOUR].slice(3)):'';
+  }
+  function clearTour(){
+    TOUR=null; CUT=255; SHV=null; FLOWK=null; LIT=null; LAB_SIG=''; TAGSIG='';
+    RACKOPEN=false; HOST.classList.remove("inspecting"); HOST.querySelector('.tc3-rack').hidden=true; tourUI();
+  }
+  function visit(id) {
+    if(!SCN)return;
+    TC.stopFlow(); clearTour();
+    if(!id){setMode(CARD==='DC'?1:2); home(); return;}
+    var stops=SCN.meta.stops;
+    function find(key){return stops.find(function(o){return o.id===key&&(o.mod<0||o.mod===BUILD)&&(o.f<0||o.f===LEVEL||key==='mmr'||key==='noc');});}
+    var p=find(id)||(id==='exchange'&&stops.find(function(o){return o.id===id;}))||find('hall')||stops.find(function(o){return o.mod===BUILD && o.f===LEVEL && /^(staging|store|control|workshop|office)$/.test(o.id);})||find('front');
+    if(!p)return;
+    TOUR=p.id; ROT=false; FLOWS=true; CUT=p.f<0?255:p.f;
+    if(p.f>=0)LEVEL=p.f;
+    if(p.mod>=0)BUILD=p.mod;
+    LIT={};var groups=STOPS[TOUR][2].split(' ');
+    SCN.groups.forEach(function(q,i){if(groups.indexOf(q.name)>=0)LIT[i]=1;});
+    EXP=0; setMode(TOUR==='front'||TOUR==='gate'?1:2);
+    CAM={t:p.t.slice(),d:p.d,yaw:p.yaw,pit:p.pit}; GOAL=null;
+    tourUI();kick();
+  }
+  function guideClick(action) {
+    if(action==='rack'){TC.stopFlow();BUILD=0;LEVEL=SCN.meta.fTop;clearTour();openRack(true);toolbar();kick();return;}
+    var sel=HOST.querySelector('[data-tour="view"]'), i=sel.selectedIndex, n=sel.options.length-1;
+    visit(sel.options[action==='next'?i%n+1:(i<=1?n:i-1)].value);
+  }
   function build() {
     HOST = document.createElement('div'); HOST.className = 'tc3 tc-abs';
-    HOST.innerHTML = '<div class="tc3-tags"></div><div class="tc3-labs"></div><div class="tc3-rack" hidden></div><div class="tc3-tb"></div><div class="tc3-tr"></div><div class="tc3-step" hidden></div><div class="tc3-lay"></div><div class="tc3-cap"></div><div class="tc3-hint"></div><div class="tc3-msg" hidden></div>';
+    HOST.innerHTML = '<div class="tc3-tags"></div><div class="tc3-labs"></div><div class="tc3-rack" hidden></div><div class="tc3-tb"></div><div class="tc3-tr"></div><div class="tc3-step" hidden></div><div class="tc3-lay"></div><div class="tc3-cap"></div><div class="tc3-hint"></div><div class="tc3-guide"></div><div class="tc3-route" aria-live="polite"></div><div class="tc3-msg" hidden></div>';
     HOST.insertBefore(CV, HOST.firstChild);
     CV.setAttribute('role', 'img');
+    HOST.addEventListener('change',function(ev){
+      var k=ev.target.getAttribute('data-tour');
+      if(k==='level'){
+        var pair=ev.target.value.split('-');BUILD=+pair[0]; LEVEL=+pair[1];
+        visit(TOUR && !/^(mmr|noc|front|gate|pump|grid|gis|mv|exchange)$/.test(TOUR)?TOUR:'hall');
+      } else if(k==='view') visit(ev.target.value);
+    });
     HOST.addEventListener('click', function (ev) {
       var lb = ev.target.closest('[data-k3]'); if (lb) { ev.stopPropagation(); go(lb.getAttribute('data-k3')); return; }
       var b = ev.target.closest('button'); if (!b || !HOST.contains(b)) return; ev.stopPropagation();
+      if(b.hasAttribute('data-tour-go')){ guideClick(b.getAttribute('data-tour-go')); return; }
+      if ((TOUR||RACKOPEN) && (b.hasAttribute('data-m3') || /^(reset|top)$/.test(b.getAttribute('data-c3')))) {clearTour();home();}
       if (b.hasAttribute('data-m3')) { setMode(+b.getAttribute('data-m3'), true); return; }
       var tg = b.getAttribute('data-t3'); if (tg === 'lab') LBL = !LBL; else if (tg === 'rot') ROT = !ROT; else if (tg === 'flow') FLOWS = !FLOWS;
       var c3 = b.getAttribute('data-c3');
+      if(c3==='tray'){
+        var tray=g.DC3DRack.info.tray;
+        if(TRAYOUT)openRack(true);
+        else {
+          TRAYOUT=true;SHV=null;
+          CAM={t:[tray[0]-.33,tray[1]+.03+g.DC3DRack.info.f*EXP_T,tray[2]],d:1.68,yaw:-1.21,pit:.8};
+          GOAL=null;b.textContent=t(['Return tray','收回托盘']);
+        }
+      }
       if (c3 === 'reset') home(); else if (c3 === 'top') planView(); else if (c3 === 'in') zoomBy(-.4); else if (c3 === 'out') zoomBy(.4);
       else if (c3 === 'info') HOST.classList.toggle('cap-on');
-      else if (c3 === 'rack') openRack(!RACKOPEN);
+      else if (c3 === 'rack') { if(RACKOPEN)openRack(false); else guideClick('rack'); }
       var ly = b.getAttribute('data-l3');
       if (ly === 'prev' && STUDY) preview({ n: STUDY.best.n, b: STUDY.best.b });
       else if (ly === 'back') preview(null);
@@ -322,14 +431,13 @@
     var S = SCN, Mt = S.meta, n = S.n, R = CTX.R, el = R.el || {}, it = [];
     function add(v, w) { if (v) it.push(F(v) + ' ' + t(w)); }
     it.push(bldgs(Mt.nb) + ' × ' + storeys(Mt.nf));
-    it.push(F(Mt.halls) + ' ' + t(['data halls', '个数据机房']) + (Mt.empty ? t([' (+' + Mt.empty + ' for later phases)', '（另' + Mt.empty + '个预留）']) : ''));
+    it.push(F(Mt.halls) + ' ' + t(['data halls', '个数据机房']) + (Mt.empty ? t([' + ' + Mt.rooms + ' support rooms', ' + ' + Mt.rooms + '个辅助房间']) : ''));
     add(R.cap.racks, ['racks', '个机柜']); add(el.genTotal, ['generators', '台发电机']); add(el.txTotal, ['transformers', '台变压器']);
     add(n.tower, ['tower cells', '格冷却塔']); add(n.chiller, ['chillers', '台冷机']); add(n.dry, ['dry coolers', '台干冷器']); add(n.cdu, ['CDUs', '台CDU']); add(n.bess, ['BESS containers', '个储能集装箱']);
     var lg = [['p', ['Power', '供电']], ['c', ['Cooling', '制冷']], ['i', ['IT & network', 'IT与网络']], ['s', ['Safety & security', '消防安防']]].map(function (q) { return '<i style="--c:' + SYS[q[0]] + '">' + te(q[1]) + '</i>'; }).join('');
     HOST.querySelector('.tc3-cap').innerHTML = '<div class="l1"><b>' + te(PREV ? ['Layout preview', '布局预览'] : ['3D model of this design', '本设计三维模型']) + '</b> ' + esc(it.join(' · ')) + '</div><em>' + lg + '</em>' +
       '<div class="more">' + (CARD === 'DC' ? '' : '<span>' + te(['This slide\'s systems are in colour, the rest of the facility is greyed.', '本页系统以彩色显示，设施其余部分为灰色。']) + '</span>') +
-      '<span>' + te(['Indicative layout in the style of typical campuses — multi-storey colocation in Jakarta, two-building hyperscale campuses such as PDG JC3 Bekasi (dual PLN feeds), high-density AI halls such as EDGNEX by DAMAC Jakarta. Buildings and storeys follow the layout study; counts and sizes follow the design basis.',
-        '布局为示意，参照典型园区——雅加达多层托管数据中心、PDG JC3勿加泗等两栋式超大规模园区（PLN双回路供电）、DAMAC旗下EDGNEX雅加达等高密度AI机房；建筑栋数与层数依据布局研究，数量与规格随设计基准变化。']) + '</span>' +
+      '<span>' + te(['Concept model. Equipment routes and room plans are illustrative. Use A12 to explore a study based on PDG JC2 in Bekasi.', '概念模型，设备走线与房间布置为示意。选择A12查看以勿加泗PDG JC2为参考的方案。']) + '</span>' +
       '<span>' + te(['Moving pulses show the flows: power, water, air, data, people and signals; a process step lights its own.', '流动的光点表示各类流程：电力、水、空气、数据、人员与信号；流程步骤点亮其对应部分。']) + '</span></div>';
   }
   function setMode(m, user) {
@@ -337,7 +445,7 @@
       var dy = SCN.meta.nf * EXP_FULL * .5 * (m === 4 ? 1 : -1), base = GOAL || CAM;
       GOAL = { t: [base.t[0], Math.max(0, base.t[1] + dy), base.t[2]], d: base.d * (m === 4 ? 1.15 : 1 / 1.15), yaw: base.yaw, pit: base.pit };
     }
-    if (user) MODE_SET = true; MODE = m; EXP_T = m === 4 ? EXP_FULL : 0; LAB_SIG = ''; HOVER = null; toolbar(); kick();
+    if (user) {MODE_SET=true;CUT=255;SHV=null;} MODE = m; EXP_T = m === 4 ? EXP_FULL : 0; LAB_SIG = ''; HOVER = null; toolbar(); kick();
   }
   function zoomBy(dz) { GOAL = null; CAM.d = cl(CAM.d * Math.exp(dz), DMIN, DMAX); kick(); }
   function msg(m) { var el = HOST && HOST.querySelector('.tc3-msg'); if (!el) return; el.textContent = t(m); el.hidden = false; clearTimeout(MSG_T); MSG_T = setTimeout(function () { el.hidden = true; }, 1800); }
@@ -397,7 +505,7 @@
     if (!SCN) return null;
     var R = ray(p), o = R.o, iv = [1 / R.d[0], 1 / R.d[1], 1 / R.d[2]], best = null, bt = 1e9;
     SCN.picks.forEach(function (pk) {
-      if (!(pk.m & MODE) || ST4[pk.k * 4 + 3] > .5) return;
+      if (pk.f>CUT || !(pk.m & MODE) || ST4[pk.k * 4 + 3] > .5) return;
       var b = pk.b, oy = pk.f * EXP, t1, t2, tn, tx;
       t1 = (b[0] - o[0]) * iv[0]; t2 = (b[3] - o[0]) * iv[0]; tn = Math.min(t1, t2); tx = Math.max(t1, t2);
       t1 = (b[1] + oy - o[1]) * iv[1]; t2 = (b[4] + oy - o[1]) * iv[1]; tn = Math.max(tn, Math.min(t1, t2)); tx = Math.min(tx, Math.max(t1, t2));
@@ -431,7 +539,7 @@
     o.t.style.left = Math.max(6, x) + 'px'; o.t.style.top = Math.max(6, y) + 'px';
   }
   function hideTip() { var o = tipEl(); if (o && o.t && String(o.t.__k || '').indexOf('k3:') === 0) { o.t.hidden = true; o.t.__k = null; } if (CV) CV.classList.remove('hov'); }
-  function clickAt(p) { var hit = pickAt(p); if (!hit) return; var key = keyOf(KIND[hit.k]); if (key) go(key); }
+  function clickAt(p) { var hit = pickAt(p); if (!hit) return; if(KIND[hit.k]==='rackdoor'){guideClick('rack');return;} if(KIND[hit.k]==='rackopen'){openRack(false);toolbar();kick();return;} var key = keyOf(KIND[hit.k]); if (key) go(key); }
   function go(key) { hideTip(); HOVER = null; if (key.indexOf('/') > 0) { var q = key.split('/'); TC.route([q[0], q[1]]); TC.render(); return; } TC.open(key); }
   /* labels: one per panel of the slide, at the best anchor visible in this view */
   function bestAnchor(kind) { var list = SCN.anch[kind], best = null; if (!list) return null; list.forEach(function (a) { if ((a.m & MODE) && !(ROOFOFF && a.p[1] > SCN.meta.BH - .5 && a.m === 7) && (!best || a.pri > best.pri)) best = a; }); return best; }
@@ -443,7 +551,7 @@
   function labels() {
     var box = HOST.querySelector('.tc3-labs'), sig = [LBL, MODE, CARD, lang(), SIG, Object.keys(HOTS).length, RACKOPEN].join('|');
     if (sig === LAB_SIG) return; LAB_SIG = sig;
-    LABS = LBL && SCN && !RACKOPEN ? labelList() : [];
+    LABS = LBL && SCN && !RACKOPEN && !TOUR ? labelList() : [];
     box.innerHTML = LABS.map(function (l, i) {
       var no = UNITNO[l.key] || '', c = SYS[SYS_OF[l.kind] || 'o'], nm = nameOf(l.key, l.kind, true); l.no = no;
       return '<div class="tc3-lab" data-k3="' + esc(l.key) + '" data-i="' + i + '"><i class="tc3-ln"></i><span class="tc3-bx" title="' + esc(nm) + '"><b style="background:' + c + '">' + esc(no || '•') + '</b><span>' + esc(nm) + '</span></span></div>';
@@ -453,7 +561,7 @@
   function placeLabels(VP) {
     if (!LABS.length) { LABRC = []; return; }
     var placed = LABRC = [], k = 1 / Math.max(.2, SCALE), lift0 = 22 * k;
-    ['.tc3-tb', '.tc3-tr', '.tc3-cap', '.tc3-hint', '.tc3-lay', '.tc3-step'].forEach(function (s) { var u = HOST.querySelector(s); if (u && u.offsetWidth && !u.hidden) placed.push([u.offsetLeft, u.offsetTop, u.offsetLeft + u.offsetWidth, u.offsetTop + u.offsetHeight]); });
+    ['.tc3-tb', '.tc3-tr', '.tc3-cap', '.tc3-hint', '.tc3-lay', '.tc3-step', '.tc3-guide', '.tc3-route'].forEach(function (s) { var u = HOST.querySelector(s); if (u && u.offsetWidth && !u.hidden) placed.push([u.offsetLeft, u.offsetTop, u.offsetLeft + u.offsetWidth, u.offsetTop + u.offsetHeight]); });
     var pts = LABS.map(function (l) { var a = l.a, v = mm.xf(VP, [a.p[0], a.p[1] + a.f * EXP, a.p[2]]); return { l: l, v: v }; });
     pts.sort(function (a, b) { return a.v[3] - b.v[3]; });
     pts.forEach(function (q) {
@@ -487,7 +595,7 @@
   function step(dt) {
     var moving = false;
     if (GOAL) {
-      var k = 1 - Math.exp(-dt * 5), dy = angTo(CAM.yaw, GOAL.yaw);
+      var k = STILL ? 1 : 1 - Math.exp(-dt * 7), dy = angTo(CAM.yaw, GOAL.yaw);
       for (var i = 0; i < 3; i++) CAM.t[i] += (GOAL.t[i] - CAM.t[i]) * k;
       CAM.d += (GOAL.d - CAM.d) * k; CAM.yaw += dy * k; CAM.pit += (GOAL.pit - CAM.pit) * k;
       if (Math.abs(GOAL.d - CAM.d) < GOAL.d * .004 && Math.abs(dy) < .002 && Math.abs(GOAL.pit - CAM.pit) < .002 && Math.hypot(GOAL.t[0] - CAM.t[0], GOAL.t[2] - CAM.t[2]) < .05) GOAL = null;
@@ -500,7 +608,7 @@
   }
   function frame(ts) {
     if (!want()) { RUN = false; return; }
-    var dt = LASTT ? Math.min(.05, (ts - LASTT) / 1000) : .016; LASTT = ts;
+    var dt = LASTT ? Math.min(.3, (ts - LASTT) / 1000) : .016; LASTT = ts;
     var moving = step(dt), busy = moving || !!DRAG || DIRTY, anim = !STILL, gap = busy ? 0 : (LITE ? 50 : 33);
     if (ts - LASTDRAW >= gap) { if (resize()) { labels(); var VP = draw(); placeLabels(VP); tagsFrame(VP); } LASTDRAW = ts; DIRTY = false; }
     if (!busy && !anim) { RUN = false; return; }
@@ -508,7 +616,7 @@
   }
 
   /* ================================================================ people, vehicles, birds (sim3d-life.js), moved every frame */
-  var RACKOPEN = false, ATYPES = ['person', 'worker', 'car', 'truck', 'bird'], AAB = {}, TAGSIG = '', TAGL = [], LABRC = [];
+  var TRAYOUT=false, RACKOPEN = false, ATYPES = ['person', 'worker', 'car', 'truck', 'bird'], AAB = {}, TAGSIG = '', TAGL = [], LABRC = [];
   IC.rack = '<svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="1.5"/><path d="M8.5 7h7M8.5 10h7M8.5 13h7M8.5 16h7"/><circle cx="9.5" cy="7" r=".4"/></svg>';
   function regActors() { try { var A = GE.ACT(); ATYPES.forEach(function (k) { RD.actMesh(k, A[k]); AAB[k] = new ArrayBuffer(32 * 128); }); } catch (er) { console.error(er); } }
   function prepA(a) { if (a.cum || !a.pts) return; var c = [0], s = 0; for (var i = 1; i < a.pts.length; i++) { s += Math.hypot(a.pts[i][0] - a.pts[i - 1][0], a.pts[i][1] - a.pts[i - 1][1], a.pts[i][2] - a.pts[i - 1][2]); c.push(s); } a.cum = c; a.len = s || .01; }
@@ -516,7 +624,7 @@
     if (!SCN || !SCN.actors || !RD.act) return;
     var lists = {}; ATYPES.forEach(function (k) { lists[k] = []; });
     SCN.actors.forEach(function (a, ai) {
-      if (!maskFn(a.L) || !lists[a.type]) return;
+      if (a.f>CUT || !maskFn(a.L) || !lists[a.type]) return;
       var x, y, z, yaw, ph = 0;
       if (a.circle) { var c = a.circle, an = TIME * a.spd + (a.t0 || 0) * 6.283; x = c[0] + Math.cos(an) * c[3]; z = c[2] + Math.sin(an) * c[3]; y = c[1] + Math.sin(an * 2.3 + ai) * 1.2; yaw = Math.atan2(-Math.sin(an), Math.cos(an)); ph = TIME * 10 + ai; }
       else {
@@ -545,11 +653,12 @@
   /* tags along the lit flows: what goes in and what comes out at each piece of equipment */
   function tagsFrame(VP) {
     var box = HOST.querySelector('.tc3-tags'); if (!box) return;
-    var sig = LIT && FLOWS && SCN && SCN.tags ? Object.keys(LIT).join(',') + '|' + lang() + '|' + SIG : '';
+    var sig = !RACKOPEN && LIT && FLOWS && SCN && SCN.tags ? Object.keys(LIT).join(',') + '|' + lang() + '|' + SIG : '';
     if (sig !== TAGSIG) {
       TAGSIG = sig; TAGL = [];
       if (!sig) { box.innerHTML = ''; return; }
-      var list = SCN.tags.filter(function (q) { return LIT[q.gr]; }).slice(0, 18);
+      var list = SCN.tags.filter(function (q) { return LIT[q.gr] && q.f<=CUT && (!TOUR || q.mod<0 || q.mod===BUILD); })
+        .sort(function(a,b){function distance(o){return Math.hypot(o.p[0]-CAM.t[0],o.p[1]-CAM.t[1],o.p[2]-CAM.t[2]);}return distance(a)-distance(b);}).slice(0,TOUR?5:22);
       box.innerHTML = list.map(function (q) { return '<span class="tc3-tag">' + te(q.t) + '</span>'; }).join('');
       TAGL = list.map(function (q, i) { return { q: q, el: box.children[i] }; });
     }
@@ -557,7 +666,7 @@
     var placed = LABRC.slice(), k = 1 / Math.max(.2, SCALE);
     TAGL.map(function (o) { var v = mm.xf(VP, [o.q.p[0], o.q.p[1] + o.q.f * EXP, o.q.p[2]]); return { o: o, v: v }; }).sort(function (a, b) { return a.v[3] - b.v[3]; }).forEach(function (r) {
       var el = r.o.el, v = r.v;
-      if (v[3] <= .1 || !maskFn(r.o.q.L)) { el.style.display = 'none'; return; }
+      if (v[3] <= .1 || (TOUR && v[3] > CAM.d*1.65) || !maskFn(r.o.q.L)) { el.style.display = 'none'; return; }
       var x = (v[0] / v[3] + 1) / 2 * SW3, y = (1 - v[1] / v[3]) / 2 * SH3;
       if (x < 0 || x > SW3 || y < 40 || y > SH3 - 20) { el.style.display = 'none'; return; }
       el.style.display = ''; var w = el.offsetWidth || 200 * k, h = el.offsetHeight || 24 * k, rc = [x - w / 2, y + 10 * k, x + w / 2, y + 10 * k + h];
@@ -568,17 +677,19 @@
   /* the rack you can open: door swings out, the modules show; the camera stands in the cold aisle in front of it; the data card lists the platform */
   function openRack(on) {
     if (!SCN || !SCN.meta.rack) return;
-    RACKOPEN = !!on; var card = HOST.querySelector('.tc3-rack');
+    TRAYOUT=false; RACKOPEN = !!on; SHV=null; HOST.classList.toggle("inspecting",RACKOPEN); var card = HOST.querySelector('.tc3-rack');
     if (RACKOPEN) {
       var b = SCN.meta.rack, f = (g.DC3DRack && g.DC3DRack.info && g.DC3DRack.info.f) || 0;
       if (MODE === 1) setMode(2);
-      GOAL = { t: [b[0] - .2, b[1] + 1.1 + f * EXP_T, (b[2] + b[5]) / 2], d: 3.4, yaw: -PI / 2 + .45, pit: .2 };
+      EXP=EXP_T; GOAL=null; ROT=false;
+      CAM = { t: [b[0]+.05,(b[1]+b[4])/2+f*EXP_T,b[2]+.35], d: 5.36, yaw: -PI / 2 + .12, pit: .08 };
       var I = g.DC3DRack && g.DC3DRack.info, P = I && I.plat, cb = I && I.cab;
       card.innerHTML = '<b>' + esc(P ? t([P.en, P.zh]) : t(['Server rack', '服务器机柜'])) + '</b>' +
         (P ? '<span>' + esc([P.vendor, F(P.kw) + ' kW ' + t(['design', '设计']) + (P.kwPeak ? ' | ' + F(P.kwPeak) + ' kW ' + t(['peak', '峰值']) : ''), P.kg ? F(P.kg) + ' kg' : '', P.u ? P.u + 'U' : '', P.gpu ? P.gpu + ' GPU' : '', { DLC: t(['direct liquid cooling', '冷板液冷']), AIR: t(['air cooled', '风冷']), RDHX: t(['air + rear-door cooling', '风冷+背板换热']), IMM: t(['immersion', '浸没']) }[P.cool] || ''].filter(Boolean).join(' · ')) + '</span>' : '') +
         '<ul>' + (I ? I.mods.map(function (m2) { return '<li><b>' + m2.n + ' ×</b> ' + esc(t(m2.t)) + (m2.u > 1 ? ' (' + m2.u + 'U)' : '') + '</li>'; }).join('') : '') + '</ul>' +
         (cb ? '<span>' + te(['Cabinet: ', '机柜：']) + esc(t([cb.en, cb.zh])) + '</span>' : '') + (P && P.note ? '<i>' + esc(t(P.note)) + '</i>' : '') +
-        '<span class="src">' + te(['From the rack and server database of this website (vendor datasheets).', '数据来自本网站的机柜与服务器数据库（厂商技术资料）。']) + '</span>' +
+        '<span class="src">' + te(['Illustrative fit-out • ', '示意配置 • ']) + (I ? I.u+'/'+I.uMax+'U' : '') + (P && /^https:\/\//.test(P.src)?' · <a target="_blank" rel="noopener" href="'+esc(P.src)+'">'+te(['Reference','资料来源'])+' ↗</a>':'') + '</span>' +
+        (I && I.tray?'<button type="button" data-c3="tray">'+te(['Pull out a tray • illustrative','拉出托盘 • 示意'])+'</button>':'') +
         '<button type="button" data-c3="rack">' + te(['Close the rack', '关闭机柜']) + '</button>';
       card.hidden = false;
     } else { card.hidden = true; home(); }
@@ -595,7 +706,7 @@
   /* ================================================================ API */
   function sigOf(c) {
     var R = c.R, el = R.el || {}, me = R.me || {}, cap = R.cap || {}, sp = R.sp || {}, hv = el.hv || {}, p = c.p || {};
-    return JSON.stringify([p.floors, p.rackW, p.rackD, p.prefab, p.battery, p.siteArea, p.phases, p.type, cap.racks, cap.hdR, cap.stdR, cap.itMW, el.rowsHd, el.rowsStd, el.rowHd, el.rowStd, el.genTotal, el.genSize, el.txTotal, el.txSize,
+    return JSON.stringify([p.hdPlat,p.stdPlat,p.cabinet,p.rackU,p.raised,me.cp,me.model&&me.model.cws,p.floors, p.rackW, p.rackD, p.prefab, p.battery, p.siteArea, p.phases, p.type, cap.racks, cap.hdR, cap.stdR, cap.itMW, el.rowsHd, el.rowsStd, el.rowHd, el.rowStd, el.genTotal, el.genSize, el.txTotal, el.txSize,
       el.upsTotal, el.tanks, el.tankSize, el.bess && el.bess.containers, hv.kv, hv.circ, hv.ht && hv.ht.total, hv.ibt && hv.ibt.total, hv.mv && hv.mv.boards, sp.halls, sp.gfa, sp.elecRoom, sp.mechRoom, sp.siteNeed, sp.floorLoad,
       R.cool && R.cool.tech, R.cool && R.cool.airTech, me.chN, me.chR, me.chSize, me.ctN, me.ctR, me.dcN, me.dcR, me.cduN, me.cduR, me.cracN, me.cracR, me.iecN, me.iecR, me.term && [me.term.id, me.term.n, me.term.r], me.tesM3, me.pumps, R.fs && R.fs.gasZones]);
   }
@@ -611,6 +722,7 @@
     if (view !== '3d' || !ok()) { if (HOST && HOST.parentNode) HOST.parentNode.removeChild(HOST); if (stEl) stEl.classList.remove('tc-3don'); hideTip(); return; }
     if (!HOST) build();
     STEL = stEl; stEl.classList.add('tc-3don'); stEl.appendChild(HOST);
+    var wasInspecting=!!TOUR||RACKOPEN;
     var air = ctx.R.cool && ctx.R.cool.airTech, newCard = card.id !== CARD || !SCN;
     AIRK = air === 'DX' ? 'crac' : (air === 'IEC' ? 'iec' : 'crah'); CARD = card.id; CTX = ctx;
     PIDS = {}; (TC.panelIds() || []).forEach(function (id) { PIDS[id] = 1; });
@@ -624,18 +736,22 @@
       try { rebuild(ctx); SIG = full; rebuilt = true; } catch (er) { console.error(er); SCN = null; }
       if (!SCN) { attach(stEl, ctx, card, '2d'); return; }
     }
-    if (newCard && !MODE_SET) MODE = card.id === 'FSM' ? 1 : 2;
+    if ((newCard||wasInspecting) && !MODE_SET) MODE = card.id === 'FSM' || card.id === 'DC' ? 1 : 2;
+    BUILD=0;LEVEL=SCN.meta.nf-1;clearTour();
     EXP_T = MODE === 4 ? EXP_FULL : 0;
     var moved = rebuilt && oldFence && SCN.meta.fence.some(function (v, i) { return Math.abs(v - oldFence[i]) > Math.max(6, Math.abs(oldFence[i]) * .12); });
-    if (newCard || !HOMEV) home(true); else if (moved) home(false);
+    if (newCard || !HOMEV || rebuilt || wasInspecting) home(true); else if (moved) home(false);
     FLOWK = null; LIT = null; STEP = null; LAB_SIG = ''; toolbar(); caption(); kick();
     LASTCARD = card;
   }
   function motion(on, still, lite) { ON = !!on; STILL = !!still; LITE = !!lite; if (!ON) { hideTip(); HOVER = null; } kick(); }
   function flow(keys, info) {
     var k = keys && keys.length ? keys.slice() : null;
+    if((TOUR||RACKOPEN) && k && HOST){clearTour();toolbar();}
     STEP = k && info ? info : null; stepBadge();
     if (String(k) === String(FLOWK)) return;
+    if(CUT!==255){CUT=255;SHV=null;}
+    if (!k && FLOWK && SCN) home();
     FLOWK = k; LIT = litFor(k); LAB_SIG = '';
     if (FLOWK && SCN && !DRAG) {   /* frame the equipment and flows of the step; open the building when they are inside */
       var list = [], inside = false, outside = false;
@@ -651,6 +767,14 @@
       var b = boxOf(list), HK = ['hall', 'crah', 'crac', 'iec', 'cdu', 'aisle', 'air', 'airack', 'gpu', 'manifold', 'coolant', 'leak', 'rpdu', 'bwy', 'aipow', 'vesda', 'agent', 'preact', 'f1', 'f2', 'f5', 'access', 'resair', 'rdhx', 'floor'];
       var hs = false, OUTK = ['firepump', 'gen', 'fuel', 'fuelsys', 'chiller', 'tower', 'dry', 'grid', 'mvsg', 'tx', 'bess', 'tes', 'phe', 'trim', 'fws', 'chwp', 'liion'];
       if (SCN.meta.hall && FLOWK.some(function (k2) { return HK.indexOf(k2) >= 0; }) && !FLOWK.some(function (k2) { return OUTK.indexOf(k2) >= 0; })) { var mh = SCN.meta.hall; b = [mh[0] - 1, mh[1], mh[2] - 1, Math.min(mh[3], mh[0] + 20) + 1, mh[4] - 1, Math.min(mh[5], mh[2] + 22)]; inside = true; hs = true; if (MODE === 1) setMode(2); }
+      if (FLOWK.length===1 && ['firezone','monzone','mmr'].indexOf(FLOWK[0])>=0) {
+        var target={firezone:'heads',monzone:'noc',mmr:'mmr'}[FLOWK[0]];
+        var local=SCN.meta.stops.find(function(q){return q.id===target && q.mod<=0 && (target!=='heads'||q.f===SCN.meta.fTop);});
+        if(local){
+          CUT=local.f; SHV=null; setMode(2); GOAL={t:local.t.slice(),d:local.d*1.45,yaw:local.yaw,pit:local.pit};
+          kick();return;
+        }
+      }
       if (b) { var hallStep = hs; var v = fitView(b, CAM.yaw, hallStep ? .62 : cl(CAM.pit, .42, .95), .66); v.d = hallStep ? cl(v.d, 18, 34) : Math.max(v.d, 26); GOAL = v; }
     }
     kick();
@@ -668,5 +792,5 @@
     mode: function (m) { setMode(m, true); },
     lit: function (keys) { var L2 = litFor(keys); return L2 ? SCN.groups.filter(function (gp, i) { return L2[i]; }).map(function (gp) { return gp.name; }) : []; },
     find: function (kind) { if (!SCN) return null; var l = []; SCN.picks.forEach(function (pk) { if (KIND[pk.k] === kind && pk.mod <= 0) l.push(pk.b); }); return boxOf(l); }, step: function (keys) { flow(keys, keys ? { t: ['Test', 'Test'], i: 0, n: 1 } : null); }, rack: function (on) { openRack(on); },
-    state: function () { return { cam: CAM, mode: MODE, card: CARD, meta: SCN && SCN.meta, counts: SCN && SCN.n, nv: SCN && SCN.nv, study: STUDY, plan: PLAN && { n: PLAN.n, b: PLAN.b, L: PLAN.L, W: PLAN.W }, groups: SCN && SCN.groups.map(function (gp, i) { return gp.name + ':' + GST[i * 4].toFixed(2); }), paths: SCN && SCN.paths.reduce(function (o, pa) { var nm = SCN.groups[pa.gr] ? SCN.groups[pa.gr].name : pa.gr; o[nm] = o[nm] || {}; o[nm][pa.mod || 0] = (o[nm][pa.mod || 0] || 0) + 1; return o; }, {}) }; } };
+    state: function () { return { tour:TOUR, cut:CUT, cam: CAM, mode: MODE, card: CARD, meta: SCN && SCN.meta, counts: SCN && SCN.n, nv: SCN && SCN.nv, study: STUDY, plan: PLAN && { n: PLAN.n, b: PLAN.b, L: PLAN.L, W: PLAN.W }, groups: SCN && SCN.groups.map(function (gp, i) { return gp.name + ':' + GST[i * 4].toFixed(2); }), paths: SCN && SCN.paths.reduce(function (o, pa) { var nm = SCN.groups[pa.gr] ? SCN.groups[pa.gr].name : pa.gr; o[nm] = o[nm] || {}; o[nm][pa.mod || 0] = (o[nm][pa.mod || 0] || 0) + 1; return o; }, {}) }; } };
 })(window);

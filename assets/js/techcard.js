@@ -835,6 +835,22 @@
       '<section class="tc-sld" id="sim-sld"><div class="tc-sldh"></div><div class="tc-sldhost" data-sld-live></div><details class="tc-sldgpu"></details></section>';
     VIEW.querySelector('.tc-head').innerHTML = '<div class="tc-top"><div class="tc-intro"><h2 class="sec">' + te(['Project Technology Simulation', '项目技术模拟']) + '</h2><div class="sec-sub" style="margin-bottom:0">' +
       te(['Five linked simulations of one design. Pick a design basis, open any part of the slide and change an input marked with the link symbol: every connected value is re-sized by its code or standard, and changes are outlined in amber.', '同一设计的五个联动模拟。选择设计基准，点击幻灯片任意部分，修改带链接符号的输入：所有相关数值按规范或标准同步重新计算，变化部分以琥珀色标示。']) + '</div></div></div>' + sel + bar;
+    if (is3d()) {
+      var jc=CTX.ckey==='A12', sources=[
+        ['PDG JC2', 'https://princetondg.com/wp-content/uploads/2024/07/JC2_Factsheet.pdf'],
+        ['Equinix • MMR','https://docs.equinix.com/cross-connect/installation/xc-customer-managed-precabling/'],
+        ['NVIDIA • CDU','https://docs.nvidia.com/reference-architectures/vera-rubin-nvl72-ai-factory/data-center-design'],
+        ['DOE • HVAC','https://www1.eere.energy.gov/femp/pdfs/learnerguide_labs.pdf'],
+        ['Vertiv • '+t(['Dry cooling','干冷器']),'https://www.vertiv.com/en-emea/insights/articles/educational-articles/what-is-an-economizer/'],
+        ['Viking • '+t(['Pre-action','预作用']),'https://www.vikinggroupinc.com/sites/default/files/documents/Preaction%20System%20Manual.pdf#page=18'],
+        ['Hitachi Energy • '+t(['Bay equipment','间隔设备']),'https://www.hitachienergy.com/products-and-solutions/high-voltage-switchgear-and-breakers/hybrid-switchgear/hybrid-modules-for-72-5-420-kv/pass-m0s-for-245-kv']
+      ];
+      VIEW.querySelector('.tc-head').insertAdjacentHTML('beforeend','<details class="tc-evidence"'+(jc?' open':'')+'><summary>'+
+        te(jc?['PDG JC2 · Published facts and model assumptions','PDG JC2 · 公开资料与模型假设']:['3D reference facilities and technical sources','三维参考项目与技术资料'])+
+        '</summary><p>'+te(['A12 uses JC2 in Bekasi as a reference. PDG reports 22 MW of IT capacity, water-cooled chillers, 48 hours of fuel, two meet-me rooms and four cable entrances. This study simplifies the entrances to two routes. Room plans, equipment counts, rack mix and operational sequences are illustrative. Changes to the basis affect the model only.','A12参考勿加泗JC2。PDG公布的IT容量为22 MW，采用水冷冷机、48小时储油、两个互联室及四个光缆入口。本模拟简化为两条路径，房间布局、设备数量、机柜组合及运行流程均为示意。基准调整仅影响模型。'])+
+        '</p><p>'+te(['The purple and pink paths show traffic in opposite directions on physical fibre links. Moving pulses illustrate direction. Speeds, temperatures and clearances require project-specific checks.','紫色与粉色路径表示物理光纤上的双向通信。动态光点仅表示方向。流速、温度及净距须按具体项目核实。'])+'</p>'+
+        sources.map(function(s){return '<a href="'+s[1]+'" target="_blank" rel="noopener">'+e(s[0])+' ↗</a>';}).join('')+'</details>');
+    }
     var wrapEl = VIEW.querySelector('.tc-wrap'), stEl = VIEW.querySelector('.tc-stage');
     wrapEl.classList.toggle('tc-focus', !!ST.focus);
     stEl.setAttribute('aria-label', t(card.title)); stEl.innerHTML = stage; stEl.__s = null; markChanged(stEl, stage0);
@@ -1200,7 +1216,7 @@
     header: header, footer: footer, principle: principle, chips: chips, kpis: kpis, tile: tile, miniBars: miniBars, donut: donut, legend: legend, facts: facts, mtable: mtable, note: note,
     unitPanel: unitPanel, theoryPanel: theoryPanel, freePanel: freePanel, faqPanel: faqPanel, ptable: ptable, illSvg: illSvg, related: related, eq: eqOf, UI: UI, PIPE: PIPE, mulberry: mulberry
   };
-  g.TC = { setIllustrator: setIllustrator, register: register, mount: mount, render: render, route: route, onShow: onShow, cards: CARDS, lib: LIB, state: ST,
+  g.TC = { stopFlow: function(){flowPlay(false,true);flowSet(-1);}, setIllustrator: setIllustrator, register: register, mount: mount, render: render, route: route, onShow: onShow, cards: CARDS, lib: LIB, state: ST,
            panelIds: function () { return PANELS.map(function (p) { return p.id; }); }, open: function (id) { openPanel(id); }, close: function () { closePanel(); },
            commit: function (k, v) { if (CTX) { if (ST.open) closePanel(); commit(k, v, 'layout'); } } };
 })(window);

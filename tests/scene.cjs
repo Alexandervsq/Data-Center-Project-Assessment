@@ -1,0 +1,47 @@
+// From the website root, run node tests/scene.cjs. No DOM, GPU or live projects needed.
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+global.window=global;
+for(const [,path] of fs.readFileSync('index.html','utf8').matchAll(/<script src="(assets\/(?:data\/(?:eq-|kb-)|js\/(?:engine|propose|layout|sim3d-))[^?]+)\?/g)){
+  vm.runInThisContext(fs.readFileSync(path,'utf8'),{filename:path});
+}
+function check(r){
+  const ctx=DCPropose.resolve(JSON.parse(JSON.stringify(r.input)));
+  const plan=DCLayout.designPlan(ctx),s=DC3DSite.build(ctx,plan);
+  for(const buf of Object.values(s.ch)){
+    const stride=buf.s/4;
+    for(let i=0;i<buf.n*stride;i+=stride){
+      if(!Number.isFinite(buf.f[i]+buf.f[i+1]+buf.f[i+2]))throw Error(r.id+' invalid position in '+buf.type);
+    }
+  }
+  assert.ok(DC3DGeo.KIND.length<=DC3DGL.NK);
+  assert.ok(DC3DRack.info.u<=DC3DRack.info.uMax);
+  const groups=s.groups.map(g=>g.name);
+  console.log(r.id,plan.b+'×'+plan.n,plan.G.cool.tech,plan.G.air,ctx.p.hdPlat,s.nv,s.paths.length,s.meta.stops.length);
+  assert.equal((s.n.rack||0)+(s.n.gpurack||0),ctx.R.cap.racks);
+  assert.ok(s.meta.stops.every(x=>x.t.every(Number.isFinite)));
+  assert.ok(s.paths.every(p=>p.pts.every(q=>q.length===3 && q.every(Number.isFinite))));
+  assert.ok(s.paths.every(p=>p.gr<DC3DGL.NG));
+  for(const stop of s.meta.stops.filter(s=>s.id==='hall')){
+    const groupsHere=s.paths.filter(p=>p.mod===stop.mod && p.f===stop.f).map(p=>groups[p.gr]);
+    for(const key of ['fibre','fibre2','fireW','vesda','bus'])assert.ok(groupsHere.includes(key),r.id+' B'+stop.mod+' L'+stop.f+' missing '+key);
+    assert.ok(s.emit.some(e=>e.mod===stop.mod && e.f===stop.f && groups[e.gr]==='air'));
+  }
+  assert.equal(s.emit.filter(e=>groups[e.gr]==='air').length,plan.G.halls);
+  assert.equal(s.paths.filter(p=>groups[p.gr]==='fibre').length,s.paths.filter(p=>groups[p.gr]==='fibre2').length);
+  if(r.id==='A12'){
+    assert.equal(ctx.R.fs.gasZones,0);
+    assert.equal(ctx.p.fuelH,48);assert.equal(ctx.R.cap.itMW,22);assert.equal(plan.G.air,'WCCH');
+  }
+}
+for(const path of fs.readFileSync('index.html','utf8').matchAll(/<script src="(assets\/[^?]+\.js)\?/g)){
+  new vm.Script(fs.readFileSync(path[1],'utf8'),{filename:path[1]});
+}
+for(const r of DCDB.references.filter(r=>r.kind==='arch'))check(r);
+const edge=DCDB.references.find(r=>r.id==='A01');
+for(const cooling of ['DX','IEC']){
+  check({id:cooling,input:{...edge.input,cooling,ov:{cooling:true}}});
+}
+const ai=DCDB.references.find(r=>r.id==='A08');
+check({id:'Vera Rubin',input:{...ai.input,hdPlat:'NV-VR',ov:{hdPlat:true}}});
+assert.equal(DC3DRack.info.plat.id,'NV-VR');
+assert.equal(DC3DRack.info.mods.find(m=>m.t[0].includes('110 kW')).u,3);

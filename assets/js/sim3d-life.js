@@ -40,6 +40,11 @@
     X.MODS.forEach(function (info, bi) {
       var m = info.m, x0 = m.x, z0 = m.z, x1 = x0 + BL, FL = info.fl[X.fTop], yT = X.fTop * H + .15, zc = (FL.zS + z0 + BW) / 2;
       add({ type: 'worker', pts: [[x0 + CORE + 1, yT, zc], [x1 - CORE - 1, yT, zc]], spd: 1.1, mode: 'ping', hold: 3, col: VIS, f: X.fTop, L: 'int' });
+      info.fl.forEach(function(fl, level){
+        if(level===X.fTop || !fl.halls.length)return;
+        var hall=fl.halls[0], pod=hall.pods[0], x=pod.px-G.COLD/2;
+        add({type:'worker',pts:[[x,hall.y,pod.za-.9],[x,hall.y,pod.zA+.55]],spd:.74,mode:'ping',hold:6,col:BLUE,f:level,L:'int'});
+      });
       var hi = FL.halls[0];
       if (hi && hi.pods[0]) { var pd = hi.pods[0], xa = pd.px - G.COLD / 2; add({ type: 'worker', pts: [[hi.hx0 + 1.6, yT, hi.hz1 - .8], [xa, yT, hi.hz1 - .8], [xa, yT, (pd.za + pd.zA) / 2]], spd: .9, mode: 'ping', hold: 9, col: bi ? VIS : BLUE, f: X.fTop, L: 'int' }); }
       var eA = FL.eA || {};
