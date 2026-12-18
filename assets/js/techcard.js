@@ -900,7 +900,7 @@
   function flowRender() {
     if (!VIEW) return; var bar = VIEW.querySelector('.tc-flowbar'), svg = VIEW.querySelector('.tc-stage .tc-pfd'); if (!bar) return;
     var i = FLOW.i, st = FLOW.steps[i];
-    if (g.DC3D) g.DC3D.flow(st ? st.k : null);
+    if (g.DC3D) g.DC3D.flow(st ? st.k : null, st ? { t: st.t, i: i, n: FLOW.steps.length } : null);
     Array.prototype.forEach.call(bar.querySelectorAll('[data-flow-step]'), function (b) { var on = +b.getAttribute('data-flow-step') === i; b.classList.toggle('on', on); });
     var pb = bar.querySelector('[data-flow="play"]'); if (pb) pb.innerHTML = FLOW.timer ? '❚❚ ' + te(['Pause', '暂停']) : '▶ ' + te(['Play', '播放']);
     var txt = bar.querySelector('[data-flow-txt]');
@@ -1199,5 +1199,6 @@
     unitPanel: unitPanel, theoryPanel: theoryPanel, freePanel: freePanel, faqPanel: faqPanel, ptable: ptable, illSvg: illSvg, related: related, eq: eqOf, UI: UI, PIPE: PIPE, mulberry: mulberry
   };
   g.TC = { setIllustrator: setIllustrator, register: register, mount: mount, render: render, route: route, onShow: onShow, cards: CARDS, lib: LIB, state: ST,
-           panelIds: function () { return PANELS.map(function (p) { return p.id; }); }, open: function (id) { openPanel(id); }, close: function () { closePanel(); } };
+           panelIds: function () { return PANELS.map(function (p) { return p.id; }); }, open: function (id) { openPanel(id); }, close: function () { closePanel(); },
+           commit: function (k, v) { if (CTX) { if (ST.open) closePanel(); commit(k, v, 'layout'); } } };
 })(window);
