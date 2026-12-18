@@ -71,7 +71,7 @@
     'else if(m==41u){float bl=step(.7,fract(uT*1.3+vP.x*.13));c=mix(c*.6,vec3(1.,.15,.1),bl);em=bl;}' +
     'else if(m==6u){c*=1.-.32*max(ln(u,.12,.025),ln(v,.12,.025));spec=.1;}' +
     'else if(m==7u){c*=.62+.42*smoothstep(.15,.85,abs(fract(u/.07)-.5)*2.);spec=.15;}' +
-    'else if(m==8u){float k=vn(vP.xz*.35)*.6+vn(vP.xz*2.1)*.4;c*=.88+.2*k;}' +
+    'else if(m==8u){float k=vn(vP.xz*.35)*.6+vn(vP.xz*2.1)*.4;c*=vec3(.57,.73,.64)*(.67+.42*k+.13*vn(vP.xz*.042)+.065*band(vP.x,6.,.5));}' +
     'else if(m==9u){float k=vn(vP.xz*3.1);c*=.9+.14*k+.06*h21(floor(vP.xz*14.));}' +
     'else if(m==10u){c*=.88+.2*h21(floor(vP.xz*9.));c*=1.-.08*max(ln(u,6.,.05),ln(v,6.,.05));}' +
     'else if(m==11u){c*=1.-.16*max(ln(u,.6,.018),ln(v,.6,.018));spec=.08;}' +
@@ -80,11 +80,40 @@
     'else if(m==14u){c*=1.-.12*max(ln(u,1.2,.04),ln(v,1.2,.04));c*=.95+.06*h21(floor(vec2(u,v)/1.2));}' +
     'else if(m==15u){c*=1.-.07*ln(u,1.,.04);c*=.96+.05*vn(vec2(u,v)*.8);}' +
     'else if(m==16u){c*=1.-.15*ln(v,1.,.05);spec=.25;gl=30.;}' +
-    'else if(m==17u){vec2 q=fract(vec2(u/max(.001,U),v/max(.001,V))*vec2(U>4.?6.:1.,V>1.?2.:1.));float seed=floor(u*1.8)+floor(v*1.9)+floor(vP.z*2.);'+
-    'float grid=.3*max(ln(q.x,.125,.01),ln(q.y,.166,.01));vec3 col=vec3(.016,.043,.085)+grid*vec3(.05,.12,.17);'+
-    'float tr=.42+.14*sin(q.x*7.+seed+uT*.45)+.047*sin(q.x*23.+seed+uT);float bar=.5*vn(vec2(floor(q.x*15.),seed+uT*.12));'+
-    'col+=vec3(.06,.39,.64)*step(q.y,bar)*step(.11,q.y)*step(.16,fract(q.x*15.));col+=vec3(.12,.89,.62)*(1.-smoothstep(.009,.031,abs(q.y-tr)));'+
-    'col+=step(.82,q.y)*vec3(.07,.15,.27)+step(.86,q.y)*step(q.y,.91)*step(.24,fract(q.x*5.))*vec3(.27,.55,.7);c=col;em=.85;}' +
+    /* Video wall and desk displays, with different status, thermal and load panels.
+       Each tile has one stable phase so traces remain continuous across pixels. */
+    `else if(m==17u){
+      vec2 xy=vec2(u/max(.001,U),v/max(.001,V))*vec2(U>4.?6.:1.,V>1.?2.:1.);
+      vec2 q=fract(xy), tile=floor(xy);
+      float seed=U>4.?tile.x+3.*tile.y:floor((vP.x-u)*1.5+.1);
+      float grid=max(ln(q.x,.125,.002),ln(q.y,.166,.002));
+      vec3 mint=vec3(.04,.65,.49), cyan=vec3(.05,.33,.74);
+      vec3 col=vec3(.003,.013,.037)+grid*vec3(.005,.012,.021);
+      float zone=mod(seed,4.);
+      if(zone<.5){
+        vec2 g=q*vec2(14.,8.);
+        float heat=.46+.29*sin(seed+floor(g.x)*.58+floor(g.y)*.42+uT*.25)+.16*h21(floor(g));
+        vec3 therm=mix(cyan,mint,heat);
+        therm=mix(therm,vec3(.89,.43,.06),smoothstep(.71,.94,heat));
+        col+=.69*therm*step(.13,fract(g.x))*step(.18,fract(g.y))*step(.11,q.y)*step(q.y,.75);
+      }else if(zone<1.5){
+        float bar=.22+.42*vn(vec2(floor(q.x*18.),seed+uT*.17));
+        col+=mix(cyan,mint,q.y)*step(q.y,bar)*step(.09,q.y)*step(.23,fract(q.x*18.));
+      }else if(zone<2.5){
+        vec2 r=vec2((fract(q.x*2.)-.5)*.74,q.y-.43);
+        float ring=1.-smoothstep(.026,.041,abs(length(r)-.231));
+        float theta=atan(r.y,r.x);
+        col+=ring*mix(vec3(.02,.067,.12),q.x>.5?cyan:mint,step(-1.4+.6*sin(uT*.3+seed),theta));
+        col+=vec3(.4,.58,.77)*step(abs(r.y),.026)*step(abs(r.x),.07);
+      }else{
+        for(int j=0;j<2;j++){
+          float k=float(j);
+          float tr=.31+.24*k+.076*sin(q.x*7.+seed+uT*.45)+.034*sin(q.x*23.+uT+k);
+          col+=(j==0?cyan:mint)*(1.-smoothstep(.005,.017,abs(q.y-tr)));
+        }
+      }
+      col+=step(.82,q.y)*vec3(.012,.038,.067)+step(.86,q.y)*step(q.y,.901)*step(.25,fract(q.x*5.))*vec3(.078,.175,.25);
+      col*=1.-.68*max(ln(q.x,1.,.02),ln(q.y,1.,.03));c=col;em=.74;}` +
     'else if(m==18u){float fr=max(ln(u,1.2,.05),ln(v,1.2,.05));fr=max(fr,1.-smoothstep(.0,.06,min(min(u,v),min(U-u,V-v))));c=mix(c,vec3(.72,.75,.8),fr);a=mix(a,1.,fr);spec=.3;}' +
     'else if(m==19u){float sx=ln(u,.8,.03);float hd=(1.-smoothstep(.0,.02,abs(v-1.75)));c*=1.-.45*sx;c*=1.-.25*hd;' +
     'float ind=dots(vec2(u+.2,v-1.92),.8,.025)*step(1.85,v)*step(v,2.);c=mix(c,vec3(.15,.75,.35),ind);em=ind;spec=.14;}' +
@@ -94,7 +123,7 @@
     'else if(m==23u){float k=vn(vP.xz*.9+vP.y*.7)*.55+vn(vP.xz*3.3+vP.y*2.)*.45;c*=.72+.42*k;c*=.85+.25*clamp(n.y*.5+.5,0.,1.);}' +
     'else if(m==24u){c*=1.-.1*ln(v,1.5,.04);spec=.22;gl=36.;}' +
     'else if(m==25u){c*=.93+.09*vn(vec2(u,v)*2.3);c*=1.-.08*max(ln(u,6.,.03),ln(v,3.,.03));}' +
-    'else if(m==26u){spec=.35;gl=60.;}' +
+    'else if(m==26u){vec3 d=reflect(normalize(vP-uE),n);c*=.82+.18*smoothstep(-.25,.24,d.y);c+=vec3(.05,.067,.08)*exp(-abs(d.y)*6.);spec=.35;gl=60.;}' +
     'else if(m==27u){em=1.;}' +
     'else if(m==28u){float d1=abs(fract((u+v)/.06)-.5),d2=abs(fract((u-v)/.06)-.5);float w=1.-smoothstep(.06,.16,min(d1,d2));a*=mix(.05,1.,w)*(1.-smoothstep(.02,.05,max(fwidth(u),fwidth(v))))+.12;}' +
     'else if(m==29u){float w=step(.25,fract(v/3.4))*step(fract(v/3.4),.6);c=mix(c,vec3(.22,.32,.42),w*.85);c*=1.-.4*ln(u,1.5,.06)*w;spec=.3*w+.05;gl=80.;}' +
@@ -107,10 +136,10 @@
     'vec3 col=c;if(uLit>.5){float sh=uShOn>.5?shd():1.;float d=max(dot(n,uSun),0.);float hm=.5+.5*n.y;vec3 amb=mix(uGnd,uSky,hm);' +
     'float ao=(abs(n.y)<.6&&(vF&2u)==0u)?mix(.55,1.,smoothstep(0.,1.2,v)):1.;vec3 Vd=normalize(uE-vP),H=normalize(uSun+Vd);float sp=pow(max(dot(n,H),0.),gl)*spec*sh;' +
     'col=c*(amb*ao+vec3(1.,.95,.86)*d*sh*.95)+vec3(sp);}' +
-    'col=mix(col,c*1.35+.08,em);col=mix(col,col*.48,edge*.6);' +
+    'col=mix(col,c*1.28+(m==17u?.003:.067),em);col=mix(col,col*.48,edge*.6);' +
     'col=mix(col,vec3(.79,.81,.85)*vec3(.79,.81,.85),vS.x*.8);col=mix(col,vec3(1.,.66,.2),vS.y*.42);col=mix(col,vec3(1.,.55,.1),vS.z*.3);' +
     'float fd=clamp((length(uE-vP)-uFog.x)/(uFog.y-uFog.x),0.,1.);col=mix(col,uFogC,fd*.85);' +
-    'o=vec4(sqrt(max(col,0.)),a*(1.-.6*vS.x)*uA);if(o.a<.004)discard;}';
+    'col=min(col,vec3(.68))+.31*(1.-exp(-max(vec3(0.),col-.68)*2.9));o=vec4(sqrt(max(col,0.)),a*(1.-.6*vS.x)*uA);if(o.a<.004)discard;}';
 
   var VS_DEPTH = HEAD + 'layout(location=0) in vec3 aP;layout(location=4) in uvec4 aI;uniform mat4 uLVP;uniform float uX;uniform float uCut;uniform vec4 uS[' + NK + '];' +
     'void main(){vec3 p=aP;p.y+=float(aI.y)*uX;gl_Position=uLVP*vec4(p,1.);if(float(aI.y)>uCut||uS[aI.x].w>.5)gl_Position=vec4(2.,2.,2.,1.);}';
@@ -135,18 +164,81 @@
     'vec3 n=normalize(vN);float l=.62+.38*max(dot(n,uSun),0.);vec3 Vd=normalize(uE-vP);float rim=pow(1.-abs(dot(n,Vd)),2.);' +
     'if(uGlow>.5){o=vec4(vC.rgb,vG.x*(.10+.36*pu)*(1.-rim*.6));return;}' +
     'vec3 c=vC.rgb*l;c=mix(c,vec3(1.),pu*.75);c+=rim*.12;o=vec4(c,vG.x*vC.a);}';
-  /* people, vehicles and birds: one small mesh per kind, drawn instanced; legs swing and wings flap with the phase */
-  var VS_ACT = HEAD + 'layout(location=0) in vec3 aP;layout(location=1) in vec4 aN;layout(location=2) in vec4 aC;layout(location=3) in float aF;' +
-    'layout(location=4) in vec3 iP;layout(location=5) in float iY;layout(location=6) in vec4 iC;layout(location=7) in float iS;layout(location=8) in float iPh;' +
-    'uniform mat4 uVP;uniform vec3 uSun;uniform vec3 uE;out vec3 vC;out vec3 vP;' +
-    'void main(){vec3 p=aP*iS;vec3 n=aN.xyz;float hy=.9*iS;' +
-    'if(aF>.5&&aF<2.5){float sw=sin(iPh)*.45*(aF<1.5?1.:-1.);float dy=p.y-hy;p=vec3(p.x,hy+dy*cos(sw),p.z-dy*sin(sw));}' +
-    'if(aF>2.5&&aF<4.5){float fl=sin(iPh)*.8*(aF<3.5?1.:-1.);float r=p.x;p=vec3(r*cos(fl),p.y+abs(r)*sin(fl),p.z);}' +
-    'if(aF>4.5){float sw=sin(iPh)*.35*(aF<5.5?1.:-1.);float ay=1.35*iS;float dy=p.y-ay;p=vec3(p.x,ay+dy*cos(sw),p.z-dy*sin(sw));}' +
-    'float c=cos(iY),s=sin(iY);p=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c);n=vec3(n.x*c+n.z*s,n.y,-n.x*s+n.z*c);p+=iP;' +
-    'vec3 col=aC.a<.5?iC.rgb:aC.rgb;float l=.58+.42*max(dot(normalize(n),uSun),0.);vC=col*l;vP=p;gl_Position=uVP*vec4(p,1.);}';
-  var FS_ACT = HEAD + 'in vec3 vC;in vec3 vP;uniform vec3 uE;uniform vec3 uFogC;uniform vec2 uFog;out vec4 o;' +
-    'void main(){float fd=clamp((length(uE-vP)-uFog.x)/(uFog.y-uFog.x),0.,1.);o=vec4(mix(vC,sqrt(uFogC),fd*.85),1.);}';
+  /* Articulated gait and independent head motion, instanced once per role.
+     The leg profile transitions smoothly between ankle, knee and hip. */
+  var VS_ACT = HEAD + `
+    layout(location=0) in vec3 aP;
+    layout(location=1) in vec4 aN;
+    layout(location=2) in vec4 aC;
+    layout(location=3) in float aF;
+    layout(location=4) in vec3 iP;
+    layout(location=5) in float iY;
+    layout(location=6) in vec4 iC;
+    layout(location=7) in float iS;
+    layout(location=8) in float iPh;
+    layout(location=9) in float iMotion;
+    uniform mat4 uVP;
+    uniform vec3 uSun,uE;
+    uniform float uT;
+    out vec3 vC,vP;
+    out float vA;
+    mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+    void main(){
+      vec3 p=aP,n=aN.xyz;
+      vA=1.;
+      if(aF==3.||aF==4.){
+        float fl=sin(iPh)*.8;
+        p.xy=turn(sign(p.x)*fl)*p.xy;
+      }else if(aF==24.){
+        vA=.44*max(0.,1.-length(p.xz)/.377);
+      }else if(aF>=11.){
+        float t=uT+iC.r*5.+iS*17.;
+        float stepPhase=sin(iPh)*iMotion;
+        float lift=.022*iMotion*cos(2.*iPh);
+        if(aF==11.||aF==12.){
+          float side=aF==11.?1.:-1.;
+          float swing=side*stepPhase;
+          float bend=max(0.,side*cos(iPh))*iMotion;
+          float angle=-.353*swing-.31*bend;
+          float knee=.72*bend*(1.-smoothstep(.41,.55,p.y));
+          p.yz=vec2(.47,.02)+turn(knee)*(p.yz-vec2(.47,.02));
+          p.yz=vec2(.887,0.)+turn(angle)*(p.yz-vec2(.887,0.));
+          p.yz=vec2(.078,p.z)+turn(-.7*(angle+knee)*(1.-smoothstep(.06,.19,aP.y)))*vec2(p.y-.078,0.);
+          n.yz=turn(angle+knee)*n.yz;
+          p.y-=.045*abs(swing)*(1.-smoothstep(.16,.8,aP.y));
+        }
+        if(aF==13.||aF==14.){
+          float angle=(aF==13.?1.:-1.)*stepPhase*.315;
+          float elbow=min(angle,0.)*.49*(1.-smoothstep(1.03,1.15,p.y));
+          p.yz=vec2(1.094,-.015)+turn(elbow)*(p.yz-vec2(1.094,-.015));
+          p.yz=vec2(1.368,0.)+turn(angle)*(p.yz-vec2(1.368,0.));
+          n.yz=turn(angle+elbow)*n.yz;
+        }
+        if(aF==15.||aF==17.||aF==19.){
+          float pivot=aF==17.?1.121:1.483;
+          float scan=sin(.87*t)*.16;
+          float glance=smoothstep(-.47,.52,sin(t*.92));
+          float nod=aF==19.?.42*glance:.041*sin(t*1.71);
+          if(aF==19.)scan+=.43*(1.-glance);
+          p.yz=vec2(pivot,0.)+turn(nod)*(p.yz-vec2(pivot,0.));
+          p.xz=turn(-scan)*p.xz;
+          n.yz=turn(nod)*n.yz;n.xz=turn(-scan)*n.xz;
+        }
+        if(aF==20.&&p.z>.36)p.y+=.003*sin(t*8.+p.x*21.);
+        p.x+=.018*cos(iPh)*iMotion*smoothstep(.14,.88,p.y);
+        p.y+=lift*smoothstep(.08,.72,p.y)+.0038*sin(t*2.2)*smoothstep(.9,1.47,p.y);
+      }
+      p*=iS;p.xz=turn(-iY)*p.xz;n.xz=turn(-iY)*n.xz;p+=iP;
+      vec3 col=aC.a<.5?iC.rgb:aC.rgb;
+      n=normalize(n);
+      vec3 eye=normalize(uE-p);
+      float light=.59+.185*n.y+.37*max(dot(n,uSun),0.)+.127*max(dot(n,eye),0.);
+      float rim=.084*pow(1.-abs(dot(n,eye)),3.)*max(0.,.7+n.y);
+      vC=col*light+vec3(.84,.92,1.)*rim;
+      vP=p;gl_Position=uVP*vec4(p,1.);
+    }`;
+  var FS_ACT = HEAD + 'in vec3 vC;in vec3 vP;in float vA;uniform vec3 uE;uniform vec3 uFogC;uniform vec2 uFog;out vec4 o;' +
+    'void main(){if(vA<.012)discard;float fd=clamp((length(uE-vP)-uFog.x)/(uFog.y-uFog.x),0.,1.);o=vec4(mix(vC,sqrt(uFogC),fd*.85),vA);}';
 
   var VS_PT = HEAD + 'layout(location=0) in vec3 aP;layout(location=1) in vec4 aC;layout(location=2) in float aS;uniform mat4 uVP;uniform float uPx;out vec4 vC;' +
     'void main(){gl_Position=uVP*vec4(aP,1.);gl_PointSize=clamp(aS*uPx/max(gl_Position.w,.1),1.5,96.);vC=aC;}';
@@ -173,7 +265,7 @@
       R.P.fan = prog(VS_FAN, FS_FAN, ['uVP', 'uCut', 'uX', 'uT', 'uS', 'uE', 'uFogC', 'uFog']);
       R.P.tube = prog(VS_TUBE, FS_TUBE, ['uVP', 'uCut', 'uX', 'uGrow', 'uG', 'uSun', 'uE', 'uT', 'uGlow']);
       R.P.pt = prog(VS_PT, FS_PT, ['uVP', 'uPx']);
-      R.P.act = prog(VS_ACT, FS_ACT, ['uVP', 'uSun', 'uE', 'uFogC', 'uFog']);
+      R.P.act = prog(VS_ACT, FS_ACT, ['uT','uVP', 'uSun', 'uE', 'uFogC', 'uFog']);
       R.act = {};
       R.P.sky = prog(VS_SKY, FS_SKY, ['uTop', 'uHor', 'uHz']);
       R.sky = gl.createVertexArray();
@@ -286,8 +378,8 @@
       /* people, vehicles, birds */
       var keys = Object.keys(R.act);
       if (keys.length) {
-        gl.disable(gl.BLEND); gl.depthMask(true);
-        P = R.P.act; gl.useProgram(P.p); gl.uniformMatrix4fv(P.u.uVP, false, F.VP); gl.uniform3fv(P.u.uSun, F.sun); gl.uniform3fv(P.u.uE, F.E); gl.uniform3fv(P.u.uFogC, F.fogC); gl.uniform2fv(P.u.uFog, F.fog);
+        gl.enable(gl.BLEND); gl.depthMask(true);
+        P = R.P.act; gl.useProgram(P.p); gl.uniform1f(P.u.uT,F.T); gl.uniformMatrix4fv(P.u.uVP, false, F.VP); gl.uniform3fv(P.u.uSun, F.sun); gl.uniform3fv(P.u.uE, F.E); gl.uniform3fv(P.u.uFogC, F.fogC); gl.uniform2fv(P.u.uFog, F.fog);
         keys.forEach(function (k) { var a = R.act[k]; if (!a.n) return; gl.bindVertexArray(a.va); gl.drawElementsInstanced(gl.TRIANGLES, a.ni, gl.UNSIGNED_SHORT, 0, a.n); });
         gl.enable(gl.BLEND); gl.depthMask(false);
       }
@@ -316,12 +408,12 @@
       gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 24, 16);
       gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 24, 20);
       gl.bindBuffer(gl.ARRAY_BUFFER, a.inb); gl.bufferData(gl.ARRAY_BUFFER, 32 * 64, gl.DYNAMIC_DRAW); a.cap = 64;
-      [[4, 3, gl.FLOAT, 0], [5, 1, gl.FLOAT, 12], [6, 4, gl.UNSIGNED_BYTE, 16, true], [7, 1, gl.FLOAT, 20], [8, 1, gl.FLOAT, 24]].forEach(function (q) {
+      [[4, 3, gl.FLOAT, 0], [5, 1, gl.FLOAT, 12], [6, 4, gl.UNSIGNED_BYTE, 16, true], [7, 1, gl.FLOAT, 20], [8, 1, gl.FLOAT, 24], [9, 1, gl.FLOAT, 28]].forEach(function (q) {
         gl.enableVertexAttribArray(q[0]); gl.vertexAttribPointer(q[0], q[1], q[2], !!q[4], 32, q[3]); gl.vertexAttribDivisor(q[0], 1); });
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, a.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.ix, gl.STATIC_DRAW);
       gl.bindVertexArray(null);
     };
-    /* per-frame instances of one actor mesh: ab holds n × 32 bytes (pos f32×3, yaw f32, colour u8×4, scale f32, phase f32, pad) */
+    /* per-frame instances of one actor mesh: ab holds n × 32 bytes (pos f32×3, yaw f32, colour u8×4, scale f32, phase f32, walking amplitude f32) */
     R.actors = function (key, ab, n) {
       var a = R.act[key]; if (!a) return;
       gl.bindBuffer(gl.ARRAY_BUFFER, a.inb);

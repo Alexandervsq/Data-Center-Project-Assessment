@@ -85,7 +85,7 @@
   function eye(cm) { var cp = Math.cos(cm.pit); return [cm.t[0] + cm.d * cp * Math.sin(cm.yaw), cm.t[1] + cm.d * Math.sin(cm.pit), cm.t[2] + cm.d * cp * Math.cos(cm.yaw)]; }
   function matVP(cm) {
     var e = eye(cm), V = mm.lookAt(e, cm.t, [0, 1, 0]), n = Math.max(.25, cm.d * .015), fa = cm.d * 9 + 3000;
-    return mm.mul4(mm.persp(FOV, AR, n, fa), V);
+    return mm.mul4(mm.persp(cm.fov||FOV, AR, n, fa), V);
   }
   function fitView(b, yaw, pit, pad) {
     var cm = { t: [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2 * .6, (b[2] + b[5]) / 2], d: Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) * 1.3 + 6, yaw: yaw, pit: pit };
@@ -119,6 +119,45 @@
   }
   function planView() { GOAL = fitView(SCN.meta.fence, 0, 1.5, .94); kick(); }
   function angTo(a, b) { var d = (b - a) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; }
+
+  /* Inspection flights use the same cancellable goal as dragging, zoom and reset.
+     Pull back to locate the building, then close in on the chosen level and equipment. */
+  function flyTo(target,overview){
+    var from={t:CAM.t.slice(),d:CAM.d,yaw:CAM.yaw,pit:CAM.pit,fov:CAM.fov||FOV};
+    var to={t:target.t.slice(),d:target.d,yaw:target.yaw,pit:target.pit,fov:target.fov||(target.id==='noc'?46*PI/180:FOV)};
+    if(STILL){CAM=to;GOAL=null;return;}
+    var legs=[],total=0;
+    function add(end,duration){
+      total+=duration;
+      legs.push({a:from,b:end,duration:duration,until:total});
+      from=end;
+    }
+    var span=Math.hypot(to.t[0]-from.t[0],to.t[1]-from.t[1],to.t[2]-from.t[2]);
+    if(overview){
+      var wide=fitView(SCN.meta.fence,.55,.71,.89);
+      add(wide,CAM.d<wide.d*.65?.89:.6);
+      add(wide,.18);
+    }else if(span>Math.max(7,from.d*.79)){
+      add({t:from.t.map(function(x,i){return (x+to.t[i])*.5;}),d:Math.max(span*1.55,from.d,to.d),
+        yaw:from.yaw+angTo(from.yaw,to.yaw)*.5,pit:.92},.72);
+    }
+    add(to,overview?1.68:cl(.61+.21*Math.abs(Math.log(from.d/to.d)),.72,1.54));
+    GOAL={t:to.t,d:to.d,yaw:to.yaw,pit:to.pit,legs:legs,time:0,duration:total};
+    kick();
+  }
+  function flyFrame(dt) {
+    var g=GOAL;
+    g.time+=dt;
+    if(STILL||g.time>=g.duration){CAM=g.legs[g.legs.length-1].b;GOAL=null;TAGSIG='';return;}
+    var leg=g.legs.find(function(l){return l.until>g.time;}), a=leg.a,b=leg.b;
+    var u=cl(1-(leg.until-g.time)/leg.duration,0,1),t=u*u*(3-2*u);
+    // Keep the selected object in frame as distance falls, even on very large campuses.
+    var d=a.d*Math.pow(b.d/a.d,t), w=t;
+    if(Math.abs(a.d-b.d)>.01)w=(d-a.d)/(b.d-a.d);
+    var arc=Math.min(.38,Math.hypot(a.t[0]-b.t[0],a.t[2]-b.t[2])/35)*Math.sin(t*PI);
+    CAM={t:a.t.map(function(x,i){return x+(b.t[i]-x)*w;}),d:d,yaw:a.yaw+angTo(a.yaw,b.yaw)*t,
+      fov:(a.fov||FOV)+((b.fov||FOV)-(a.fov||FOV))*t,pit:Math.min(1.38,a.pit+(b.pit-a.pit)*t+arc)};
+  }
 
   /* ================================================================ states: kinds (greyed / highlighted / changed) and flow groups */
   function keyOf(kind) {
@@ -161,9 +200,19 @@
     if (!SCN) return; GON = 0;
     SCN.groups.forEach(function (gp, i) {
       var on = 0, dir = 1;
-      if (FLOWS && !RACKOPEN) {
-        if (LIT) { var v = LIT[i]; if (v) { on = Math.abs(v) >= .99 ? 1 : Math.abs(v); dir = v < 0 ? -1 : 1; } }
-        else if (gp.idle && inLens(gp)) on = CARD === 'DC' ? (MODE===1 ? 0 : .46) : .7;
+      if (FLOWS) {
+        var v=LIT && LIT[i];
+        var outage=TOUR==='gen'||(FLOWK && FLOWK.some(function(k){return /^o[1-6]$/.test(k);}));
+        var isolated=outage && /^(pln|mvring|txlv|lvups|bus|bess)$/.test(gp.name);
+        // Keep operating services moving behind the focus. Standby and emergency
+        // circuits are animated only in an explicit demonstration.
+        if(v){on=Math.min(1,Math.abs(v));dir=v<0?-1:1;}
+        else if(gp.idle && !isolated && gp.name!=='sec'){
+          if(RACKOPEN)on=.33;
+          else if(TOUR || LIT)on=TOUR && !STOPS[TOUR][2] ? .68:.36;
+          else if(inLens(gp)) on=CARD==='DC' ? (MODE===1 ? .46 : .67):.72;
+          else on=.34;
+        }
       }
       GST[i * 4] = on; GST[i * 4 + 1] = gp.spd * dir; GST[i * 4 + 2] = gp.per; GST[i * 4 + 3] = gp.pl;
       if (on > 0) GON++;
@@ -234,7 +283,10 @@
 
   /* ================================================================ drawing */
   var ROOFOFF = false, ROOFK = ['tower', 'dry', 'chiller', 'crah', 'cdu', 'fws', 'tes', 'chwp', 'cwp', 'wue', 'trim', 'makeup', 'wtreat', 'earth', 'resair'];
-  function maskFn(Ly) { return ((LMODE[Ly] || 7) & MODE) !== 0 && !(Ly === 'roof' && ROOFOFF); }
+  function maskFn(Ly) {
+    if(Ly==='nocLid')return MODE===1 || (MODE===2 && eye(CAM)[1]<3.98);
+    if(Ly==='hallLid')return MODE===2 && CUT!==255 && eye(CAM)[1]<(CUT+1)*SCN.meta.H-.32;
+    return ((LMODE[Ly] || 7) & MODE) !== 0 && !(Ly === 'roof' && ROOFOFF); }
   /* in the Inside view the rooftop plant would hide the top floor when you zoom in on it: it steps aside unless the step is about it */
   function roofRule() { var need = FLOWK && FLOWK.some(function (k) { return ROOFK.indexOf(k) >= 0; }); ROOFOFF = MODE === 2 && !!SCN && (TOUR ? TOUR !== 'reject' : (CUT!==255 || !need && CAM.d < SCN.meta.BH * 3 + 45)); }
   function shadowView() {
@@ -246,13 +298,15 @@
     roofRule(); kindStates(); groupStates();
     var sv = SHV, R = cl(CAM.d * .9, 30, 1600), moved = !sv || Math.hypot(sv.c[0] - CAM.t[0], sv.c[2] - CAM.t[2]) > sv.R * .12 || Math.abs(sv.R - R) > sv.R * .15 || sv.exp !== EXP || sv.mode !== MODE || sv.scn !== SCN;
     var F0 = { cut: CUT, VP: VP, E: e, X: EXP, S: ST4, G: GST, T: TIME, sun: SUN, mask: maskFn };
-    if (moved && !LITE) { SHV = shadowView(); SHV.exp = EXP; SHV.mode = MODE; SHV.scn = SCN; F0.LVP = SHV.LVP; RD.shadow(F0); }
+    var covered=maskFn('nocLid')+'-'+maskFn('hallLid');
+    if(!sv||sv.covered!==covered||sv.cut!==CUT)moved=true;
+    if (moved && !LITE) { SHV = shadowView(); SHV.covered=covered;SHV.cut=CUT;SHV.exp = EXP; SHV.mode = MODE; SHV.scn = SCN; F0.LVP = SHV.LVP; RD.shadow(F0); }
     var shOn = !LITE && !!SHV;
-    var hz = Math.min(3, Math.tan(CAM.pit) / Math.tan(FOV / 2));
+    var hz = Math.min(3, Math.tan(CAM.pit) / Math.tan((CAM.fov||FOV) / 2));
     particles(); actorsFrame();
     RD.draw({ cut: CUT, w: w, h: h, VP: VP, E: e, X: EXP, S: ST4, G: GST, T: TIME, sun: SUN, mask: maskFn, LVP: shOn ? SHV.LVP : null, shOn: shOn, shB: shOn ? .35 / SHV.far : 0,
       fog: [CAM.d * 1.8 + 150, CAM.d * 8 + 1600], fogC: [.86, .89, .92], skyTop: [.64, .77, .9], skyHor: [.92, .94, .95], horizon: hz,
-      amb: [[.5, .56, .64], [.27, .26, .24]], flows: GON > 0, glow: cl(CAM.d*.0017,.019,.45), px: h / (2 * Math.tan(FOV / 2)) });
+      amb: [[.5, .56, .64], [.27, .26, .24]], flows: GON > 0, glow: cl(CAM.d*.0017,.019,.45), px: h / (2 * Math.tan((CAM.fov||FOV) / 2)) });
     return VP;
   }
 
@@ -270,7 +324,9 @@
     gen:['Standby generation','备用发电','fuel gen exhaust lvups bus','Outage example • fuel tank → generator → transfer switch → UPS','停电示例 • 油罐 → 发电机 → 转换开关 → UPS'],
     ups:['UPS room','UPS室','txlv lvups bus','LV board → UPS → protected output to the hall','低压柜 → UPS → 受保护的机房电源'],
     ports:['Rack power','机柜供电','bus','Amber A / blue B • overhead taps → power cords → rack','金色A路 / 蓝色B路 • 母线插接箱 → 电缆 → 机柜'],
+    floor:['Floor overview','楼层概览','','Operating services on this floor • select equipment to follow its connections','本层运行系统 • 选择设备查看连接路径'],
     hall:['Data hall','数据机房','','Rack rows, overhead services and inspection routes','机柜排、顶部管线与巡检通道'],
+    inspection:['Technician rounds','机房巡检','','Routine inspection • compare cabinet indicators with the maintenance checklist','日常巡检 • 对照维护清单检查机柜指示灯'],
     aisle:['Cold aisle','冷通道','air','Blue intake → servers → warm exhaust → contained hot aisle','蓝色冷风 → 服务器 → 热排风 → 封闭热通道'],
     coil:['Air handler','空气处理机','chw air refr','Warm air → cooling coil → cool supply air • heat leaves in the return fluid','热风 → 冷却盘管 → 冷风 • 回流介质带走热量'],
     pumps:['Water pumps','水泵','chw cw','Evaporator → pump → supply header → air handlers','蒸发器 → 水泵 → 供水总管 → 空气处理机'],
@@ -282,7 +338,7 @@
     pump:['Fire pump house','消防泵房','fireW','Tank → suction header → duty pump → discharge header → ring main','水池 → 吸水总管 → 主泵 → 出水总管 → 环网'],
     valve:['Pre-action valve','预作用阀','fireW alarm','Double interlock example • detection and loss of supervisory pressure release the valve','双联锁示例 • 火灾探测及管网失压共同触发阀组'],
     heads:['Smoke & sprinklers','感烟与喷头','vesda fireW','Sample air → detector • separate water branches serve heat-operated sprinklers','采样空气 → 探测器 • 独立配水支管连接感温喷头'],
-    noc:['Control room','监控中心','mon alarm','Equipment telemetry → monitoring consoles • fire panel reports alarms separately','设备遥测 → 监控台 • 消防主机独立上报火警'],
+    noc:['Control room','监控中心','mon','Operations wing • floor 1 • BMS, EPMS and DCIM monitor equipment via underfloor links','运维楼一层 • BMS、EPMS和DCIM通过地板下线缆监控设备'],
     office:['Office','办公室','','Administration and technical support','行政与技术支持'],
     control:['Local control','楼层监控室','','Operator desks and display wall','操作台和监控屏幕墙'],
     workshop:['Workshop','维修间','','Repair benches and tools','维修台及工具'],
@@ -297,7 +353,7 @@
         return '<option value="'+o[0]+'"'+(o[0]===cur?' selected':'')+'>'+esc(o[1])+'</option>';
       }).join('')+'</select>';
     }
-    var levels=[], list=[['',t(['Explore in 3D','三维漫游'])]];
+    var levels=[['',t(['Choose floor','选择楼层'])]], list=[['',t(['Explore in 3D','三维漫游'])]];
     for(var b=0;b<SCN.meta.nb;b++)for(var f=SCN.meta.nf-1;f>=0;f--)
       levels.push([b+'-'+f,t(['B'+(b+1)+' • Floor '+(f+1),(b+1)+'号楼 • '+(f+1)+'层'])]);
     Object.keys(STOPS).forEach(function(k){
@@ -309,7 +365,7 @@
       }
     });
     el.innerHTML=dropdown('view',['Equipment close-ups','设备特写'],list,TOUR||'')+
-      (levels.length>1?dropdown('level',['Building and floor','楼栋和楼层'],levels,BUILD+'-'+LEVEL):'')+
+      (levels.length>2?dropdown('level',['Building and floor','楼栋和楼层'],levels,TOUR&&CUT!==255?BUILD+'-'+LEVEL:''):'')+
       '<button type="button" data-tour-go="back" aria-label="'+te(['Previous view','上一视角'])+'">‹</button>'+
       '<button type="button" data-tour-go="next" aria-label="'+te(['Next view','下一视角'])+'">›</button>'+
       '<button type="button" data-tour-go="rack">'+te(['Open rack','打开机柜'])+'</button>';
@@ -317,10 +373,10 @@
     HOST.querySelector('.tc3-route').textContent=TOUR?t(STOPS[TOUR].slice(3)):'';
   }
   function clearTour(){
-    TOUR=null; CUT=255; SHV=null; FLOWK=null; LIT=null; LAB_SIG=''; TAGSIG='';
+    GOAL=null; TOUR=null; CUT=255; SHV=null; FLOWK=null; LIT=null; LAB_SIG=''; TAGSIG='';
     RACKOPEN=false; HOST.classList.remove("inspecting"); HOST.querySelector('.tc3-rack').hidden=true; tourUI();
   }
-  function visit(id) {
+  function visit(id,overview) {
     if(!SCN)return;
     TC.stopFlow(); clearTour();
     if(!id){setMode(CARD==='DC'?1:2); home(); return;}
@@ -328,13 +384,13 @@
     function find(key){return stops.find(function(o){return o.id===key&&(o.mod<0||o.mod===BUILD)&&(o.f<0||o.f===LEVEL||key==='mmr'||key==='noc');});}
     var p=find(id)||(id==='exchange'&&stops.find(function(o){return o.id===id;}))||find('hall')||stops.find(function(o){return o.mod===BUILD && o.f===LEVEL && /^(staging|store|control|workshop|office)$/.test(o.id);})||find('front');
     if(!p)return;
-    TOUR=p.id; ROT=false; FLOWS=true; CUT=p.f<0?255:p.f;
+    TOUR=p.id; ROT=false; CUT=p.f<0?255:p.f;
     if(p.f>=0)LEVEL=p.f;
-    if(p.mod>=0)BUILD=p.mod;
+    if(p.mod>=0)BUILD=p.mod;else if(TOUR==='noc')BUILD=0;
     LIT={};var groups=STOPS[TOUR][2].split(' ');
     SCN.groups.forEach(function(q,i){if(groups.indexOf(q.name)>=0)LIT[i]=1;});
     EXP=0; setMode(TOUR==='front'||TOUR==='gate'?1:2);
-    CAM={t:p.t.slice(),d:p.d,yaw:p.yaw,pit:p.pit}; GOAL=null;
+    flyTo(p,overview);
     tourUI();kick();
   }
   function guideClick(action) {
@@ -350,8 +406,10 @@
     HOST.addEventListener('change',function(ev){
       var k=ev.target.getAttribute('data-tour');
       if(k==='level'){
+        if(!ev.target.value){visit('');return;}
         var pair=ev.target.value.split('-');BUILD=+pair[0]; LEVEL=+pair[1];
-        visit(TOUR && !/^(mmr|noc|front|gate|pump|grid|gis|mv|exchange)$/.test(TOUR)?TOUR:'hall');
+        var local=TOUR!=='mmr'&&SCN.meta.stops.some(function(s){return s.mod===BUILD && s.f===LEVEL && s.id===TOUR;});
+        visit(local?TOUR:'floor',true);
       } else if(k==='view') visit(ev.target.value);
     });
     HOST.addEventListener('click', function (ev) {
@@ -367,8 +425,8 @@
         if(TRAYOUT)openRack(true);
         else {
           TRAYOUT=true;SHV=null;
-          CAM={t:[tray[0]-.33,tray[1]+.03+g.DC3DRack.info.f*EXP_T,tray[2]],d:1.68,yaw:-1.21,pit:.8};
-          GOAL=null;b.textContent=t(['Return tray','收回托盘']);
+          flyTo({t:[tray[0]-.33,tray[1]+.03+g.DC3DRack.info.f*EXP_T,tray[2]],d:1.68,yaw:-1.21,pit:.8});
+          b.textContent=t(['Return tray','收回托盘']);
         }
       }
       if (c3 === 'reset') home(); else if (c3 === 'top') planView(); else if (c3 === 'in') zoomBy(-.4); else if (c3 === 'out') zoomBy(.4);
@@ -498,7 +556,7 @@
     if (h) { ev.preventDefault(); ev.stopPropagation(); GOAL = null; kick(); }
   }
   function ray(p) {
-    var e = eye(CAM), f = mm.norm(mm.sub3(CAM.t, e)), r = mm.norm(mm.cross(f, [0, 1, 0])), u = mm.cross(r, f), tn = Math.tan(FOV / 2), nx = p[0] / SW3 * 2 - 1, ny = 1 - p[1] / SH3 * 2;
+    var e = eye(CAM), f = mm.norm(mm.sub3(CAM.t, e)), r = mm.norm(mm.cross(f, [0, 1, 0])), u = mm.cross(r, f), tn = Math.tan((CAM.fov||FOV) / 2), nx = p[0] / SW3 * 2 - 1, ny = 1 - p[1] / SH3 * 2;
     return { o: e, d: mm.norm([f[0] + (r[0] * nx * AR + u[0] * ny) * tn, f[1] + (r[1] * nx * AR + u[1] * ny) * tn, f[2] + (r[2] * nx * AR + u[2] * ny) * tn]) };
   }
   function pickAt(p) {
@@ -594,9 +652,11 @@
   function kick() { DIRTY = true; if (!RUN && want()) { RUN = true; LASTT = 0; g.requestAnimationFrame(frame); } }
   function step(dt) {
     var moving = false;
-    if (GOAL) {
+    if (GOAL && GOAL.legs) {flyFrame(dt);moving=true;}
+    else if (GOAL) {
       var k = STILL ? 1 : 1 - Math.exp(-dt * 7), dy = angTo(CAM.yaw, GOAL.yaw);
       for (var i = 0; i < 3; i++) CAM.t[i] += (GOAL.t[i] - CAM.t[i]) * k;
+      CAM.fov=(CAM.fov||FOV)+((GOAL.fov||FOV)-(CAM.fov||FOV))*k;
       CAM.d += (GOAL.d - CAM.d) * k; CAM.yaw += dy * k; CAM.pit += (GOAL.pit - CAM.pit) * k;
       if (Math.abs(GOAL.d - CAM.d) < GOAL.d * .004 && Math.abs(dy) < .002 && Math.abs(GOAL.pit - CAM.pit) < .002 && Math.hypot(GOAL.t[0] - CAM.t[0], GOAL.t[2] - CAM.t[2]) < .05) GOAL = null;
       moving = true;
@@ -616,7 +676,7 @@
   }
 
   /* ================================================================ people, vehicles, birds (sim3d-life.js), moved every frame */
-  var TRAYOUT=false, RACKOPEN = false, ATYPES = ['person', 'worker', 'car', 'truck', 'bird'], AAB = {}, TAGSIG = '', TAGL = [], LABRC = [];
+  var TRAYOUT=false, RACKOPEN = false, ATYPES = ['person', 'worker', 'operator', 'inspector', 'car', 'truck', 'bird'], AAB = {}, TAGSIG = '', TAGL = [], LABRC = [];
   IC.rack = '<svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="1.5"/><path d="M8.5 7h7M8.5 10h7M8.5 13h7M8.5 16h7"/><circle cx="9.5" cy="7" r=".4"/></svg>';
   function regActors() { try { var A = GE.ACT(); ATYPES.forEach(function (k) { RD.actMesh(k, A[k]); AAB[k] = new ArrayBuffer(32 * 128); }); } catch (er) { console.error(er); } }
   function prepA(a) { if (a.cum || !a.pts) return; var c = [0], s = 0; for (var i = 1; i < a.pts.length; i++) { s += Math.hypot(a.pts[i][0] - a.pts[i - 1][0], a.pts[i][1] - a.pts[i - 1][1], a.pts[i][2] - a.pts[i - 1][2]); c.push(s); } a.cum = c; a.len = s || .01; }
@@ -625,7 +685,7 @@
     var lists = {}; ATYPES.forEach(function (k) { lists[k] = []; });
     SCN.actors.forEach(function (a, ai) {
       if (a.f>CUT || !maskFn(a.L) || !lists[a.type]) return;
-      var x, y, z, yaw, ph = 0;
+      var x, y, z, yaw, ph = 0, motion=0;
       if (a.circle) { var c = a.circle, an = TIME * a.spd + (a.t0 || 0) * 6.283; x = c[0] + Math.cos(an) * c[3]; z = c[2] + Math.sin(an) * c[3]; y = c[1] + Math.sin(an * 2.3 + ai) * 1.2; yaw = Math.atan2(-Math.sin(an), Math.cos(an)); ph = TIME * 10 + ai; }
       else {
         prepA(a);
@@ -637,23 +697,36 @@
         var cu = a.cum, i = 1; while (i < cu.length - 1 && cu[i] < s) i++;
         var p0 = a.pts[i - 1], p1 = a.pts[i], fr = cl((s - cu[i - 1]) / Math.max(1e-6, cu[i] - cu[i - 1]), 0, 1);
         x = p0[0] + (p1[0] - p0[0]) * fr; y = p0[1] + (p1[1] - p0[1]) * fr; z = p0[2] + (p1[2] - p0[2]) * fr;
-        var dx = (p1[0] - p0[0]) * dir, dz = (p1[2] - p0[2]) * dir; yaw = a.yaw != null ? a.yaw : (Math.abs(dx) + Math.abs(dz) > 1e-6 ? Math.atan2(dx, dz) : (a.lastYaw || 0)); a.lastYaw = yaw;
-        if (!mv && a.mode !== 'still' && (a.type === 'person' || a.type === 'worker')) yaw = a.lastYaw;
-        ph = mv ? TIME * v * 5.2 + a.ph : 0;
+        var dx = (p1[0] - p0[0]) * dir, dz = (p1[2] - p0[2]) * dir; yaw = a.yaw != null ? a.yaw : (Math.abs(dx) + Math.abs(dz) > 1e-6 ? Math.atan2(dx, dz) : (a.lastYaw || 0)); if(a.type==='person'||a.type==='worker'){
+          if(!mv)yaw+=.78*Math.sin(TIME*.75+a.ph);
+          if(a.lastYaw!=null) {
+            var angle=yaw-a.lastYaw,dt=Math.max(0,Math.min(.35,TIME-a.lastTime));
+            yaw=a.lastYaw+Math.atan2(Math.sin(angle),Math.cos(angle))*(1-Math.exp(-dt*7));
+          }
+          motion=mv?Math.min(1,v*.43+.47):0;
+          ph=TIME*v*5.19/Math.max(.36,motion)+a.ph;
+        }
+        a.lastYaw=yaw; a.lastTime=TIME;
       }
-      lists[a.type].push([x, y + (a.f || 0) * EXP, z, yaw, a.col, a.sc || 1, ph]);
+      if(!a.circle && a.type!=='truck' && a.type!=='car'){
+        var eyePos=eye(CAM), offset=[x-eyePos[0],y+.91+(a.f||0)*EXP-eyePos[1],z-eyePos[2]];
+        var forward=mm.norm(mm.sub3(CAM.t,eyePos)), dist=mm.dot(offset,forward);
+        if(dist< -1.2 || Math.hypot(offset[0],offset[1],offset[2])>1.46*dist+2) return;
+      }
+      lists[a.type].push([x, y + (a.f || 0) * EXP, z, yaw, a.col, a.sc || 1, ph, motion]);
     });
     ATYPES.forEach(function (k) {
       var L2 = lists[k], n = L2.length; if (!AAB[k] || AAB[k].byteLength < n * 32) AAB[k] = new ArrayBuffer(Math.max(32 * 128, n * 64));
       var f = new Float32Array(AAB[k]), u = new Uint8Array(AAB[k]);
-      L2.forEach(function (q, i) { var o = i * 8, b = i * 32; f[o] = q[0]; f[o + 1] = q[1]; f[o + 2] = q[2]; f[o + 3] = q[3]; u[b + 16] = q[4][0]; u[b + 17] = q[4][1]; u[b + 18] = q[4][2]; u[b + 19] = 255; f[o + 5] = q[5]; f[o + 6] = q[6]; });
+      L2.forEach(function (q, i) { var o = i * 8, b = i * 32; f[o] = q[0]; f[o + 1] = q[1]; f[o + 2] = q[2]; f[o + 3] = q[3]; u[b + 16] = q[4][0]; u[b + 17] = q[4][1]; u[b + 18] = q[4][2]; u[b + 19] = 255; f[o + 5] = q[5]; f[o + 6] = q[6]; f[o + 7] = q[7]; });
       RD.actors(k, AAB[k], n);
     });
   }
   /* tags along the lit flows: what goes in and what comes out at each piece of equipment */
   function tagsFrame(VP) {
     var box = HOST.querySelector('.tc3-tags'); if (!box) return;
-    var sig = !RACKOPEN && LIT && FLOWS && SCN && SCN.tags ? Object.keys(LIT).join(',') + '|' + lang() + '|' + SIG : '';
+    if(!LIT||GOAL&&GOAL.legs){if(TAGL.length)box.innerHTML='';TAGL=[];TAGSIG='';return;}
+    var sig = !RACKOPEN && FLOWS && SCN && SCN.tags ? Object.keys(LIT).join(',') + '|' + lang() + '|' + SIG : '';
     if (sig !== TAGSIG) {
       TAGSIG = sig; TAGL = [];
       if (!sig) { box.innerHTML = ''; return; }
@@ -681,8 +754,8 @@
     if (RACKOPEN) {
       var b = SCN.meta.rack, f = (g.DC3DRack && g.DC3DRack.info && g.DC3DRack.info.f) || 0;
       if (MODE === 1) setMode(2);
-      EXP=EXP_T; GOAL=null; ROT=false;
-      CAM = { t: [b[0]+.05,(b[1]+b[4])/2+f*EXP_T,b[2]+.35], d: 5.36, yaw: -PI / 2 + .12, pit: .08 };
+      EXP=EXP_T; CUT=f; ROT=false;
+      flyTo({ t: [b[0]+.05,(b[1]+b[4])/2+f*EXP_T,b[2]+.35], d: 1.98, yaw: -PI / 2 + .065, pit: .044, fov:71*PI/180 });
       var I = g.DC3DRack && g.DC3DRack.info, P = I && I.plat, cb = I && I.cab;
       card.innerHTML = '<b>' + esc(P ? t([P.en, P.zh]) : t(['Server rack', '服务器机柜'])) + '</b>' +
         (P ? '<span>' + esc([P.vendor, F(P.kw) + ' kW ' + t(['design', '设计']) + (P.kwPeak ? ' | ' + F(P.kwPeak) + ' kW ' + t(['peak', '峰值']) : ''), P.kg ? F(P.kg) + ' kg' : '', P.u ? P.u + 'U' : '', P.gpu ? P.gpu + ' GPU' : '', { DLC: t(['direct liquid cooling', '冷板液冷']), AIR: t(['air cooled', '风冷']), RDHX: t(['air + rear-door cooling', '风冷+背板换热']), IMM: t(['immersion', '浸没']) }[P.cool] || ''].filter(Boolean).join(' · ')) + '</span>' : '') +
@@ -692,7 +765,7 @@
         (I && I.tray?'<button type="button" data-c3="tray">'+te(['Pull out a tray • illustrative','拉出托盘 • 示意'])+'</button>':'') +
         '<button type="button" data-c3="rack">' + te(['Close the rack', '关闭机柜']) + '</button>';
       card.hidden = false;
-    } else { card.hidden = true; home(); }
+    } else { CUT=255; card.hidden = true; home(); }
     LAB_SIG = ''; toolbar(); kick();
   }
   function showText(ev, txt) {
@@ -771,7 +844,7 @@
         var target={firezone:'heads',monzone:'noc',mmr:'mmr'}[FLOWK[0]];
         var local=SCN.meta.stops.find(function(q){return q.id===target && q.mod<=0 && (target!=='heads'||q.f===SCN.meta.fTop);});
         if(local){
-          CUT=local.f; SHV=null; setMode(2); GOAL={t:local.t.slice(),d:local.d*1.45,yaw:local.yaw,pit:local.pit};
+          CUT=local.f; SHV=null; setMode(2); flyTo({t:local.t.slice(),d:local.d*(target==='noc'?1:1.45),yaw:local.yaw,pit:local.pit});
           kick();return;
         }
       }
@@ -792,5 +865,5 @@
     mode: function (m) { setMode(m, true); },
     lit: function (keys) { var L2 = litFor(keys); return L2 ? SCN.groups.filter(function (gp, i) { return L2[i]; }).map(function (gp) { return gp.name; }) : []; },
     find: function (kind) { if (!SCN) return null; var l = []; SCN.picks.forEach(function (pk) { if (KIND[pk.k] === kind && pk.mod <= 0) l.push(pk.b); }); return boxOf(l); }, step: function (keys) { flow(keys, keys ? { t: ['Test', 'Test'], i: 0, n: 1 } : null); }, rack: function (on) { openRack(on); },
-    state: function () { return { tour:TOUR, cut:CUT, cam: CAM, mode: MODE, card: CARD, meta: SCN && SCN.meta, counts: SCN && SCN.n, nv: SCN && SCN.nv, study: STUDY, plan: PLAN && { n: PLAN.n, b: PLAN.b, L: PLAN.L, W: PLAN.W }, groups: SCN && SCN.groups.map(function (gp, i) { return gp.name + ':' + GST[i * 4].toFixed(2); }), paths: SCN && SCN.paths.reduce(function (o, pa) { var nm = SCN.groups[pa.gr] ? SCN.groups[pa.gr].name : pa.gr; o[nm] = o[nm] || {}; o[nm][pa.mod || 0] = (o[nm][pa.mod || 0] || 0) + 1; return o; }, {}) }; } };
+    state: function () { return { flying:!!(GOAL&&GOAL.legs),tour:TOUR, cut:CUT, cam: CAM, mode: MODE, card: CARD, meta: SCN && SCN.meta, counts: SCN && SCN.n, nv: SCN && SCN.nv, study: STUDY, plan: PLAN && { n: PLAN.n, b: PLAN.b, L: PLAN.L, W: PLAN.W }, groups: SCN && SCN.groups.map(function (gp, i) { return gp.name + ':' + GST[i * 4].toFixed(2); }), paths: SCN && SCN.paths.reduce(function (o, pa) { var nm = SCN.groups[pa.gr] ? SCN.groups[pa.gr].name : pa.gr; o[nm] = o[nm] || {}; o[nm][pa.mod || 0] = (o[nm][pa.mod || 0] || 0) + 1; return o; }, {}) }; } };
 })(window);

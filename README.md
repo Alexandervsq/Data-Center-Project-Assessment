@@ -13,6 +13,8 @@ The header carries the **CCEPC logo** on a light brand bar in the logo colours. 
 
 Choose **A12** to explore a 22 MW colocation study in Bekasi. The [JC2 operator factsheet](https://princetondg.com/wp-content/uploads/2024/07/JC2_Factsheet.pdf) and [R31 reference](https://alexandervsq.github.io/Data-Center-Project-Assessment/#assess/ref/R31) give the published parameters. The three floors, arrangement of equipment and routing are illustrative. Two carrier routes represent the site's four entries. Use **Explore in 3D** to select a component and see its connections. Choose **A07** to switch buildings or **A08** to inspect direct liquid cooling. **Open rack** and pull out a tray to inspect a representative cabinet.
 
+Use **Choose floor** to see the whole campus before approaching the selected area. With reduced motion enabled, the view changes immediately. **Technician rounds** visits a rack aisle. **Control room** enters the enclosed ground-floor operations wing. The screens show simulated telemetry. During inspections the selected service is highlighted while other operating services remain in motion. **Flows** hides or restores animation. Standby and emergency demonstrations have separate steps.
+
 The animations explain flow direction and operating sequences. Use site drawings and engineering studies for sizing, fault analysis, protection settings and fire-system operation. Flow speeds, repeated modules and component internals are simplified. Run `node tests/scene.cjs` from the repository root to check layouts, connections, rack counts and script syntax across design cases.
 
 ---

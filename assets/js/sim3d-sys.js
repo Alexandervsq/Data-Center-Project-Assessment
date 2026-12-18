@@ -237,7 +237,7 @@
     var gMon = GR('mon'), gAl = GR('alarm'), gAir = GR('air'), gPl = GR('plume'), gWm = GR('warm'), gEx = GR('exhaust'), gRf = GR('refr');
     var IN = function (fl) { return { L: 'int', f: fl }; }, SP = { L: 'span', f: 0 };
     function o2(b, k) { return { L: b.L, f: b.f, k: k }; }
-    var st = X.site, fp = X.fp, ofc = X.ofc, OFC = X.OFC, nocP = [OFC.noc[0], 3.6, OFC.noc[2]];
+    var st = X.site, fp = X.fp, ofc = X.ofc, OFC = X.OFC, nocP = [OFC.noc[0], 2, OFC.noc[2]];
     /* ---------------------------------------------------------------- fire ring main and hydrants round the buildings */
     var rx0 = st.rx0 + 2, rx1 = st.rx1 - 2, rz0 = st.rz0 + 2, rz1 = st.rz1 - 2, ring = [[rx0, .3, rz0], [rx1, .3, rz0], [rx1, .3, rz1], [rx0, .3, rz1], [rx0, .3, rz0]];
     S.pipe([fp.out, [fp.out[0] + 2, .3, fp.out[2]], [rx1, .3, fp.out[2]], [rx1, .3, rz0]], .16, { c: RED, k: 'fire', fg: NOEDGE });
@@ -254,7 +254,7 @@
       S.box(q[0] - .7, 0, q[1] - .35, q[0] + .7, 1.6, q[1] + .35, { c: rgb('#5B4BA8'), k: 'fibre', m: M.cubicle, pick: 1 });
       for (var hh = 0; hh < 4; hh++) S.box(q[0] + (ix ? 0 : -18 + hh * 12) - .5, 0, q[1] + (ix ? -18 + hh * 12 : 2) - .5, q[0] + (ix ? 0 : -18 + hh * 12) + .5, .12, q[1] + (ix ? -18 + hh * 12 : 2) + .5, { c: C.conc || C.slab, k: 'fibre', m: M.conc, fg: NOEDGE });
     });
-    var routeA = [[cabA[0], .5, cabA[1]], [cabA[0], .25, st.fz1 + 4], [cabA[0], .25, X.m0.z + BW + 3], [er0[0][0], .25, X.m0.z + BW + 3], [er0[0][0], .25, X.m0.z + BW - .6], [er0[0][0], er0[0][1], er0[0][2]]];
+    var routeA = [[cabA[0], .5, cabA[1]], [cabA[0], .25, st.fz1 + 4], [cabA[0], .25, X.m0.z + BW + .14], [er0[0][0], .25, X.m0.z + BW + .14], [er0[0][0], .25, X.m0.z + BW - .6], [er0[0][0], er0[0][1], er0[0][2]]];
     var erB = er0[1] || er0[0], routeB = [[cabB[0], .5, cabB[1]], [st.fx1 - 4, .25, cabB[1]], [st.fx1 - 4, .25, X.m0.z - 2], [erB[0], .25, X.m0.z - 2], [erB[0], .25, X.m0.z + BW - .6], [erB[0], erB[1], erB[2]]];
     // A pair of offset optical channels shares each duct. Both directions terminate at equipment.
     function duplex(route, layer, fl, size) {
@@ -277,7 +277,7 @@
       var net = info.fl[0].net;
       net.er.forEach(function (e, ix) {
         if (bi) {
-          var zc = X.m0.z + BW + (ix ? 3 : 2), zf = info.m.z + BW + (ix ? 3 : 2);
+          var zc = X.m0.z + BW - (ix ? .86 : .4), zf = info.m.z + BW - (ix ? .86 : .4);
           duplex([mda0, [mda0[0], .32, zc], [e[0], .32, zc], [e[0], .32, zf], e], 'span', 0, .09);
         }
         if (net.mda !== e) duplex([e, [e[0], 2.85, e[2]], [net.mda[0], 2.85, e[2]], net.mda], 'int', 0, .075);
@@ -511,7 +511,7 @@
         var x = x1 - CORE - .8, y = level * H + 1.65, z = floor.zS + .32;
         S.box(x-.4,y-.78,z-.15,x+.4,y+.52,z+.15,{k:'noc',L:'int',f:level,c:C.noc,m:M.cubicle,pick:1});
         S.box(x-.25,y,z+.16,x+.25,y+.32,z+.18,{k:'noc',L:'int',f:level,c:C.screen,m:M.screen});
-        signal([[x,y,z], [x+.5,y,z], [x+.5,.45,z], [x+.5,.45,z1+1], [nocP[0],.45,z1+1], [nocP[0],.45,nocP[2]], nocP],gMon,'noc');
+        signal([[x,y,z], [x+.5,y,z], [x+.5,.21,z], [x+.5,.21,z1+1], [nocP[0],.21,z1+1], [nocP[0],.21,nocP[2]], nocP],gMon,'noc');
       });
       /* ---------------------------------------------------------------- air through the halls of this building */
       info.fl.forEach(function (floor) {
@@ -523,9 +523,10 @@
     S.tag(gAl, [OFC.fap[0], 3.2, OFC.fap[2]], T('Fire alarm control panel: detection → release', '火灾报警控制器：探测 → 释放'));
     /* plumes from the other parts of the campus, monitoring of the MV room and fire pumps */
     [[X.sub.mvx0 + X.sub.mvW / 2, 5.5, X.sub.mvz0 + X.sub.mvL / 2], [fp.fpx + 5, 4.8, fp.fpz + 4.5]].forEach(function (q) {
-      signal([q, [q[0],.5,q[2]], [nocP[0],.5,q[2]], [nocP[0],.5,nocP[2]], nocP],gMon,'noc');
+      signal([q, [q[0],.21,q[2]], [nocP[0],.21,q[2]], [nocP[0],.21,nocP[2]], nocP],gMon,'noc');
     });
-    signal([OFC.fap,[OFC.fap[0],3.3,OFC.fap[2]],[nocP[0],3.3,OFC.fap[2]],nocP],gAl,'fap');
+    var alarmX=nocP[0]-1.33;
+    signal([OFC.fap,[OFC.fap[0],.17,OFC.fap[2]],[alarmX,.17,OFC.fap[2]],[alarmX,.17,nocP[2]],[alarmX,2,nocP[2]]],gAl,'fap');
     function signal(pts, group, kind) {
       S.pipe(pts,.033,{c:C.tray,k:kind,L:'span',seg:4});
       S.flow(group,pts,.06,group === gAl ? FC.vesda : rgb('#178C99'),{L:'span',k:kind});
@@ -589,7 +590,7 @@
     /* security: a visitor from the gate through the security layers to a rack (the person is animated by sim3d-life.js) */
     var st = X.site, ofc = X.ofc, F0 = FL, BW = X.BW, BL = X.BL, CORE = X.CORE, yT = X.fTop * H;
     var lx2 = ofc[4] + 4, oz1b = ofc[3] - 4, oz0b = ofc[1], dX = m0.x + CORE + 2.3, zCor = (F0.zS + m0.z + BW) / 2, coreX = m0.x + CORE / 2 + .4;
-    var sec = [[st.gateX, .4, st.fz1 + 8], [st.gateX, .4, st.fz1 - 6], [st.gateX, .4, st.pz0 - 2], [lx2, .4, st.pz0 - 2], [lx2, .4, oz1b + 2.5], [lx2, .4, oz1b - 1.5], [lx2, .4, oz0b + 1.4], [dX, .4, oz0b + 1.4], [dX, .4, m0.z + BW - 1.8], [coreX, .4, m0.z + BW - 1.8], [coreX, .4, m0.z + BW - 6.5], [coreX, yT + .4, m0.z + BW - 6.5], [coreX, yT + .4, zCor]];
+    var sec = [[st.gateX, .4, st.fz1 + 8], [st.gateX, .4, st.fz1 - 6], [st.gateX, .4, st.pz0 - 2], [lx2, .4, st.pz0 - 2], [lx2, .4, oz1b + 2.5], [lx2, .4, oz1b - 1.5], [lx2, .4, oz0b - .38], [dX, .4, oz0b - .38], [dX, .4, m0.z + BW - 1.8], [coreX, .4, m0.z + BW - 1.8], [coreX, .4, m0.z + BW - 6.5], [coreX, yT + .4, m0.z + BW - 6.5], [coreX, yT + .4, zCor]];
     if (hi) sec.push([hi.hx0 + 1.6, yT + .4, zCor], [hi.hx0 + 1.6, yT + .4, hi.hz1 - .6], [hi.pods[0].px - G.COLD / 2, yT + .4, hi.hz1 - .6], [hi.pods[0].px - G.COLD / 2, yT + .4, (hi.pods[0].za + hi.pods[0].zA) / 2]);
     S.flow(o.gSec, sec, .12, X.FC.sec, { L: 'span', f: 0, k: 'access' });
     X.secPath = sec;

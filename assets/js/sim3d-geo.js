@@ -472,22 +472,17 @@
   EQ.person = function (S, x, z, col, o) {
     var L = o && o.L || 'site', f = o && o.f || 0, y = o && o.y || 0;
     function shape(c){return {c:c,k:'people',L:L,f:f,seg:8,fg:NOEDGE};}
-    var coat=shape(col||C.person), denim=shape(TROU), skin=shape(C.skin), seated=o&&o.seated, waist=seated ? .5:.87;
-    S.cyl(x,y+waist,z,.185,.48,coat);
-    S.cyl(x,y+waist+.48,z,.062,.1,skin);
-    S.blob(x,y+waist+.68,z,.116,1.22,skin);
-    S.blob(x,y+waist+.762,z+.02,.123,.75,shape(rgb('#292829')));
-    [-1,1].forEach(function(a){
-      var l=x+a*.09, z1=seated?z-.37:z;
-      S.pipe([[l,y+waist,z],[l,y+.45,z1],[l,y+.07,z1]],.081,denim);
-      S.box(l-.066,y,z1-.16,l+.066,y+.093,z1+.06,shape(SHOE));
-      var ax=x+a*.205, hand=[ax,y+waist+(seated ? .24:-.1),z-(seated ? .52:.09)];
-      S.pipe([[ax,y+waist+.46,z],[ax,y+waist+.15,z],hand],.061,coat); S.blob(hand[0],hand[1],hand[2],.057,1.2,skin);
-    });
+    var seated=o&&o.seated, denim=shape(TROU);
+    (S.staff||(S.staff=[])).push({type:seated?'operator':'person',pts:[[x,y,z],[x,y,z]],mode:'still',spd:0,col:col||C.person,L:L,f:f,yaw:Math.PI});
     if(seated){
-      S.cyl(x,y,z,.05,.49,denim);
-      S.box(x-.23,y+.42,z-.21,x+.23,y+.49,z+.21,denim);
-      S.box(x-.21,y+.49,z+.185,x+.21,y+.96,z+.25,denim);
+      S.cyl(x,y,z,.046,.48,denim);
+      S.box(x-.227,y+.415,z-.21,x+.227,y+.479,z+.2,denim);
+      S.box(x-.208,y+.49,z+.162,x+.208,y+.996,z+.223,denim);
+      for(var i=0;i<5;i++){
+        var theta=i*TAU/5, xx=x+.296*Math.sin(theta), zz=z+.296*Math.cos(theta);
+        S.pipe([[x,y+.113,z],[xx,y+.067,zz]],.019,denim);
+        S.cyl(xx,y+.012,zz,.033,.057,denim);
+      }
     }
   };
   /* lattice transmission tower; returns the six conductor attachment points */
@@ -543,40 +538,7 @@
       if (q.c) { u8[b + 16] = q.c[0]; u8[b + 17] = q.c[1]; u8[b + 18] = q.c[2]; u8[b + 19] = 255; } f[o + 5] = q.f; });
     return { v: ab, n: n, ix: new Uint16Array(this.ix) };
   };
-  var SKIN = rgb('#C99A7A'), TROU = rgb('#2C3142'), SHOE = rgb('#1C1F28'), HELM = rgb('#F5C518'), GLS = rgb('#3E5872'), TYRE = rgb('#1E2026'), WHITE = rgb('#EEF0F4');
-  function person(hat) {   /* 1.75 m tall; instance colour = shirt / jacket; legs 1 | 2 and arms 5 | 6 swing */
-    var a = new AM();
-    function ell(x,y,z,rx,ry,rz,c,fl){
-      function v(i,j){var t=Math.PI*i/5,p=i===5?0:Math.sin(t),q=j*TAU/9;return [x+rx*p*Math.cos(q),y+ry*Math.cos(t),z+rz*p*Math.sin(q)];}
-      for(var i=0;i<5;i++)for(var j=0;j<9;j++){
-        if(i)a.tri(v(i,j),v(i,j+1),v(i+1,j),c,fl);
-        if(i<4)a.tri(v(i,j+1),v(i+1,j+1),v(i+1,j),c,fl);
-      }
-    }
-    [-1,1].forEach(function(s,i){
-      var x=.102*s;
-      ell(x,.302,0,.084,.306,.098,TROU,1+i);
-      ell(x,.665,0,.103,.312,.126,TROU,1+i);
-      ell(x,.07,.04,.098,.079,.168,SHOE,1+i);
-      ell(.208*s,1.23,0,.076,.21,.086,null,5+i);
-      ell(.234*s,.986,.025,.064,.175,.068,null,5+i);
-      ell(.233*s,.84,.045,.055,.085,.059,SKIN,5+i);
-    });
-    ell(0,1.113,0,.226,.354,.146,null);
-    ell(0,1.32,0,.247,.12,.136,null);
-    ell(0,.917,0,.208,.122,.14,TROU);
-    ell(0,1.44,0,.065,.121,.07,SKIN);
-    ell(0,1.579,.012,.112,.147,.119,SKIN);
-    ell(0,1.62,-.035,.117,.11,.114,SHOE);
-    if(hat){
-      ell(0,1.69,0,.145,.094,.155,HELM);
-      ell(0,1.665,.029,.16,.017,.186,HELM);
-      a.box(-.189,1.06,-.132,.189,1.101,.132,WHITE);
-      [-1,1].forEach(function(s){a.box(.108*s-.018,1.1,-.123,.108*s+.018,1.38,.123,HELM);});
-    }
-    a.box(-.094,1.58,.107,.094,1.61,.123,GLS);
-    return a.pack();
-  }
+  var TROU = rgb('#2C3142'), GLS = rgb('#3E5872'), TYRE = rgb('#1E2026'), WHITE = rgb('#EEF0F4');
   function car() {
     var a = new AM();
     a.box(-.9, .25, -2.2, .9, .85, 2.2, null, 0); a.box(-.82, .85, -1.1, .82, 1.4, 1.05, GLS, 0);
@@ -594,7 +556,7 @@
     a.box(-.05, -.04, -.18, .05, .04, .16, c, 0); a.tri([-.04, 0, -.06], [-.42, .02, .02], [-.04, 0, .08], c, 3); a.tri([.04, 0, -.06], [.04, 0, .08], [.42, .02, .02], c, 4);
     return a.pack();
   }
-  var ACT = function () { return { person: person(false), worker: person(true), car: car(), truck: truck(), bird: bird() }; };
+  var ACT = function () { return { person: g.DC3DStaff(AM,'person'), worker: g.DC3DStaff(AM,'worker'), operator: g.DC3DStaff(AM,'operator'), inspector: g.DC3DStaff(AM,'inspector'), car: car(), truck: truck(), bird: bird() }; };
 
   g.DC3DGeo = { Scene: Scene, KIND: KIND, KI: KI, LM: LM, C: C, M: M, EQ: EQ, NOEDGE: NOEDGE, NOAO: NOAO, rng: rng, cl: cl, part: part, mul: mul, mix: mix, rgb: rgb, norm: norm, cross: cross, ACT: ACT };
 })(window);

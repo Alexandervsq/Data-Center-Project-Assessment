@@ -445,7 +445,7 @@
     S.mod = -1;
     /* office, lobby and NOC in front of the first building */
     (function office() {
-      var m = m0, ox0 = m.x + CORE + 2, ow = cl(BL * .38, 16, 46), ox1 = ox0 + ow, oz0 = m.z + BW + .5, oz1 = oz0 + 13, oh = 4.2, nfl = cap.itMW >= 50 ? 3 : 2;
+      var m = m0, ox0 = m.x + CORE + 2, ow = cl(BL * .38, 18, 46), ox1 = ox0 + ow, oz0 = m.z + BW + .5, oz1 = oz0 + 13, oh = 4.2, nfl = cap.itMW >= 50 ? 3 : 2;
       for (var f2 = 0; f2 < nfl; f2++) {
         var y0 = f2 * oh;
         S.box(ox0, y0, oz0, ox1, y0 + .35, oz1, { c: C.pave, L: f2 ? 'ext' : 'site', k: 'office', m: M.conc, pick: 1 });
@@ -461,12 +461,12 @@
       S.anchor('mantrap', [ex + 4, 2.6, oz1 - 1.5], 0, 'site', 2);
       S.box(ox0 + 1.5, .35, oz0 + .7, ox0 + 11, 3.3, oz0 + 1, { c: C.noc, L: 'site', k: 'noc', pick: 1 });
       S.box(ox0 + 1.7, .9, oz0 + 1.01, ox0 + 10.8, 3.1, oz0 + 1.04, { c: C.screen, L: 'site', k: 'noc', m: M.screen, fg: NOEDGE });
-      for (var d2 = 0; d2 < 3; d2++) S.box(ox0 + 2 + d2 * 3, .35, oz0 + 3.4, ox0 + 4.4 + d2 * 3, 1.1, oz0 + 4.2, { c: C.desk, L: 'site', k: 'noc', pick: 1 });
+      for (var d2 = 0; d2 < 3; d2++) S.box(ox0 + 2 + d2 * 3, 1.062, oz0 + 3.4, ox0 + 4.4 + d2 * 3, 1.1, oz0 + 4.2, { c: C.desk, L: 'site', k: 'noc', pick: 1 });
       for (d2 = 0; d2 < 3; d2++) EQ.person(S, ox0 + 3.2 + d2 * 3, oz0 + 4.62, null, { y: .35, seated: true });
       S.anchor('noc', [ox0 + 6, 3.3, oz0 + 1], 0, 'site', 3); S.anchor('office', [ox0 + ow / 2, nfl * oh + .6, oz0 + 6], 0, 'site', 1);
       /* fire control room by the entrance: fire alarm control panel (FACP) and the security desk */
       S.box(ex - 6, .35, oz1 - 4.2, ex - 5.3, 2.2, oz1 - 2.6, { c: C.fire, L: 'site', k: 'fap', m: M.cubicle, pick: 1 }); S.box(ex - 4.6, .35, oz1 - 4.2, ex - 1, 1.1, oz1 - 3.3, { c: C.desk, L: 'site', k: 'fap' });
-      S.anchor('fap', [ex - 5.6, 2.2, oz1 - 3.4], 0, 'site', 2); EQ.person(S, ex - 2.8, oz1 - 2.4, rgb('#22314F'), { y: .35 }); OFC.fap = [ex - 5.6, 1.6, oz1 - 3.4]; OFC.noc = [ox0 + 6, 2, oz0 + 1.2];
+      S.anchor('fap', [ex - 5.6, 2.2, oz1 - 3.4], 0, 'site', 2); EQ.person(S, ex - 2.8, oz1 - 2.4, rgb('#22314F'), { y: .35 }); OFC.fap = [ex - 5.6, 1.6, oz1 - 3.4]; OFC.noc = [ox0 + 6, 2, oz0 + .89];
       EQ.person(S, ex + 1.5, oz1 + 5, rgb('#2F3A5C')); EQ.person(S, ex + 6.5, oz1 + 6.2, rgb('#5D6280'));
       /* loading dock with roller doors, canopy and a delivery truck */
       var dx = m.x + BL - CORE - 9;

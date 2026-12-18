@@ -410,6 +410,7 @@ ol.tc-steps li.upd { border-color: #F2C66D; background: #FFFBF2; box-shadow: ins
 .tc3-guide {position:absolute;bottom:.78em;right:.8em;display:flex;gap:.32em;padding:.35em;align-items:center;background:#16233bf2;color:white;border:1px solid #ffffff40;border-radius:.86em;box-shadow:0 .3em 1.1em #14203e36}
 .tc3-guide select,.tc3-guide button {font:650 1em/1.2 var(--tc-f);color:white;border:1px solid #ffffff36;border-radius:.52em;background:#263958;padding:.55em .62em;cursor:pointer;min-width:0}
 .tc3-guide select:first-child{background:#f4f8ff;color:#152139}
+.tc3:not(.sm) .tc3-guide select[data-tour="level"]{min-width:9.7em}
 .tc3-guide button:hover,.tc3-guide button:focus-visible {background:#445a82}
 .tc3-guide button:last-child {background:#6ee5cf;color:#0f3440}
 .tc3-route {position:absolute;bottom:4.9em;right:.84em;padding:.54em .8em;max-width:57%;border-radius:.62em;color:white;background:#13203aeb;border-left:.25em solid #65e4cd;font-weight:600;font-size:.94em}

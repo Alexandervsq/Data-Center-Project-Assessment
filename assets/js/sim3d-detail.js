@@ -131,6 +131,12 @@
       info.fl.forEach(function(fl,f){
         floor=f;
         var y=fl.yF, zS=fl.zS, e=fl.eA, core=x+X.CORE+.6;
+        stop('floor',[x+X.BL*.5,y+1.55,m.z+X.BW*.5],Math.max(X.BL*.98,X.BW*1.96)+8,.095,1.27,f);
+        var soffit=(f+1)*H-.3;
+        // Close the air volume above the partition in eye-level section views.
+        box(x+X.CORE,y+3.12,fl.zS-.105,X.BL-2*X.CORE,soffit-y-3.12,.21,zinc,'slab',M.wall,'hallLid');
+        box(x+X.CORE,y+3.12,fl.zG-.1,X.BL-2*X.CORE,soffit-y-3.12,.17,zinc,'slab',M.wall,'hallLid');
+        S.rect('y',soffit,x,m.z,right,z,material(rgb('#BEC7D0'),'slab',M.tiles,'hallLid'));
         // A narrow service corridor separates the racks from the exterior wall and risers.
         [x+X.CORE-.1,right-X.CORE].forEach(function(xw){
           box(xw,y,fl.zG,.1,3.18,fl.zH-fl.zG,C.partW,'slab',M.block);
@@ -162,6 +168,11 @@
           if(!ix){
             stop('hall',[px+2,y+1.6,pz+2],17,-2.5,.46,f);
             stop('aisle',[px-.8,y+1.2,pz+3],5.7,-3.01,.13,f);
+            var check=hi.pods[1]||pd;
+            var cx=check.px-G.COLD*.54, cz=check.za+Math.min(Math.max(1.45,check.zA-check.za-.8),4.6);
+            stop('inspection',[cx,y+.94,cz],4.19,-3.07,.085,f);
+            (S.staff||(S.staff=[])).push({type:'inspector',pts:[[cx,y+.016,cz],[cx,y+.016,cz]],mode:'still',spd:0,
+              col:rgb('#DD711F'),L:'int',f:f,yaw:2.48});
             stop('ports',[px+.5,y+X.rh+.58,pz+.7],8,-2.46,.44,f);
             stop('heads',[px,cy-.65,pz+1],10,.75,.38,f);
             stop('switch',[hi.hx0+1,y+1.6,hi.hz1-1-G.PER],10,-2.6,.55,f);
@@ -270,7 +281,54 @@
     });
     S.mod=-1; floor=0;
     var ox=X.ofc[0],oz=X.ofc[1];
-    stop('noc',[ox+6,1.78,oz+2.4],12,.33,.32,0);
+    // The NOC occupies the ground floor of the attached operations wing.
+    // Walls remain when the facade is removed. The ceiling cuts away from above.
+    stop('noc',[ox+6.22,1.85,oz+1.4],7.88,.055,.085,0);
+    var walnut=rgb('#906A52'), panel=rgb('#334459'), graphite=rgb('#222E40');
+    function room(x,y,z,w,h,d,c,m,L){box(ox+x,y,oz+z,w,h,d,c,'noc',m,L||'site');}
+    room(.22,.32,-.54,12.2,.039,10.26,rgb('#4F5A69'),M.tiles);
+    room(.24,.35,.32,12.2,3.83,.32,panel,M.clad);
+    room(.24,.35,.58,.17,3.83,9.22,panel,M.wall);
+    room(.25,.35,9.61,12.17,3.83,.18,rgb('#BCC5CE'),M.wall);
+    room(12.23,.35,.4,.17,3.83,5.86,panel,M.wall);
+    room(12.23,.35,7.52,.17,3.83,2.12,panel,M.wall);
+    room(12.23,2.66,6.25,.17,1.52,1.29,panel,M.wall);
+    room(12.26,.36,6.25,.08,2.29,1.27,steel,M.steel);
+    room(12.245,1.38,6.51,.02,1.06,.69,ink,M.glass);
+    room(12.18,1.35,6.36,.1,.034,.26,zinc,M.steel);
+    room(12.2,1.47,5.92,.04,.24,.15,ink);
+    room(12.18,1.65,5.94,.02,.028,.11,green,M.glow);
+    room(.4,.36,.62,11.86,.18,.4,ink);
+    room(.4,3.43,.61,11.86,.067,.16,C.light,M.glow);
+    for(var side=0;side<2;side++){
+      for(var j=0;j<8;j++)room(.47+side*10.61+j*.144,.53,.65,.091,2.86,.102,walnut,M.steel);
+      for(var j=0;j<5;j++)room(side?12.155:.43,.55,1.16+j, .06,2.79,.95,rgb('#4E6176'),M.clad);
+      room(side?12.15:.42,3.51,.6,.066,.048,9.07,C.light,M.glow);
+      room(side?12.16:.41,.36,.57,.065,.13,9.03,ink);
+    }
+    // Suspended acoustic tiles, linear luminaires, return grilles and a smoke detector.
+    S.rect('y',3.87,ox+.38,oz+.54,ox+12.26,oz+9.72,material(rgb('#B4BDC7'),'noc',M.tiles,'nocLid'));
+    for(var j=0;j<4;j++){
+      var zc=oz+1.52+j*2.12;
+      for(var i=0;i<3;i++){
+        var xc=ox+1.16+i*3.7;
+        S.rect('y',3.84,xc,zc,xc+2.96,zc+.18,material(C.light,'lamp',M.glow,'nocLid'));
+        S.rect('y',3.846,xc+.3,zc+.45,xc+1.35,zc+.92,material(steel,'noc',M.louvre,'nocLid'));
+      }
+    }
+    S.cyl(ox+6,3.795,oz+4.92,.102,.08,material(zinc,'vesda',M.steel,'nocLid'));
+    // Concealed floor tray, with separate data and alarm terminations at the video wall.
+    room(1.35,.38,.86,9.88,.16,.24,ink,M.tray);
+    for(var i=0;i<3;i++){
+      var xd=ox+3.2+3*i;
+      run([[ox+6,.21,oz+.89],[xd,.21,oz+.89],[xd,.21,oz+3.62],[xd,1.22,oz+3.62]],'noc',FC.data,'mon',.031,'site');
+      room(2.07+i*3,.79,3.56,2.26,.26,.082,graphite,M.clad);
+      for(var k=0;k<2;k++)room(2.09+3*i+k*2.11,.36,3.53,.095,.68,.58,steel,M.steel);
+      room(2+3*i,1.031,3.4,2.4,.037,.81,walnut,M.steel);
+      for(var q=0;q<13;q++)room(2.976+3*i+q*.034,1.138,3.898,.028,.005,.134,zipColour(q),M.grille);
+      S.blob(xd+.335,1.13,oz+4.02,.061,.4,material(ink,'noc',M.steel,'site'));
+    }
+    function zipColour(q){return q%4===0?steel:panel;}
     for(var i=0;i<3;i++) {
       var dx=ox+3.2+i*3;
       for(var j=-1;j<=1;j++){

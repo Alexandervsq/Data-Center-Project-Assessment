@@ -19,6 +19,12 @@ function check(r){
   console.log(r.id,plan.b+'×'+plan.n,plan.G.cool.tech,plan.G.air,ctx.p.hdPlat,s.nv,s.paths.length,s.meta.stops.length);
   assert.equal((s.n.rack||0)+(s.n.gpurack||0),ctx.R.cap.racks);
   assert.ok(s.meta.stops.every(x=>x.t.every(Number.isFinite)));
+  assert.equal(s.meta.stops.filter(x=>x.id==='floor').length,plan.b*plan.n);
+  const room=s.meta.stops.find(x=>x.id==='noc');
+  assert.ok(room && room.f===0 && room.t[1]+room.d*Math.sin(room.pit)<3.87);
+  assert.ok(Object.values(s.ch).some(x=>x.L==='nocLid' && x.n>0));
+  assert.equal(s.actors.filter(x=>x.type==='operator').length,3);
+  assert.equal(s.actors.filter(x=>x.type==='inspector').length,s.meta.stops.filter(x=>x.id==='inspection').length);
   assert.ok(s.paths.every(p=>p.pts.every(q=>q.length===3 && q.every(Number.isFinite))));
   assert.ok(s.paths.every(p=>p.gr<DC3DGL.NG));
   for(const stop of s.meta.stops.filter(s=>s.id==='hall')){
@@ -37,6 +43,13 @@ for(const path of fs.readFileSync('index.html','utf8').matchAll(/<script src="(a
   new vm.Script(fs.readFileSync(path[1],'utf8'),{filename:path[1]});
 }
 for(const r of DCDB.references.filter(r=>r.kind==='arch'))check(r);
+for(const [role,mesh] of Object.entries(DC3DGeo.ACT())){
+  const vertex=new Float32Array(mesh.v);
+  assert.ok(mesh.n>0 && mesh.n<65536 && mesh.ix.every(i=>i<mesh.n),role);
+  for(let i=0;i<vertex.length;i+=6){
+    assert.ok(Number.isFinite(vertex[i]+vertex[i+1]+vertex[i+2]+vertex[i+5]),role);
+  }
+}
 const edge=DCDB.references.find(r=>r.id==='A01');
 for(const cooling of ['DX','IEC']){
   check({id:cooling,input:{...edge.input,cooling,ov:{cooling:true}}});

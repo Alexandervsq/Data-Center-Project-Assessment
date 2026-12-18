@@ -29,6 +29,7 @@
   function actors(X) {
     var S = X.S, st = X.site, A = [], H = X.H, BL = X.BL, BW = X.BW, CORE = X.CORE, G = X.G, rnd = X.rnd;
     function add(o) { o.sc = o.sc || 1; o.f = o.f || 0; o.L = o.L || 'site'; o.ph = rnd() * 6; A.push(o); }
+    (S.staff||[]).forEach(add);
     /* guards: patrol inside the fence; one at the gate */
     var g0 = 4, fr = [[st.fx0 + g0, .02, st.fz0 + g0], [st.fx1 - g0, .02, st.fz0 + g0], [st.fx1 - g0, .02, st.fz1 - g0], [st.fx0 + g0, .02, st.fz1 - g0], [st.fx0 + g0, .02, st.fz0 + g0]];
     add({ type: 'person', pts: fr, spd: 1.3, mode: 'loop', col: NAVY });
@@ -43,17 +44,18 @@
       info.fl.forEach(function(fl, level){
         if(level===X.fTop || !fl.halls.length)return;
         var hall=fl.halls[0], pod=hall.pods[0], x=pod.px-G.COLD/2;
+        if(hall.pods.length===1) return;
         add({type:'worker',pts:[[x,hall.y,pod.za-.9],[x,hall.y,pod.zA+.55]],spd:.74,mode:'ping',hold:6,col:BLUE,f:level,L:'int'});
       });
       var hi = FL.halls[0];
-      if (hi && hi.pods[0]) { var pd = hi.pods[0], xa = pd.px - G.COLD / 2; add({ type: 'worker', pts: [[hi.hx0 + 1.6, yT, hi.hz1 - .8], [xa, yT, hi.hz1 - .8], [xa, yT, (pd.za + pd.zA) / 2]], spd: .9, mode: 'ping', hold: 9, col: bi ? VIS : BLUE, f: X.fTop, L: 'int' }); }
+      if (hi && hi.pods.length>1) { var pd = hi.pods[0], xa = pd.px - G.COLD / 2; add({ type: 'worker', pts: [[hi.hx0 + 1.6, yT, hi.hz1 - .8], [xa, yT, hi.hz1 - .8], [xa, yT, (pd.za + pd.zA) / 2]], spd: .9, mode: 'ping', hold: 9, col: bi ? VIS : BLUE, f: X.fTop, L: 'int' }); }
       var eA = FL.eA || {};
       if (eA.ups) add({ type: 'worker', pts: [[eA.ups[0], yT, eA.ups[2] - 1.2], [eA.ups[1], yT, eA.ups[2] - 1.2]], spd: .8, mode: 'ping', hold: 5, col: VIS, f: X.fTop, L: 'int' });
       if (bi < 3 && info.yard.gen.length) { var gA = info.yard.gen[0], gB = info.yard.gen[Math.min(info.yard.gen.length - 1, 6)]; add({ type: 'worker', pts: [[gA.x, .02, info.yard.zg + 1.6], [gB.x, .02, info.yard.zg + 1.6]], spd: .9, mode: 'ping', hold: 4, col: VIS }); }
       if (bi < 2 && info.an && info.an.ch && info.an.ch.length > 1) { var c0 = info.an.ch[0], c1 = info.an.ch[info.an.ch.length - 1]; add({ type: 'worker', pts: [[c0[0] - .6, .17, c0[1] - .8], [c1[0] - .6, .17, c1[1] - .8]], spd: .7, mode: 'ping', hold: 6, col: VIS, L: 'int' }); }
     });
     /* operators in the office, a cleaner on the forecourt */
-    var o = X.ofc; add({ type: 'person', pts: [[o[0] + 2, .37, o[1] + 6.5], [o[2] - 2, .37, o[1] + 6.5]], spd: 1, mode: 'ping', hold: 5, col: GREY });
+    var o = X.ofc; add({ type: 'person', pts: [[o[0] + 1.35, .37, o[1] + 6.22], [o[0] + 11.48, .37, o[1] + 6.22]], spd: 1, mode: 'ping', hold: 5, col: GREY });
     add({ type: 'person', pts: [[o[0] + 1, .02, o[3] + 1.5], [o[2], .02, o[3] + 1.5]], spd: .6, mode: 'ping', hold: 4, col: rgb('#0E7490') });
     /* traffic on the public road, a car arriving and parking, the fuel truck */
     var zA = st.fz1 + 20, zB = st.fz1 + 25, xL = st.fx0 - 140, xR = st.fx1 + 140, cars = [rgb('#B0302A'), rgb('#E9EBF2'), rgb('#202433'), rgb('#3F3CBB'), rgb('#8A90A6'), rgb('#2E6F8E')];
@@ -69,6 +71,9 @@
       var c = tr.length ? tr[Math.floor(rnd() * tr.length)] : [st.fx0, st.fz0], R = 30 + rnd() * 25, yb = 26 + rnd() * 12;
       for (var b = 0; b < 7; b++) add({ type: 'bird', circle: [c[0], yb + (b % 3) * 1.6, c[1], R + (b % 2) * 4], spd: .18 + fl * .04, t0: b * .05 + fl * .5, col: [60, 64, 74], sc: 1.4 });
     }
+    A.forEach(function(a,i) {
+      if(a.type==='person'||a.type==='worker') a.sc=[.986,1.025,.955,1.01,.967][i%5];
+    });
     S.actors = A;
   }
   g.DC3DLife = { environment: environment, actors: actors };
