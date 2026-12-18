@@ -49,7 +49,10 @@
     mon: { tags: ['noc', 'bms', 'epms', 'dcim', 'monzone', 'f3', 'f4', 'f6', 'fap', 'instr'], kind: 'sig', spd: 6, per: 5 },
     plume: { tags: ['tower', 'chiller', 'wue'], kind: 'plume' },
     warm: { tags: ['dry', 'fws', 'cdu', 'chiller', 'wue', 'trim'], kind: 'warm' },
-    exhaust: { tags: ['gen', 'fuel', 'o2', 'o3', 'o5'], kind: 'exhaust', idle: false }
+    exhaust: { tags: ['gen', 'fuel', 'o2', 'o3', 'o5'], kind: 'exhaust', idle: false },
+    fibre2: { tags: ['mmr', 'dcim'], kind: 'data', spd: 8, per: 6 },
+    alarm: { tags: ['fap', 'f3', 'f4', 'vesda', 'firezone', 'monzone'], kind: 'alarm', spd: 7, per: 4, idle: false },
+    refr: { tags: ['chiller', 'coolEff', 'instr', 'chw'], kind: 'refr', spd: 1.6, per: 2 }
   };
   function grp(S, name, extra) { var d = GROUPS[name]; var o = {}; Object.keys(d).forEach(function (k) { o[k] = d[k]; }); if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; }); o.idle = d.idle !== false; var id = S.group(name, o); S.groups[id].idle = o.idle; return id; }
 
@@ -65,7 +68,7 @@
     var hc = 0, empty = 0, show = null;
     pl.mods.forEach(function (m) { m.hall = []; var left = m.halls; for (var f = nf - 1; f >= 0; f--) { m.hall[f] = []; for (var s = 0; s < hpf; s++) { m.hall[f][s] = left-- > 0 ? hc++ : -1; if (m.hall[f][s] < 0) empty++; } } });
     var m0 = pl.mods[0], fTop = nf - 1;
-    var grpCache = {};
+    var grpCache = {}, rackSlot = null;
     function GR(name, extra) { if (grpCache[name] == null) grpCache[name] = grp(S, name, extra); return grpCache[name]; }
 
     /* ============================================================ building */
@@ -121,22 +124,54 @@
       out.y = y; out.za = za; out.zb = zb; out.xU = xU; out.xB = xB;
       return out;
     }
+    /* hall slots without IT on this floor become the support rooms every data center needs (no idle space) */
+    var SUPT = ['staging', 'office', 'store', 'control', 'workshop'], supN = 0, ROOMS = [];
+    var SUPNAME = { staging: ['Staging & build room — new IT is unpacked, assembled and burnt in before it goes to a hall', '上架准备间——新IT设备在进入机房前于此拆箱、组装与老化测试'],
+      office: ['Offices & meeting room for the site team', '现场团队办公室与会议室'], store: ['Spares store — critical spares for UPS, CRAH, switchgear, filters', '备件库——UPS、精密空调、开关柜、滤网等关键备件'],
+      control: ['Building control room — BMS, EPMS and security consoles of this building', '楼宇控制室——本栋BMS、EPMS与安防控制台'], workshop: ['Engineering workshop & tool store', '工程维修间与工具库'] };
+    function support(m, f, s, x0, x1, z0, z1, y) {
+      var type = SUPT[(supN++ + m.b) % SUPT.length], w = x1 - x0, d = z1 - z0, a, b;
+      S.box(x0 + .1, y - .04, z0 + .1, x1 - .1, y, z1 - .1, { c: rgb('#E9E6DF'), L: 'int', k: 'room', f: f, m: M.tiles, s: 1, fg: NOEDGE });
+      var dk = { c: rgb('#D9DCE6'), L: 'int', k: 'room', f: f, m: M.plain }, st = { c: C.steelL, L: 'int', k: 'room', f: f, m: M.steel }, scr = { c: C.screen, L: 'int', k: 'room', f: f, m: M.screen, fg: NOEDGE };
+      if (type === 'staging' || type === 'workshop') {
+        for (a = 0; a < Math.max(1, Math.floor(w / 6)); a++) {
+          var bx = x0 + 1.4 + a * 6; S.box(bx, y, z0 + 1.4, bx + 3, y + .9, z0 + 2.2, dk); S.box(bx + .2, y + .9, z0 + 1.5, bx + .7, y + 1.25, z0 + 1.6, scr);
+          EQ.person(S, bx + 1.5, z0 + 2.9, rgb(type === 'staging' ? '#2F6FA8' : '#C2410C'), { L: 'int', f: f, y: y });
+          for (b = 0; b < (type === 'staging' ? 2 : 1); b++) { var rx = bx + .4 + b * 1.3, rz = z0 + 4; S.box(rx, y + .12, rz, rx + .6, y + 2.12, rz + 1.1, { c: C.rack, L: 'int', k: 'room', f: f, m: M.rack, mt: M.plain }); S.box(rx + .05, y, rz + .05, rx + .55, y + .12, rz + 1.05, st); }
+          if (type === 'workshop') S.box(bx + 3.4, y, z0 + .3, bx + 4.6, y + 1.9, z0 + .9, { c: rgb('#C0392B'), L: 'int', k: 'room', f: f, m: M.cubicle });
+        }
+        for (a = 0; a < Math.max(2, Math.floor(w / 3)); a++) S.box(x0 + 1 + a * 2.6, y, z1 - 2.6, x0 + 2.2 + a * 2.6, y + .7 + (a % 3) * .35, z1 - 1.4, { c: rgb('#C8A06B'), L: 'int', k: 'room', f: f, m: M.cont });
+      } else if (type === 'store') {
+        for (a = 0; a < Math.max(1, Math.floor((d - 3) / 2.4)); a++) for (b = 0; b < Math.max(1, Math.floor((w - 2) / 3.2)); b++) {
+          var sx = x0 + 1 + b * 3.2, sz = z0 + 1.5 + a * 2.4; S.box(sx, y, sz, sx + 2.6, y + 2.4, sz + .7, { c: C.steelL, L: 'int', k: 'room', f: f, m: M.grille, mt: M.plain });
+          for (var sh = 0; sh < 3; sh++) S.box(sx + .1, y + .2 + sh * .78, sz + .05, sx + 2.5, y + .55 + sh * .78, sz + .65, { c: [190, 160, 110], L: 'int', k: 'room', f: f, m: M.cont, fg: NOEDGE });
+        }
+      } else {   /* office or control room: desks with screens facing a wall of monitors */
+        var nD = Math.max(1, Math.floor((w - 2) / 3)), rowsD = Math.max(1, Math.floor((d - 4) / 3.2));
+        if (type === 'control') S.box(x0 + 1, y + .6, z0 + .4, x1 - 1, y + 2.8, z0 + .55, { c: C.screen, L: 'int', k: 'room', f: f, m: M.screen });
+        for (a = 0; a < rowsD; a++) for (b = 0; b < nD; b++) {
+          var ex = x0 + 1.2 + b * 3, ez = z0 + 2.4 + a * 3.2; S.box(ex, y, ez, ex + 2.2, y + .75, ez + .9, dk); S.box(ex + .5, y + .75, ez + .1, ex + 1.5, y + 1.3, ez + .16, scr);
+          if ((a + b) % 2 === 0) EQ.person(S, ex + 1.1, ez + 1.5, rgb(type === 'control' ? '#1F2A44' : '#6B7280'), { L: 'int', f: f, y: y });
+        }
+        if (type === 'office') { S.box(x1 - 6, y, z1 - 4, x1 - 1.5, y + .75, z1 - 2, dk); S.box(x0 + .5, y, z1 - 5, x1 - .5, y + 2.6, z1 - 4.9, { c: C.glass, a: .45, L: 'int', k: 'room', f: f, m: M.glass }); }
+      }
+      S.pick([x0, y, z0, x1, y + 2.6, z1], 'room', f, 'int'); S.picks[S.picks.length - 1].tip = SUPNAME[type];
+      ROOMS.push({ type: type, m: m.b, f: f, box: [x0, y, z0, x1, y + 2.6, z1] });
+    }
     /* one data hall: rows, containment, overhead services, air-side units, CDUs; air streams in the showcase hall */
     function hall(m, f, s, h, det) {
       var hx0 = m.x + CORE + s * (hallX + WT), hx1 = hx0 + hallX, hz0 = m.z + Dn + GAL, hz1 = hz0 + hallZ, y = f * H + .15, yC = f * H + H - (nf === 1 ? 1.6 : .9);
       var raised = G.raised, list = h < 0 ? [] : rows.slice(h * perHall, (h + 1) * perHall), hd = list.some(function (r) { return r.hd; });
       S.box(hx0, y - .05, hz0, hx1, y, hz1, { c: h < 0 ? C.slab : C.hallF, L: 'int', k: 'hallfloor', f: f, m: h < 0 ? M.conc : (raised ? M.tiles : M.conc), pick: 1, s: 1, fg: NOEDGE });
-      if (!list.length) {   /* shell space for a later phase: marked out on the slab */
-        [[hx0 + 1, hz0 + 1, hx1 - 1, hz0 + 1.12], [hx0 + 1, hz1 - 1.12, hx1 - 1, hz1 - 1], [hx0 + 1, hz0 + 1, hx0 + 1.12, hz1 - 1], [hx1 - 1.12, hz0 + 1, hx1 - 1, hz1 - 1]].forEach(function (q) { S.box(q[0], y, q[1], q[2], y + .02, q[3], { c: C.partW, L: 'int', k: 'hallfloor', f: f, fg: NOEDGE, s: 1 }); });
-        return null;
-      }
+      if (!list.length) { support(m, f, s, hx0, hx1, hz0 - GAL, hz1, y); return null; }
       S.anchor('hallfloor', [(hx0 + hx1) / 2, y, (hz0 + hz1) / 2], f, 'int', m.b ? 0 : 3);
       var za = hz0 + G.ENDA, zmax = za, pods = [], q;
       for (q = 0; q * 2 < list.length; q++) {
         var px = hx0 + .6 + G.COLD + q * G.pitch, A = list[2 * q], B = list[2 * q + 1], nA = A.n, nB = B ? B.n : 0, zA = za + nA * rw, zB = za + nB * rw, zM = Math.max(zA, zB);
         /* cold aisle (perforated tiles on a raised floor) */
         S.box(px - G.COLD + .05, y, za - .6, px - .05, y + .015, zM + .6, { c: C.cold, L: 'int', k: 'hallfloor', f: f, m: raised ? M.perf : M.conc, s: 1, fg: NOEDGE });
-        EQ.rackRow(S, px, y, za, nA, rw, rd, rh, { face: 'w', hd: A.hd, f: f });
+        if (!rackSlot && m.b === 0 && f === fTop && q === 0 && nA > 2) { rackSlot = { x: px, z: za, y: y, f: f, hd: A.hd }; EQ.rackRow(S, px, y, za + rw, nA - 1, rw, rd, rh, { face: 'w', hd: A.hd, f: f }); }
+        else EQ.rackRow(S, px, y, za, nA, rw, rd, rh, { face: 'w', hd: A.hd, f: f });
         if (B) EQ.rackRow(S, px + rd + G.HOT, y, za, nB, rw, rd, rh, { face: 'e', hd: B.hd, f: f });
         S.count(A.hd ? 'gpurack' : 'rack', nA); if (B) S.count(B.hd ? 'gpurack' : 'rack', nB); S.count('rows', B ? 2 : 1);
         if (!q) { S.anchor(A.hd ? 'gpurack' : 'rack', [px + rd / 2, y + rh, (za + zA) / 2], f, 'int', m.b ? 0 : 4); S.anchor('rack', [px + rd / 2, y + rh, (za + zA) / 2], f, 'int', 0); }
@@ -231,13 +266,28 @@
       var halls = [];
       for (s = 0; s < hpf; s++) { var inf = hall(m, f, s, m.hall[f][s], det); if (inf) halls.push(inf); }
       var eA = eband(m, f, z0 + .3, zN - .1, 'A', det), eB = Ds ? eband(m, f, zH + .1, zS - .1, 'B', det) : null;
-      if (f === 0) {   /* meet-me rooms at both ends of the corridor */
+      var net = { er: [], hda: [] };
+      if (f === 0) {   /* entrance rooms A and B (carrier fibre, meet-me) at both ends, the main distribution area (core network) between them */
         [x0 + CORE + .6, x1 - CORE - 6.2].forEach(function (xa, ix) {
-          S.box(xa, yF, zS + .5, xa + 5.6, ph, zS + .7, po);
-          for (var r2 = 0; r2 < 3; r2++) S.box(xa + .7 + r2 * 1.5, yF, zS + 1.4, xa + 1.3 + r2 * 1.5, yF + 2.1, zS + 2.5, { c: C.mmr, L: 'int', k: 'mmr', f: 0, pick: 1, m: M.rack });
+          S.box(xa, yF, zS + .5, xa + 5.6, ph, zS + .7, po); S.box(xa + (ix ? 0 : 5.5), yF, zS + .5, xa + (ix ? .1 : 5.6), ph, z1 - .4, po);
+          for (var r2 = 0; r2 < 3; r2++) S.box(xa + .7 + r2 * 1.5, yF, zS + 1.4, xa + 1.3 + r2 * 1.5, yF + 2.1, zS + 2.5, { c: C.mmr, L: 'int', k: 'mmr', f: 0, pick: 1, m: r2 === 1 ? 36 : M.rack });
+          S.box(xa + .4, yF, z1 - 1.1, xa + 5, yF + 2.2, z1 - .5, { c: C.rack, L: 'int', k: 'mmr', f: 0, m: 36, pick: 1 });   /* optical distribution frame */
           if (!ix) S.anchor('mmr', [xa + 2.8, yF + 2.1, zS + 2], 0, 'int', m.b ? 0 : 4);
+          net.er.push([xa + 2.8, yF + 2.4, zS + 2]);
         });
+        if (x1 - x0 - 2 * CORE > 30) {
+          var mx0 = (x0 + x1) / 2 - 6;
+          S.box(mx0, yF, zS + .5, mx0 + .1, ph, z1 - .4, po); S.box(mx0 + 12, yF, zS + .5, mx0 + 12.1, ph, z1 - .4, po);
+          for (var r3 = 0; r3 < 6; r3++) S.box(mx0 + 1 + r3 * 1.7, yF, zS + 1.2, mx0 + 1.6 + r3 * 1.7, yF + 2.2, zS + 2.4, { c: C.rack, L: 'int', k: 'mda', f: 0, m: r3 % 2 ? 36 : M.rack, pick: 1 });
+          S.anchor('mda', [mx0 + 6, yF + 2.2, zS + 1.8], 0, 'int', m.b ? 0 : 3); net.mda = [mx0 + 6, yF + 2.4, zS + 1.8];
+        } else net.mda = net.er[0];
       }
+      /* horizontal distribution racks (hall switches) at the entry of every hall */
+      halls.forEach(function (hi) {
+        var hx = hi.hx0 + .15, hz = hi.hz1 - 1.6 - (G.PER || 0);
+        S.box(hx, hi.y, hz, hx + .6, hi.y + 2.2, hz + 1.2, { c: C.rack, L: 'int', k: 'mda', f: f, m: 36, pick: 1 });
+        net.hda.push([hx + .3, hi.y + 2.3, hz + .6, hi]);
+      });
       if (fs.gasZones && det > 0) {   /* clean-agent cylinder bank in the corridor */
         var gx = x1 - CORE - 10, gz = zS + .6;
         for (var a2 = 0; a2 < 8; a2++) S.cyl(gx + a2 * .38, yF, gz + .4, .15, 1.6, { c: C.agent, L: 'int', k: 'agent', f: f, seg: 8 });
@@ -245,7 +295,7 @@
       }
       /* fire alarm panel and VESDA detector next to the corridor door of the first hall */
       if (det > 1 && halls.length) { var h0 = halls[0]; S.box(h0.hx0 + .4, yF + 1.1, h0.hz1 - .12, h0.hx0 + 1.1, yF + 1.8, h0.hz1 - .02, { c: C.vesda, L: 'int', k: 'vesda', f: f, pick: 1 }); S.anchor('vesda', [h0.hx0 + .8, yF + 1.8, h0.hz1 - .1], f, 'int', m.b ? 0 : 2); }
-      return { halls: halls, eA: eA, eB: eB, zN: zN, zG: zG, zH: zH, zS: zS, yF: yF };
+      return { halls: halls, eA: eA, eB: eB, zN: zN, zG: zG, zH: zH, zS: zS, yF: yF, net: net, f: f };
     }
     /* ============================================================ roof, annex, yards */
     function roof(m, det) {
@@ -380,13 +430,13 @@
       return out;
     }
     /* ============================================================ modules */
-    var cableTo = [], officeBox = null, M0 = null, maxX = -1e9;
+    var cableTo = [], officeBox = null, M0 = null, maxX = -1e9, MODS = [], OFC = {};
     pl.mods.forEach(function (m) {
       S.mod = m.b;
       var det = m.b === 0 ? 2 : (big ? 1 : 2), info = { m: m, fl: [] };
       for (var f = 0; f < nf; f++) { facade(m, f); ghostFloor(m, f); info.fl[f] = interior(m, f, det); }
       info.roof = roof(m, det); info.yard = yard(m, det); info.an = annex(m, det); info.east = east(m, det, info.an);
-      if (!m.b) M0 = info;
+      if (!m.b) M0 = info; MODS.push(info);
       cableTo.push([m.x + BL / 2, m.z - 1.6 - (pl.tRows ? pl.tRows * (pl.ts + 1.6) : 0) + .6, m]);
       S.grow(m.x - 1, 0, m.z - pl.Dy, m.x + BL + pl.eastW, BH + 6, m.z + BW + (m.b ? 4 : pl.FRONT));
       S.pick([m.x, 0, m.z, m.x + BL, BH + .45, m.z + BW], 'bldg', 0, 'ext');
@@ -414,6 +464,9 @@
       for (var d2 = 0; d2 < 3; d2++) S.box(ox0 + 2 + d2 * 3, .35, oz0 + 3.4, ox0 + 4.4 + d2 * 3, 1.1, oz0 + 4.2, { c: C.desk, L: 'site', k: 'noc', pick: 1 });
       for (d2 = 0; d2 < 3; d2++) EQ.person(S, ox0 + 3.2 + d2 * 3, oz0 + 4.8, null, { y: .35 });
       S.anchor('noc', [ox0 + 6, 3.3, oz0 + 1], 0, 'site', 3); S.anchor('office', [ox0 + ow / 2, nfl * oh + .6, oz0 + 6], 0, 'site', 1);
+      /* fire control room by the entrance: fire alarm control panel (FACP) and the security desk */
+      S.box(ex - 6, .35, oz1 - 4.2, ex - 5.3, 2.2, oz1 - 2.6, { c: C.fire, L: 'site', k: 'fap', m: M.cubicle, pick: 1 }); S.box(ex - 4.6, .35, oz1 - 4.2, ex - 1, 1.1, oz1 - 3.3, { c: C.desk, L: 'site', k: 'fap' });
+      S.anchor('fap', [ex - 5.6, 2.2, oz1 - 3.4], 0, 'site', 2); EQ.person(S, ex - 2.8, oz1 - 2.4, rgb('#22314F'), { y: .35 }); OFC.fap = [ex - 5.6, 1.6, oz1 - 3.4]; OFC.noc = [ox0 + 6, 2, oz0 + 1.2];
       EQ.person(S, ex + 1.5, oz1 + 5, rgb('#2F3A5C')); EQ.person(S, ex + 6.5, oz1 + 6.2, rgb('#5D6280'));
       /* loading dock with roller doors, canopy and a delivery truck */
       var dx = m.x + BL - CORE - 9;
@@ -426,60 +479,12 @@
       officeBox = [ox0, oz0, ox1, oz1 + 4, ex];
     })();
 
-    /* ============================================================ PLN connection, MV switchroom, BESS, fire water */
-    var kv = hv.kv || 20, gis = kv > 20, circ = hv.circ || 2, mvB = (hv.mv && hv.mv.boards) || 2;
-    var nHT = gis && hv.ht ? (hv.ht.total || ((hv.ht.n || 1) + (hv.ht.r || 0))) : 0, nIBT = hv.ibt ? (hv.ibt.total || 2) : 0;
-    var gx1 = -16, gz0 = m0.z - pl.Dy + 2, feeds = [], gantry = null, plnPath = [], mvW = 10, mvL = cl(7 + 2.4 * mvB, 10, 44), mvx0, mvz0, kx0, kz0;
-    if (!gis) {
-      kx0 = gx1 - 14 - mvW; kz0 = gz0 + 2;
-      S.box(kx0, 0, kz0, kx0 + 4.4, 3.4, kz0 + 7.6, { c: C.sub, t: C.subR, L: 'site', k: 'sub', m: M.wall, pick: 1 });
-      for (i = 0; i < 3; i++) S.box(kx0 - .08, .3, kz0 + .7 + i * 2.3, kx0, 2.6, kz0 + 2.4 + i * 2.3, { c: C.louvre, L: 'site', k: 'sub', m: M.louvre });
-      S.anchor('sub', [kx0 + 2.2, 3.4, kz0 + 3.8], 0, 'site', 3);
-      for (i = 0; i < circ; i++) feeds.push(kz0 + 1.2 + i * (5.2 / Math.max(1, circ - 1 || 1)));
-      mvx0 = kx0 + 7.5; mvz0 = kz0;
-    } else {
-      var nT2 = nHT + nIBT, sz0 = gz0, sx1 = gx1, gisL = cl(12 + 3.2 * (circ + nT2), 18, 64), sx0 = sx1 - 58, sz1 = sz0 + Math.max(gisL + 10, nT2 * 12 + 12);
-      S.box(sx0, 0, sz0, sx1, .05, sz1, { c: C.yard, L: 'site', k: 'sub', m: M.gravel, s: 1, fg: NOEDGE });
-      var so = { c: C.mesh, a: .5, L: 'site', k: 'sub', m: M.mesh, fg: NOEDGE };
-      S.box(sx0, 0, sz0, sx1, 2.6, sz0 + .05, so); S.box(sx0, 0, sz1 - .05, sx1, 2.6, sz1, so); S.box(sx0, 0, sz0, sx0 + .05, 2.6, sz1, so); S.box(sx1 - .05, 0, sz0, sx1, 2.6, sz1, so);
-      var gxa = sx0 + 14;
-      S.box(gxa, 0, sz0 + 5, gxa + 14, 11, sz0 + 5 + gisL, { c: C.sub, t: C.subR, L: 'site', k: 'sub', m: M.wall, mt: M.roof, pick: 1 });
-      for (i = 0; i * 4.5 + 7 < gisL; i++) S.box(gxa + 14.02, 6.8, sz0 + 7 + i * 4.5, gxa + 14.12, 9.2, sz0 + 9.6 + i * 4.5, { c: C.glass, L: 'site', k: 'sub', m: M.glass });
-      S.anchor('sub', [gxa + 7, 11, sz0 + 5 + gisL / 2], 0, 'site', 3);
-      for (i = 0; i < nT2; i++) {
-        var bg = i < nIBT, tz = sz0 + 5 + i * 12, tx0 = gxa + 19, tl = bg ? 8 : 6.5, tw = bg ? 5.5 : 4.5, th = bg ? 5.2 : 4.4;
-        EQ.txOil(S, tx0, tz, tl, tw, th, { k: 'sub', big: bg });
-        if (i < nT2 - 1) S.box(tx0 - .6, 0, tz + tw + 2.3, tx0 + tl + 3.2, th + 2, tz + tw + 2.7, { c: C.bund, L: 'site', k: 'sub', m: M.conc });
-      }
-      gantry = [sx0 + 5, sz0 + 7, sz0 + 7 + Math.max(10, gisL - 4)];
-      [gantry[1], gantry[2]].forEach(function (z) { S.box(gantry[0] - .3, 0, z - .3, gantry[0] + .3, 16, z + .3, { c: C.steel, L: 'site', k: 'sub', m: M.steel }); });
-      S.box(gantry[0] - .35, 15.3, gantry[1], gantry[0] + .35, 16, gantry[2], { c: C.steel, L: 'site', k: 'sub', m: M.steel });
-      mvx0 = sx0 + 2; mvz0 = sz1 + 5;
-    }
-    S.box(mvx0, 0, mvz0, mvx0 + mvW, 5, mvz0 + mvL, { c: C.mv, t: C.subR, L: 'site', k: 'mvsg', m: M.wall, mt: M.roof, pick: 1 });
-    for (i = 0; i * 3.2 + 2.6 < mvL; i++) S.box(mvx0 + mvW, 2.6, mvz0 + 1 + i * 3.2, mvx0 + mvW + .1, 4.1, mvz0 + 3 + i * 3.2, { c: C.louvre, L: 'site', k: 'mvsg', m: M.louvre });
-    S.anchor('mvsg', [mvx0 + mvW / 2, 5, mvz0 + mvL / 2], 0, 'site', 3);
-    /* buried MV routes from the switchroom to every transformer yard */
-    var gMV = GR('mvring'), mvRoutes = [];
-    cableTo.forEach(function (q, ix) {
-      var sx = mvx0 + mvW, sz = mvz0 + 2 + (ix % 12) * .9, ex = q[0], ez = q[1];
-      S.box(sx, 0, sz - .45, ex + .45, .06, sz + .45, { c: C.pave, L: 'site', k: 'cable', m: M.pave, pick: 1, s: 1, fg: NOEDGE });
-      S.box(ex - .45, 0, Math.min(sz, ez), ex + .45, .06, Math.max(sz, ez), { c: C.pave, L: 'site', k: 'cable', m: M.pave, pick: 1, s: 1, fg: NOEDGE });
-      var path = [[sx, .25, sz], [ex, .25, sz], [ex, .25, ez]]; mvRoutes.push(path);
-      S.flow(gMV, path, .22, FC.mv, { L: 'site', k: 'cable' });
-      if (!ix) S.anchor('cable', [(sx + ex) / 2, .1, sz], 0, 'site', 0);
-    });
-    var bz = mvz0 + mvL + 4, bessPts = [];
-    if (el.bess && el.bess.containers) {
-      for (i = 0; i < el.bess.containers; i++) { var bxx = mvx0 - 4 + (i % 3) * 13.4, bzz = bz + Math.floor(i / 3) * 4.8; EQ.bess(S, bxx, bzz, {}); bessPts.push([bxx + 6, 1.4, bzz + 1.2]); }
-      S.anchor('bess', [mvx0 + 2, 2.9, bz + 1.2], 0, 'site', 2); S.count('bess', el.bess.containers);
-      var gB = GR('bess'); bessPts.slice(0, 6).forEach(function (q) { S.flow(gB, [[q[0], 1.2, q[2] + 1.4], [q[0], .3, q[2] + 1.4], [q[0], .3, mvz0 + mvL + 1], [mvx0 + mvW / 2, .3, mvz0 + mvL + 1], [mvx0 + mvW / 2, 1.5, mvz0 + mvL]], .14, FC.batt, { L: 'site', k: 'bess' }); });
-    }
-    /* fire pump house and fire-water tanks beyond the last module */
-    var b0 = S.bb.slice(), fpx = b0[3] + 10, fpz = m0.z - pl.Dy + 4;
-    S.box(fpx, 0, fpz, fpx + 7, 4.4, fpz + 9, { c: C.fireL, t: C.fire, L: 'site', k: 'fire', m: M.block, mt: M.roof, pick: 1 });
-    [0, 1].forEach(function (a3) { S.cyl(fpx + 12 + a3 * 9, 0, fpz + 4.5, 4, 8, { c: C.fire, t: C.fireL, L: 'site', k: 'fire', m: M.tank, pick: 1, seg: 24 }); });
-    S.anchor('fire', [fpx + 3.5, 4.4, fpz + 4.5], 0, 'site', 3);
+    /* ============================================================ systems: PLN connection and substation, fire plant (assets/js/sim3d-sys.js) */
+    var SYS = g.DC3DSys, X = { S: S, c: c, pl: pl, G: G, R: R, p: p, el: el, me: me, cap: cap, sp: sp, hv: hv, fs: fs, rnd: rnd, GR: GR, FC: FC, AIRC: AIRC, AIRH: AIRH, EQ: EQ, C: C, M: M,
+      MODS: MODS, M0: M0, m0: m0, nf: nf, nb: nb, H: H, BH: BH, BL: BL, BW: BW, CORE: CORE, Dn: Dn, Ds: Ds, Dc: Dc, GAL: GAL, rw: rw, rd: rd, rh: rh, air: air, liq: liq, unit: unit, fTop: fTop,
+      cableTo: cableTo, ofc: officeBox, OFC: OFC, ROOMS: ROOMS, maxX: maxX, big: big, rackSlot: rackSlot };
+    var sub = SYS.substation(X), gis = sub.gis, kx0 = sub.kx0, feeds = sub.feeds; X.sub = sub;
+    X.fp = SYS.firePlant(X);
 
     /* ============================================================ roads, parking, fence, gate, cameras, lamps, trees */
     var bb = S.bb.slice(), RW = 7.5, rx0 = bb[0] - 5, rz0 = bb[2] - 5, rx1 = bb[3] + 5, rz1 = bb[5] + 5;
@@ -495,6 +500,11 @@
     S.box(pkx0, 0, pz0, pkx0 + pw + 2, .04, pz1, { c: C.park, L: 'site', k: 'road', m: M.asphalt, s: 1, fg: NOEDGE });
     for (i = 0; i <= Math.ceil(nSt / 2); i++) { S.box(pkx0 + 1 + i * stW - .06, .04, pz0 + .5, pkx0 + 1 + i * stW + .06, .06, pz0 + 5.5, { c: C.mark, L: 'site', k: 'road', m: M.mark, s: 1, fg: NOEDGE }); S.box(pkx0 + 1 + i * stW - .06, .04, pz1 - 5.5, pkx0 + 1 + i * stW + .06, .06, pz1 - .5, { c: C.mark, L: 'site', k: 'road', m: M.mark, s: 1, fg: NOEDGE }); }
     for (i = 0; i < nSt; i++) { if (rnd() < .28) continue; var cxp = pkx0 + 1 + (i % Math.ceil(nSt / 2) + .5) * stW, czp = i < nSt / 2 ? pz0 + 3 : pz1 - 3; EQ.car(S, cxp, czp, 0, C.car[Math.floor(rnd() * C.car.length)]); }
+    /* motorbike parking under a shelter, as on every Indonesian site */
+    var mbx = pkx0 + pw + 3.5, mbz = pz0 + 1;
+    S.box(mbx, 2.6, mbz, mbx + 7, 2.8, mbz + 15, { c: C.parapet, L: 'site', k: 'road', m: M.roof });
+    [[mbx + .1, mbz + .1], [mbx + 6.8, mbz + .1], [mbx + .1, mbz + 14.8], [mbx + 6.8, mbz + 14.8]].forEach(function (q) { S.box(q[0], 0, q[1], q[0] + .1, 2.6, q[1] + .1, { c: C.steel, L: 'site', k: 'road', fg: NOEDGE }); });
+    for (i = 0; i < 18; i++) { if (rnd() < .25) continue; var bxm = mbx + 1 + (i % 2) * 3.6, bzm = mbz + .8 + Math.floor(i / 2) * 1.55, mc = C.car[Math.floor(rnd() * C.car.length)]; S.box(bxm, .25, bzm, bxm + 1.9, .85, bzm + .35, { c: mc, L: 'site', k: 'car', fg: NOEDGE }); S.box(bxm + .3, .85, bzm + .05, bxm + 1, 1.05, bzm + .3, { c: C.fanD, L: 'site', k: 'car', fg: NOEDGE }); }
     var fx0 = rx0 - RW - 14, fz0 = rz0 - RW - 14, fx1 = rx1 + RW + 14, fz1 = Math.max(rz1 + RW + 14, pz1 + 10);
     if (!gis) fx0 = Math.min(fx0, kx0 - 34);
     /* the fence encloses at least the land of the assessment (KDB rule), or the available site */
@@ -512,11 +522,12 @@
       for (var a4 = 0; a4 <= n; a4++) { var x = x0 + (x1 - x0) * a4 / n, z = z0 + (z1 - z0) * a4 / n; S.box(x - .05, 0, z - .05, x + .05, FH + .3, z + .05, ko); }
       if (Math.abs(z1 - z0) < .01) S.box(x0, .1, z0 - .01, x1, FH, z0 + .01, { c: C.mesh, a: .9, L: 'site', k: 'fence', m: M.mesh, fg: NOEDGE });
       else S.box(x0 - .01, .1, z0, x0 + .01, FH, z1, { c: C.mesh, a: .9, L: 'site', k: 'fence', m: M.mesh, fg: NOEDGE });
+      S.pipe([[x0, FH + .25, z0], [x1, FH + .25, z1]], .03, { c: C.steelL, k: 'fence', fg: NOEDGE, seg: 4 });
       S.pick([Math.min(x0, x1) - .3, 0, Math.min(z0, z1) - .3, Math.max(x0, x1) + .3, FH, Math.max(z0, z1) + .3], 'fence', 0, 'site');
     }
     fenceRun(fx0, fz0, fx1, fz0); fenceRun(fx1, fz0, fx1, fz1); fenceRun(fx0, fz0, fx0, fz1); fenceRun(fx0, fz1, gateX - 7, fz1); fenceRun(gateX + 7, fz1, fx1, fz1);
     S.anchor('fence', [fx0 + (gateX - fx0) * .4, FH, fz1], 0, 'site', 3);
-    /* gate: sliding gate, barrier arms, road blockers, guardhouse, bollards */
+    /* gate: sliding gate, barrier arms, road blockers, guardhouse, bollards, a sign */
     S.box(gateX - 7, 0, fz1 - .1, gateX - 5.4, 2.5, fz1 + .1, { c: C.fence, L: 'site', k: 'gate', m: M.steel, pick: 1 });
     [-1, 1].forEach(function (sd) {
       var bx = gateX + sd * 3.4, zb = fz1 - 3;
@@ -529,14 +540,14 @@
     S.box(ghx, 0, ghz, ghx + 4.2, 3.2, ghz + 6.2, { c: C.guard, L: 'site', k: 'gate', m: M.wall, pick: 1 });
     S.box(ghx - .5, 3.2, ghz - .5, ghx + 4.7, 3.5, ghz + 6.7, { c: C.brand, L: 'site', k: 'gate', fg: NOEDGE });
     S.box(ghx - .08, 1.1, ghz + 1, ghx, 2.6, ghz + 5.2, { c: C.glass, L: 'site', k: 'gate', m: M.glass });
-    EQ.person(S, ghx - 1.2, ghz + 4, rgb('#22314F'));
     S.anchor('gate', [ghx + 2.1, 3.5, ghz + 3], 0, 'site', 3);
     [-5.8, -4.6, 4.6, 5.8].forEach(function (dx) { S.cyl(gateX + dx, 0, fz1 + 1.3, .15, .95, { c: C.cam, L: 'site', k: 'gate', seg: 8 }); });
+    S.box(gateX - 13, 0, fz1 + 3.5, gateX - 12.6, 3.4, fz1 + 3.9, { c: C.steel, L: 'site', k: 'gate', fg: NOEDGE }); S.box(gateX - 15.5, 2, fz1 + 3.45, gateX - 10.1, 3.6, fz1 + 3.55, { c: C.brand, L: 'site', k: 'gate', fg: NOEDGE });
     /* cameras on poles: fence corners and runs, the gate, building corners */
     var cams = [[fx0 + 1.5, fz0 + 1.5], [fx1 - 1.5, fz0 + 1.5], [fx1 - 1.5, fz1 - 1.5], [fx0 + 1.5, fz1 - 1.5], [gateX - 8, fz1 - 1.5], [gateX + 8.5, fz1 - 1.5]], st = Math.max(48, (fx1 - fx0 + fz1 - fz0) / 18);
     for (var xc = fx0 + st; xc < fx1 - st / 2; xc += st) { cams.push([xc, fz0 + 1.5]); if (Math.abs(xc - gateX) > 12) cams.push([xc, fz1 - 1.5]); }
     for (var zc = fz0 + st; zc < fz1 - st / 2; zc += st) { cams.push([fx0 + 1.5, zc]); cams.push([fx1 - 1.5, zc]); }
-    pl.mods.slice(0, 4).forEach(function (m) { cams.push([m.x - 1.8, m.z + BW + 1.8], [m.x + BL + 1.8, m.z - 1.8]); });
+    pl.mods.forEach(function (m) { cams.push([m.x - 1.8, m.z + BW + 1.8], [m.x + BL + 1.8, m.z - 1.8]); });
     cams.forEach(function (q, ix) {
       S.cyl(q[0], 0, q[1], .1, 6, { c: C.cam, L: 'site', k: 'cctv', seg: 6, fg: NOEDGE });
       S.box(q[0] - .1, 5.6, q[1] - .12, q[0] + .6, 5.92, q[1] + .12, { c: C.mark, L: 'site', k: 'cctv', m: M.clad });
@@ -544,185 +555,31 @@
       if (ix === 3) S.anchor('cctv', [q[0], 6, q[1]], 0, 'site', 3);
     });
     S.count('cctv', cams.length);
-    /* lamps along the ring road */
     var lsp = cl((fx1 - fx0) / 14, 24, 40);
     for (var xl = rx0 + 8; xl < rx1 - 4; xl += lsp) { EQ.lamp(S, xl, rz1 + RW + 1, 7, { arm: -1 }); EQ.lamp(S, xl, rz0 - RW - 1, 7, { arm: 1 }); }
-    /* fibre: carrier manholes on opposite sides, ducts to the meet-me rooms */
-    var fib = GR('fibre'), mh = [[fx0 + 7, fz1 - 7, m0.x + CORE + 3.4, m0.z + BW - .5], [fx1 - 7, fz0 + 7, m0.x + BL - CORE - 3.4, m0.z + .5]];
-    mh.forEach(function (q, ix) {
-      S.box(q[0] - .7, 0, q[1] - .7, q[0] + .7, .2, q[1] + .7, { c: C.mmr, L: 'site', k: 'mmr', m: M.steel, pick: 1 });
-      S.flow(fib, [[q[0], .3, q[1]], [q[2], .3, q[1]], [q[2], .3, q[3]]], .14, FC.data, { L: 'site', k: 'mmr' });
-      if (!ix) S.anchor('mmr', [q[0], .2, q[1]], 0, 'site', 0);
-    });
-    /* PLN incoming: buried feeders, or overhead lines on lattice towers to the gantry */
-    var gP = GR('pln');
-    if (!gis) {
-      feeds.forEach(function (z) { S.box(fx0 - 40, 0, z - .35, kx0, .06, z + .35, { c: C.pave, L: 'site', k: 'sub', m: M.pave, pick: 1, s: 1, fg: NOEDGE }); S.flow(gP, [[fx0 - 40, .25, z], [kx0, .25, z]], .24, FC.hv, { L: 'site', k: 'sub' }); });
-      S.box(kx0 + 4.4, 0, kz0 + 3.4, mvx0, .06, kz0 + 4.2, { c: C.pave, L: 'site', k: 'cable', m: M.pave, s: 1, fg: NOEDGE });
-      S.flow(gP, [[kx0 + 4.4, .3, kz0 + 3.8], [mvx0, .3, kz0 + 3.8]], .24, FC.hv, { L: 'site', k: 'sub' });
-    } else {
-      var th2 = kv >= 500 ? 54 : (kv >= 150 ? 42 : 32), zt = (gantry[1] + gantry[2]) / 2, t1 = EQ.pylon(S, fx0 - 30, zt, th2, 8.5, { k: 'sub' }), t2 = EQ.pylon(S, fx0 - 115, zt, th2, 8.5, { k: 'sub' });
-      var gpts = []; for (i = 0; i < 6; i++) gpts.push([gantry[0], 15, gantry[1] + (gantry[2] - gantry[1]) * (i + .5) / 6]);
-      t1.forEach(function (a5, ix) { var w1 = EQ.wire(S, t2[ix], a5, 5.5, { k: 'sub' }), w2 = EQ.wire(S, a5, gpts[ix % 6], 3.2, { k: 'sub' }); if (ix % 2 === 0) S.flow(gP, w1.concat(w2.slice(1)), .16, FC.hv, { L: 'site', k: 'sub' }); });
-      S.flow(gP, [[gantry[0], 15, zt], [gantry[0] + 6, 4, zt], [gantry[0] + 9, .5, zt], [mvx0 + mvW / 2, .5, zt], [mvx0 + mvW / 2, .5, mvz0], [mvx0 + mvW / 2, 2, mvz0 + 1]], .26, FC.hv, { L: 'site', k: 'sub' });
-    }
+    X.site = { fx0: fx0, fz0: fz0, fx1: fx1, fz1: fz1, gateX: gateX, pz0: pz0, pz1: pz1, rx0: rx0, rz0: rz0, rx1: rx1, rz1: rz1, RW: RW, pkx0: pkx0, pw: pw, FH: FH, ghx: ghx, ghz: ghz, cams: cams, mbx: mbx, mbz: mbz };
+    SYS.incoming(X);
     /* trees between the ring road and the fence; shrubs by the office */
     var tsp = cl((fx1 - fx0 + fz1 - fz0) / 60, 9, 16), trs = [];
-    for (var xt = fx0 + 6; xt < fx1 - 5; xt += tsp) { trs.push([xt, fz0 + 6]); if ((xt < pkx0 - 4 || xt > pkx0 + pw + 6) && Math.abs(xt - gateX) > 14) trs.push([xt, fz1 - 6]); }
+    for (var xt = fx0 + 6; xt < fx1 - 5; xt += tsp) { trs.push([xt, fz0 + 6]); if ((xt < pkx0 - 4 || xt > mbx + 10) && Math.abs(xt - gateX) > 14) trs.push([xt, fz1 - 6]); }
     for (var zt2 = fz0 + 6 + tsp; zt2 < fz1 - 6; zt2 += tsp) { trs.push([fx1 - 6, zt2]); if (gis || zt2 > (feeds[feeds.length - 1] || 0) + 7 || zt2 < (feeds[0] || 0) - 7) trs.push([fx0 + 6, zt2]); }
     if (trs.length > 900) trs = trs.filter(function (q, ix) { return ix % 2 === 0; });
     trs.forEach(function (q) { EQ.tree(S, q[0] + (rnd() - .5) * 2, q[1] + (rnd() - .5) * 2, rnd, 1); });
     for (i = 0; i < 8; i++) S.blob(ofc[0] + 2 + i * 3.2, .6, ofc[3] + 3.5, 1.1, .7, { c: C.leaf[i % C.leaf.length], k: 'tree', m: M.leaf, jit: .2 }, rnd);
+    X.trees = trs;
+    if (g.DC3DLife) g.DC3DLife.environment(X);
 
-    /* ============================================================ process flows of the showcase building (module 0) and particles */
-    S.mod = 0;
-    var Y = M0.yard, A0 = M0.an, F0 = M0.fl[fTop], eA = F0.eA, x0b = m0.x, z0b = m0.z, x1b = x0b + BL, yT = fTop * H;
-    var gTx = GR('txlv'), gLU = GR('lvups'), gBus = GR('bus'), gUB = GR('upsbat'), gGen = GR('gen'), gFuel = GR('fuel');
-    /* transformers → LV boards (riser up the north wall to the top floor) */
-    var lvX = eA && eA.lv ? (eA.lv[0] + eA.lv[1]) / 2 : x0b + CORE + 4, lvZ = eA && eA.lv ? eA.lv[2] - .4 : z0b + 2, upsX = eA && eA.ups ? (eA.ups[0] + eA.ups[1]) / 2 : lvX + 8, upsZ = eA && eA.ups ? eA.ups[2] - .4 : lvZ;
-    var yO = yT + Math.min(H - .6, 3.4) - .2;
-    var IN = { L: 'int', f: fTop }, SP = { L: 'span', f: 0 };
-    function o2(base, k) { return { L: base.L, f: base.f, k: k }; }
-    Y.tx.slice(0, Math.min(6, Y.tx.length)).forEach(function (q, ix) {
-      var wx = q[0];
-      S.flow(gTx, [[wx, 1.2, q[1]], [wx, 1.2, z0b - .4], [wx, yO, z0b - .4], [wx, yO, lvZ], [lvX + (ix - 2) * .4, yO, lvZ], [lvX + (ix - 2) * .4, yT + 2.4, lvZ + .4]], .14, FC.lv, o2(SP, 'tx'));
-    });
-    if (eA && eA.lv && eA.ups) S.flow(gLU, [[lvX, yT + 2.4, lvZ + .4], [lvX, yO, lvZ], [upsX, yO, upsZ], [upsX, yT + 2.2, upsZ + .4]], .14, FC.lv, o2(IN, 'lv'));
-    if (eA && eA.ups && eA.batt) { var bX = (eA.batt[0] + eA.batt[1]) / 2, bZ = eA.batt[2] - .4; S.flow(gUB, [[upsX, yT + 2.2, upsZ + .4], [upsX + .3, yO - .3, upsZ], [bX, yO - .3, bZ], [bX, yT + 2.1, bZ + .4]], .13, FC.batt, o2(IN, 'ups')); }
-    /* UPS → busways over the rows of the showcase halls (A from band A; B from band B, or band A when there is none) */
-    F0.halls.slice(0, 2).forEach(function (hi) {
-      hi.pods.slice(0, 6).forEach(function (pd) {
-        var yB = hi.y + rh + 1.12;
-        S.flow(gBus, [[upsX, yO, upsZ], [upsX, yO, F0.zN + .4], [pd.px + .25, yO, F0.zN + .4], [pd.px + .25, yB + .2, pd.za - .2], [pd.px + .25, yB + .2, pd.zA]], .09, FC.busA, o2(IN, 'busway'));
-        var zBsrc = Ds ? F0.zH + .4 : F0.zN + .6;
-        S.flow(gBus, [[upsX + 1, yO, Ds ? F0.zS - .6 : upsZ], [upsX + 1, yO, zBsrc], [pd.px + rd - .25, yO, zBsrc], [pd.px + rd - .25, yB + .45, Ds ? pd.zA + .2 : pd.za - .2], [pd.px + rd - .25, yB + .45, Ds ? pd.za : pd.zA]], .09, FC.busB, o2(IN, 'busway'));
-      });
-    });
-    /* generators → LV (alternate supply through the ATS) and fuel to the gensets */
-    Y.gen.slice(0, Math.min(8, Y.gen.length)).forEach(function (q) {
-      S.flow(gGen, [[q.x, 1.2, q.z], [q.x, 1.2, Y.zg + 1], [q.x + .6, 1.2, Y.zg + 1], [q.x + .6, 1.2, z0b - .4], [q.x + .6, yO, z0b - .4], [lvX + 1.5, yO, lvZ], [lvX + 1.5, yT + 2.4, lvZ + .4]], .14, FC.gen, o2(SP, 'gen'));
-    });
-    if (Y.tanks.length && Y.gen.length) Y.gen.slice(0, Math.min(8, Y.gen.length)).forEach(function (q, ix) { if (ix % 2) return; S.flow(gFuel, [[Y.tanks[0][0], .3, Y.fz0 - .3], [Y.tanks[0][0], .3, Y.zg + 1.8], [q.x + .9, .3, Y.zg + 1.8], [q.x + .9, .3, q.z]], .1, FC.fuel, { L: 'site', k: 'fuel' }); });
-    /* cooling water: plant annex → riser at the east wall → gallery of the top floor → air units; condenser water to the roof towers */
-    var gCHW = GR('chw'), gCW = GR('cw'), gFW = GR('fw'), gTCS = GR('tcs'), gTES = GR('tes'), gPHE = GR('phe'), gMKP = GR('mkp');
-    var hiS = F0.halls[0];
-    if (hiS && (air === 'WCCH' || air === 'ACCH') && hiS.units.length && unit !== 'iec' && !liq) {
-      var wallU = unit === 'fanwall', rx = x1b - .8, zr = wallU ? F0.zG - .6 : hiS.hz1 - 1.7, yG = wallU ? yT + Math.min(H - .8, 4.4) : hiS.yC + .2;
-      var srcX = A0.hx != null ? A0.hx : x1b + 2, srcY = A0.yS != null ? A0.yS : 3, uu = hiS.units;
-      if (A0.hx == null) {   /* air-cooled chillers on the roof feed the risers from above */
-        var ac0 = M0.roof.items.filter(function (it) { return it.k === 'achill'; })[0] || M0.east.items.filter(function (it) { return it.k === 'achill'; })[0];
-        if (ac0) { srcX = ac0.x + ac0.w / 2; srcY = ac0.y + .8; }
-      }
-      S.flow(gCHW, [[srcX, srcY, z0b + BW / 2], [srcX, srcY, zr], [rx, srcY, zr], [rx, yG, zr], [uu[0][0], yG, zr], [uu[uu.length - 1][0], yG, zr]], .2, FC.chws, o2(SP, 'pipes'));
-      S.flow(gCHW, [[uu[uu.length - 1][0], yG + .55, zr - .5], [uu[0][0], yG + .55, zr - .5], [rx - .5, yG + .55, zr - .5], [rx - .5, srcY + .6, zr - .5], [srcX + .9, srcY + .6, zr - .5], [srcX + .9, srcY + .6, z0b + BW / 2]], .2, FC.chwr, o2(SP, 'pipes'));
-      uu.slice(0, 8).forEach(function (u) {
-        if (wallU) S.flow(gCHW, [[u[0], yG, zr], [u[0], yG, u[2] - 1.2], [u[0], u[1], u[2] - 1.2]], .08, FC.chws, o2(IN, 'crah'));
-        else S.flow(gCHW, [[u[0], yG, zr], [u[0], yG, u[2] + .4], [u[0], u[1] + 1.2, u[2] + .4]], .08, FC.chws, o2(IN, 'crah'));
-      });
-      if (pl.wcc && M0.roof.items.length) {
-        var tw = M0.roof.items.filter(function (it) { return it.k === 'tower'; });
-        if (tw.length) {
-          var ch0 = A0.ch[0] || [x1b + 1, z0b + 2], tx1 = tw[0].x + tw[0].w / 2, tz1 = tw[0].z + tw[0].d / 2;
-          S.flow(gCW, [[ch0[0] + pl.chL / 2, 1.2, ch0[1] + pl.chW], [x1b + .6, 1.2, ch0[1] + pl.chW], [x1b + .6, BH + 1.2, ch0[1] + pl.chW], [tx1, BH + 1.2, ch0[1] + pl.chW], [tx1, BH + 1.2, tz1], [tx1, BH + 2.4, tz1]], .22, FC.cws, o2(SP, 'tower'));
-          S.flow(gCW, [[tx1 + 1.2, BH + .9, tz1], [tx1 + 1.2, BH + .9, ch0[1] + pl.chW + .7], [x1b + 1.3, BH + .9, ch0[1] + pl.chW + .7], [x1b + 1.3, .9, ch0[1] + pl.chW + .7], [ch0[0] + pl.chL / 2, .9, ch0[1] + pl.chW + .7]], .22, FC.cwr, o2(SP, 'tower'));
-        }
-      }
-      if (M0.east.tes && A0.hx != null) { var te = M0.east.tes; S.flow(gTES, [[te[0], 1.2, te[1]], [A0.x1 + .5, 1.2, te[1]], [A0.x1 - .5, srcY, te[1]], [srcX, srcY, te[1]]], .2, FC.chws, { L: 'site', f: 0, k: 'tes' }); }
-      if (pl.wcc && A0.hx != null) S.flow(gPHE, [[A0.x0 + 2, 2.4, z0b + BW - 3], [A0.x0 + 2, srcY, z0b + BW - 3], [srcX, srcY, z0b + BW - 3]], .14, FC.chws, { L: 'int', f: 0, k: 'phe' });
-      if (M0.east.mkp && pl.wcc && M0.roof.items.length) { var mk = M0.east.mkp, tw2 = M0.roof.items.filter(function (it) { return it.k === 'tower'; })[0]; if (tw2) S.flow(gMKP, [[mk[0], 3.8, mk[1]], [mk[0], BH + .8, mk[1]], [tw2.x + tw2.w, BH + .8, mk[1]], [tw2.x + tw2.w, BH + .8, tw2.z + tw2.d / 2]], .1, FC.mkp, o2(SP, 'makeup')); }
-    }
-    /* liquid cooling: dry coolers (roof) → riser → CDUs of the showcase hall; CDUs → manifolds over the rows */
-    if (liq && hiS && hiS.cdus.length) {
-      var dc = M0.roof.items.filter(function (it) { return it.k === 'dry'; })[0] || M0.east.items.filter(function (it) { return it.k === 'dry'; })[0];
-      var cd = hiS.cdus, rX = x1b - 1.6, zc2 = hiS.hz1 - .5, yF2 = yT + H - 1.2;
-      if (dc) {
-        S.flow(gFW, [[dc.x + dc.w / 2, dc.y + .8, dc.z + dc.d / 2], [rX, dc.y + .8, dc.z + dc.d / 2], [rX, yF2, dc.z + dc.d / 2], [rX, yF2, zc2], [cd[0][0], yF2, zc2], [cd[cd.length - 1][0], yF2, zc2]], .18, FC.fws, o2(SP, 'dry'));
-        S.flow(gFW, [[cd[cd.length - 1][0], yF2 + .5, zc2 - .4], [rX - .5, yF2 + .5, zc2 - .4], [rX - .5, dc.y + 1.3, zc2 - .4], [rX - .5, dc.y + 1.3, dc.z + dc.d / 2 + .6], [dc.x + dc.w / 2, dc.y + 1.3, dc.z + dc.d / 2 + .6]], .18, FC.fwr, o2(SP, 'dry'));
-      }
-      hiS.pods.slice(0, 6).forEach(function (pd, ix) {
-        var c0 = cd[ix % cd.length], yM = hiS.y + rh + .45, xm = pd.px + rd * .5;
-        S.flow(gTCS, [[c0[0], c0[1], c0[2]], [c0[0], yM + .4, c0[2]], [xm - .12, yM + .4, c0[2]], [xm - .12, yM, pd.zA], [xm - .12, yM, pd.za]], .07, FC.tcs, o2(IN, 'manifold'));
-        S.flow(gTCS, [[xm + .12, yM + .02, pd.za], [xm + .12, yM + .02, pd.zA], [xm + .12, yM + .6, c0[2] + .3], [c0[0] + .3, yM + .6, c0[2] + .3], [c0[0] + .3, c0[1], c0[2] + .3]], .07, FC.tcr, o2(IN, 'manifold'));
-      });
-    }
-    /* trim / residual-air chillers on the roof (liquid designs with air-cooled chillers) feed the air units too */
-    if (liq && hiS && hiS.units.length && air === 'ACCH') {
-      var ac = M0.roof.items.filter(function (it) { return it.k === 'achill'; })[0], uu2 = hiS.units, zr2 = F0.zG - .6, yG2 = yT + Math.min(H - .8, 4.4);
-      if (ac) {
-        S.flow(gCHW, [[ac.x + ac.w / 2, ac.y + .8, ac.z + ac.d / 2], [x1b - 2.6, ac.y + .8, ac.z + ac.d / 2], [x1b - 2.6, yG2, zr2], [uu2[0][0], yG2, zr2]], .16, FC.chws, o2(SP, 'pipes'));
-        S.flow(gCHW, [[uu2[0][0], yG2 + .5, zr2 - .4], [x1b - 3.2, yG2 + .5, zr2 - .4], [x1b - 3.2, ac.y + 1.3, ac.z + ac.d / 2 + .6], [ac.x + ac.w / 2, ac.y + 1.3, ac.z + ac.d / 2 + .6]], .16, FC.chwr, o2(SP, 'pipes'));
-      }
-    }
-    /* air: streams through the showcase hall — supply → cold aisle → through the racks → contained hot aisle → ceiling → back */
-    var gAir = GR('air');
-    F0.halls.slice(0, 2).forEach(function (hi, hix) {
-      var paths = [], yLo = hi.y + .9, yC = hi.yC - .6, src = unit === 'fanwall' ? 'wall' : (unit === 'inrow' ? 'row' : 'floor');
-      hi.pods.forEach(function (pd) {
-        var xc = pd.px - G.COLD / 2, xhc = (pd.xh0 + pd.xh1) / 2, nS = hix ? 2 : 3;
-        for (var k3 = 0; k3 < nS; k3++) {
-          var zf = pd.za + (k3 + .5) * (pd.zA - pd.za) / nS, yr = hi.y + .6 + k3 * .5, pts;
-          if (src === 'wall') pts = [[xc, yLo, hi.hz0 - .2], [xc, yLo, zf - 1.2], [xc + .3, yr, zf], [pd.px + rd * .5, yr, zf], [xhc, yr + .2, zf], [xhc, yC, zf], [xhc, yC, hi.hz0 - 1.4], [xhc, hi.y + 1.2, hi.hz0 - 1.9]];
-          else if (src === 'floor') pts = [[xc, hi.y - .25, hi.hz1 - 1.5], [xc, hi.y - .25, zf], [xc, yr, zf], [pd.px + rd * .5, yr, zf], [xhc, yr + .2, zf], [xhc, yC, zf], [xhc, yC, hi.hz1 - 1.2], [xhc, hi.y + 2, hi.hz1 - .9]];
-          else pts = [[xc, yr, zf - .8], [pd.px + rd * .5, yr, zf], [xhc, yr + .2, zf], [xhc, yr + .2, zf + .8], [xc, yr, zf + .8]];
-          paths.push({ pts: pts, hi: src === 'row' ? 1 : 3 });
-          if (pd.nB) {
-            var xc2 = pd.xh1 + rd + G.COLD / 2, p2;
-            if (src === 'wall') p2 = [[xc2, yLo, hi.hz0 - .2], [xc2, yLo, zf - 1.2], [xc2 - .3, yr, zf], [pd.xh1 + rd * .5, yr, zf], [xhc, yr + .2, zf], [xhc, yC, zf], [xhc, yC, hi.hz0 - 1.4], [xhc, hi.y + 1.2, hi.hz0 - 1.9]];
-            else if (src === 'floor') p2 = [[xc2, hi.y - .25, hi.hz1 - 1.5], [xc2, hi.y - .25, zf], [xc2, yr, zf], [pd.xh1 + rd * .5, yr, zf], [xhc, yr + .2, zf], [xhc, yC, zf], [xhc, yC, hi.hz1 - 1.2], [xhc, hi.y + 2, hi.hz1 - .9]];
-            else p2 = [[xc2, yr, zf - .8], [pd.xh1 + rd * .5, yr, zf], [xhc, yr + .2, zf], [xhc, yr + .2, zf + .8], [xc2, yr, zf + .8]];
-            paths.push({ pts: p2, hi: src === 'row' ? 1 : 3 });
-          }
-        }
-      });
-      S.emitter({ type: 'stream', gr: gAir, f: hi.f, L: 'int', paths: paths, per: hix ? 5 : 8, spd: liq ? 1.6 : 2.4, size: .32, c0: AIRC, c1: AIRH, a: 150 });
-    });
-    /* towers: vapour plumes; dry coolers and air-cooled chillers: warm air; generators: exhaust */
-    var gPl = GR('plume'), gWm = GR('warm'), gEx = GR('exhaust');
-    M0.roof.items.concat(M0.east.items).slice(0, 18).forEach(function (it) {
-      if (it.k === 'tower' && it.top) S.emitter({ type: 'plume', gr: gPl, p: [it.top[0], it.top[1], it.top[2]], r: it.top[3], n: 14, rise: 2.6, life: 5, size: 2.2, c: [242, 246, 250], a: 110, L: it.y > 1 ? 'roof' : 'site', f: it.y > 1 ? nf : 0 });
-      if ((it.k === 'dry' || it.k === 'achill') && it.fans) it.fans.slice(0, 3).forEach(function (fq) { S.emitter({ type: 'plume', gr: gWm, p: [fq[0], fq[1], fq[2]], r: fq[3], n: 5, rise: 3.2, life: 2.2, size: 1, c: [246, 160, 120], a: 90, L: it.y > 1 ? 'roof' : 'site', f: it.y > 1 ? nf : 0 }); });
-    });
-    Y.gen.slice(0, 6).forEach(function (q) { S.emitter({ type: 'plume', gr: gEx, p: q.st, r: .25, n: 10, rise: 3.4, life: 3.6, size: 1.4, c: [92, 96, 108], a: 120, L: 'site', f: 0 }); });
-    /* network: from the meet-me room up the core and along the trays of the showcase hall */
-    if (hiS) {
-      var mmrX = m0.x + CORE + 3.4, mmrZ = F0.zS + 2;
-      S.flow(fib, [[mmrX, .4 + .15, m0.z + BW - .5], [mmrX, .6, mmrZ], [m0.x + 2.5, .6, mmrZ], [m0.x + 2.5, yT + H - 1.2, mmrZ], [hiS.pods[0].px - G.COLD / 2, yT + H - 1.2, mmrZ], [hiS.pods[0].px - G.COLD / 2, hiS.y + rh + 1.85, hiS.hz1 - .5], [hiS.pods[0].px - G.COLD / 2, hiS.y + rh + 1.85, hiS.pods[0].za - .6]], .1, FC.data, o2(SP, 'fibre'));
-    }
-    /* security: a visitor from the gate to a rack — gate, road, lobby, mantrap, corridor, lift, hall, cage */
-    var gSec = GR('sec');
-    var lx2 = ofc[4] + 4, oz1b = ofc[3] - 4, oz0b = ofc[1], dX = m0.x + CORE + 2.3, zCor = (F0.zS + m0.z + BW) / 2, coreX = m0.x + CORE / 2 + .4;
-    var secPath = [[gateX, .4, fz1 + 8], [gateX, .4, fz1 - 6], [gateX, .4, pz0 - 2], [lx2, .4, pz0 - 2], [lx2, .4, oz1b + 2.5], [lx2, .4, oz1b - 1.5], [lx2, .4, oz0b + 1.4], [dX, .4, oz0b + 1.4], [dX, .4, m0.z + BW - 1.8], [coreX, .4, m0.z + BW - 1.8], [coreX, .4, m0.z + BW - 6.5], [coreX, yT + .4, m0.z + BW - 6.5], [coreX, yT + .4, zCor]];
-    if (hiS) secPath.push([hiS.hx0 + 1.6, yT + .4, zCor], [hiS.hx0 + 1.6, yT + .4, hiS.hz1 - .6], [hiS.pods[0].px - G.COLD / 2, yT + .4, hiS.hz1 - .6], [hiS.pods[0].px - G.COLD / 2, yT + .4, (hiS.pods[0].za + hiS.pods[0].zA) / 2]);
-    S.flow(gSec, secPath, .12, FC.sec, o2(SP, 'access'));
-    S.emitter({ type: 'walker', gr: gSec, f: 0, L: 'span', paths: [{ pts: secPath }], spd: 3.2, size: 1.1, c: [34, 197, 94] });
-    /* fire: aspirating detection in the showcase hall, smoke at a rack, fire water from the pump house, gas and sprinklers */
-    var gV = GR('vesda'), gFW2 = GR('fireW'), gAg = GR('agent'), gSp = GR('spray'), gSm = GR('smoke'), gMon = GR('mon');
-    if (hiS) {
-      var vx = hiS.hx0 + .8, vz = hiS.hz1 - .1, yv = hiS.yC - .2;
-      hiS.pods.slice(0, 4).forEach(function (pd) { var xv = pd.px - G.COLD / 2 - .45; S.flow(gV, [[xv, yv, pd.zA + .5], [xv, yv, vz - .5], [vx, yv, vz - .5], [vx, hiS.y + 1.8, vz - .2]], .05, FC.vesda, o2(IN, 'vesda')); });
-      var pd0 = hiS.pods[0];
-      S.emitter({ type: 'plume', gr: gSm, p: [pd0.px + rd * .5, hiS.y + rh + .1, (pd0.za + pd0.zA) / 2], r: .3, n: 24, rise: .8, life: 6, size: .9, c: [120, 124, 136], a: 120, L: 'int', f: fTop, cap: hiS.yC - .2 });
-      S.emitter({ type: 'cloud', gr: gAg, f: fTop, L: 'int', box: [hiS.hx0 + .5, hiS.y + .2, hiS.hz0 + .5, hiS.hx1 - .5, hiS.yC - .3, hiS.hz1 - .5], n: 260, size: 1.4, c: [236, 236, 248], a: 70 });
-      var heads = []; hiS.pods.slice(0, 6).forEach(function (pd) { for (var zz = pd.za; zz < pd.zA; zz += 3) heads.push([pd.px - G.COLD / 2 + .45, hiS.yC - .3, zz]); });
-      S.emitter({ type: 'spray', gr: gSp, f: fTop, L: 'int', heads: heads.slice(0, 40), n: 6, size: .22, c: [80, 160, 230], a: 200, floor: hiS.y });
-      var wx2 = m0.x + 1.2;
-      S.flow(gFW2, [[fpx + 3.5, .4, fpz + 9], [fpx + 3.5, .4, m0.z - pl.Dy - 3], [wx2, .4, m0.z - pl.Dy - 3], [wx2, .4, m0.z + 1.5], [wx2, yT + H - .9, m0.z + 1.5], [wx2, yT + H - .9, hiS.hz0 + 1], [hiS.hx1 - 1, yT + H - .9, hiS.hz0 + 1]], .16, FC.fire, o2(SP, 'fire'));
-    }
-    /* monitoring: signals from the building, plant and yards to the NOC */
-    var nocP = [ofc[0] + 6, 3.6, ofc[1] + 1.2];
-    [[x0b + BL / 2, BH + 2, z0b + BW / 2], [x0b + BL / 2, 3, z0b - 6], [mvx0 + mvW / 2, 5.5, mvz0 + mvL / 2], [fpx + 3.5, 4.6, fpz + 4.5]].forEach(function (q) {
-      var mid = [(q[0] + nocP[0]) / 2, Math.max(q[1], nocP[1]) + 14, (q[2] + nocP[2]) / 2], pts = [];
-      for (var s2 = 0; s2 <= 16; s2++) { var t3 = s2 / 16, u3 = 1 - t3; pts.push([u3 * u3 * q[0] + 2 * u3 * t3 * mid[0] + t3 * t3 * nocP[0], u3 * u3 * q[1] + 2 * u3 * t3 * mid[1] + t3 * t3 * nocP[1], u3 * u3 * q[2] + 2 * u3 * t3 * mid[2] + t3 * t3 * nocP[2]]); }
-      S.flow(gMon, pts, .08, FC.sig, { L: 'site', f: 0, k: 'noc' });
-    });
-    S.mod = -1;
+    /* ============================================================ every process in 3D, in every building: pipes, cables, fibre, fire mains, flows, tags, particles */
+    SYS.systems(X);
+    if (g.DC3DRack) g.DC3DRack.build(X);
+    if (g.DC3DLife) g.DC3DLife.actors(X);
 
-    var bbAll = S.bb.slice();
-    S.meta = { nb: nb, nf: nf, halls: G.halls, empty: empty, H: H, BH: BH, plan: pl, kv: kv, gis: gis, big: big, fTop: fTop,
+    var F0 = M0.fl[fTop], hiS = F0.halls[0];
+    S.meta = { nb: nb, nf: nf, halls: G.halls, empty: empty, H: H, BH: BH, plan: pl, kv: sub.kv, gis: gis, big: big, fTop: fTop, rooms: ROOMS.length,
       fence: [fx0, 0, fz0, fx1, Math.max(BH + 6, 12), fz1],
       core: [bb[0] - 6, 0, bb[2] - 6, bb[3] + 6, Math.max(BH + 4, 10), pz1],
       show: [m0.x - 2, 0, m0.z - pl.Dy, m0.x + BL + pl.eastW, BH + 4, m0.z + BW + 18],
-      hall: hiS ? [hiS.hx0, hiS.y, hiS.hz0 - GAL, hiS.hx1, hiS.yC + 1, hiS.hz1] : null, siteArea: (fx1 - fx0) * (fz1 - fz0) };
+      hall: hiS ? [hiS.hx0, hiS.y, hiS.hz0 - GAL, hiS.hx1, hiS.yC + 1, hiS.hz1] : null, siteArea: (fx1 - fx0) * (fz1 - fz0), rack: X.rack || null };
     S.count('hallfloor', G.halls);
     var nv = 0; Object.keys(S.ch).forEach(function (k) { nv += S.ch[k].n; }); S.nv = nv;
     return S;

@@ -506,7 +506,7 @@
       '<div style="font-size:13px;color:#4A4F72;line-height:1.4">' + t(caption) + '</div></div>';
   }
   function chips(list) {
-    return '<div class="tc-panel tc-abs" style="left:1280px;top:' + ROW_Y + 'px;width:600px;height:290px;padding:14px"><div class="tc-chips tc-chips2">' +
+    return '<div class="tc-panel tc-abs" style="left:1280px;top:' + ROW_Y + 'px;width:600px;height:290px;padding:14px"><div class="tc-chips tc-chips2' + (list.length > 4 ? ' tc-chips3' : '') + '">' +
       list.map(function (c) { return '<div class="tc-chip tc-tile" data-tco="' + c[0] + '" tabindex="0" role="button">' + svgIcon(c[1]) + te(c[2]) + '</div>'; }).join('') + '</div></div>';
   }
   function kpis(list) {
@@ -834,7 +834,7 @@
     if (!VIEW.querySelector('.tc-wrap')) VIEW.innerHTML = '<div class="tc-head"></div><div class="tc-wrap"><div class="tc-bg"></div><div class="tc-scr"><div class="tc-size"></div><main class="tc-stage"></main></div><div class="tc-tip" hidden></div><div class="tc-ctl" hidden></div><div class="tc-ov" hidden></div></div><div class="tc-hint"></div>' +
       '<section class="tc-sld" id="sim-sld"><div class="tc-sldh"></div><div class="tc-sldhost" data-sld-live></div><details class="tc-sldgpu"></details></section>';
     VIEW.querySelector('.tc-head').innerHTML = '<div class="tc-top"><div class="tc-intro"><h2 class="sec">' + te(['Project Technology Simulation', '项目技术模拟']) + '</h2><div class="sec-sub" style="margin-bottom:0">' +
-      te(['Interactive one-slide simulations of data center systems, driven by the knowledge base and the assessment engine. All five systems share one design: choose a design basis, open any part of the slide and change a linked input (link symbol) in its calculator — every connected parameter in every other panel and card is re-sized at once by its code / standard rule, and what changed is outlined in amber. ← → move between panels, Esc closes, F expands.', '以一页交互幻灯片模拟数据中心各系统，由知识库与评估引擎驱动。五个系统共用同一设计：选择设计基准，点击幻灯片任意部分，在其计算器中修改带链接符号的输入——其他所有面板及卡片中的相关参数即按规范/标准规则同步重新选型，变化部分以琥珀色标示。← → 切换面板，Esc关闭，F放大。']) + '</div></div></div>' + sel + bar;
+      te(['Five linked simulations of one design. Pick a design basis, open any part of the slide and change an input marked with the link symbol: every connected value is re-sized by its code or standard, and changes are outlined in amber.', '同一设计的五个联动模拟。选择设计基准，点击幻灯片任意部分，修改带链接符号的输入：所有相关数值按规范或标准同步重新计算，变化部分以琥珀色标示。']) + '</div></div></div>' + sel + bar;
     var wrapEl = VIEW.querySelector('.tc-wrap'), stEl = VIEW.querySelector('.tc-stage');
     wrapEl.classList.toggle('tc-focus', !!ST.focus);
     stEl.setAttribute('aria-label', t(card.title)); stEl.innerHTML = stage; stEl.__s = null; markChanged(stEl, stage0);
@@ -1135,6 +1135,8 @@
       if (tg.closest('[data-unexpand]')) { setFocus(false); return; }
       if (tg.closest('[data-rot]')) { ST.userRot = (ST.userRot === 'on' || (ST.userRot === null && TOUCH && vhGtVw())) ? 'off' : 'on'; fit(); return; }
       var vwb = tg.closest('[data-tcview]'); if (vwb) { ST.view = vwb.getAttribute('data-tcview'); render(); return; }
+      var lyv = tg.closest('[data-lay-view]'); if (lyv) { var nb2 = lyv.getAttribute('data-lay-view').split(','); closePanel(); if (ST.view === '2d') { ST.view = '3d'; render(); } if (g.DC3D && g.DC3D.preview) g.DC3D.preview({ n: +nb2[0], b: +nb2[1] }); var h3 = VIEW.querySelector('.tc3'); if (h3 && !ST.focus) try { h3.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (x) { } return; }
+      var lya = tg.closest('[data-lay-apply]'); if (lya) { closePanel(); commit('floors', +lya.getAttribute('data-lay-apply'), 'layout'); return; }
       var eqb = tg.closest('[data-eqlink]'); if (eqb) { var id = eqb.getAttribute('data-eqlink'); closePanel(); if (ST.focus) setFocus(false); if (g.DCApp && g.DCApp.openEquipment) g.DCApp.openEquipment(id); return; }
       if (tg.closest('[data-goassess]')) { closePanel(); if (ST.focus) setFocus(false); if (g.DCApp) g.DCApp.show('assess'); return; }
       if (tg.closest('[data-fallfix]')) { applyFallFix(); return; }

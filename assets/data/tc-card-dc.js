@@ -44,7 +44,7 @@
     U('cdu', { id: 'cdu', no: '14', rel: [DLC] }),
     U('dry', { id: 'dry', no: '13', rel: [DLC] }),
     U('fuel', { id: 'fuel', no: 'A', rel: [PWR, ['fuel', ['Fuel autonomy', '燃油自持']]] }),
-    U('bldg', { id: 'bldg', no: 'B', rel: [['space', ['Space & site', '空间与场地']]] }),
+    U('bldg', { id: 'bldg', no: 'B', rel: [['space', ['Space & site', '空间与场地']], ['layout', ['Building layout study', '建筑布局研究']]] }),
     U('ops', { id: 'ops', no: 'C', rel: [['tier', ['Availability', '可用性']]] })
   ];
   var FAQ = [
@@ -270,7 +270,7 @@
   function right(c) {
     var R = c.R, roman = X.roman(c.p.tier);
     return L.principle('pue', 'gauge', ['Energy in, heat out', '能量输入，热量输出'], principleSvg(c), ['Every watt that reaches the IT becomes heat; cooling and losses decide how much more the facility draws — the PUE.', '到达IT的每一瓦都会变成热量；制冷与损耗决定设施需额外消耗多少电能——即PUE。']) +
-      L.chips([['firezone', 'fire', ['Fire', '消防']], ['monzone', 'monitor', ['Monitoring', '监控']], ['bldg', 'building', ['Building', '建筑']], ['ops', 'clock', ['Operations', '运维']]]) +
+      L.chips([['firezone', 'fire', ['Fire', '消防']], ['monzone', 'monitor', ['Monitoring', '监控']], ['bldg', 'building', ['Building', '建筑']], ['layout', 'layers', ['Layout study', '布局研究']], ['ops', 'clock', ['Operations', '运维']], ['refs', 'pin', ['Reference projects', '参考项目']]]) +
       L.kpis([['pue', F(R.eff.pue, 2), '', ['Annual PUE', '年均PUE'], ['facility ÷ IT energy', '设施能耗÷IT能耗']],
         ['tier', F(R.cap.tier.avail, 3), '%', 'Tier ' + roman, ['availability target', '可用性目标']],
         ['dens', F(R.cap.avgDens, 1), 'kW', ['Average rack', '平均机柜'], [F(R.cap.racks) + ' racks', F(R.cap.racks) + '个机柜']],
@@ -301,8 +301,73 @@
     return L.freePanel('refs', '★', ['Reference projects', '参考项目'], ['Public information from operators and trade press', '来自运营商及行业媒体的公开信息'],
       L.ptable([['Project', '项目'], ['Country', '国家'], ['Capacity', '容量'], ['Key fact', '要点']], rows) + '<div class="tc-rel"><a class="tc-ext" href="#assess/library" target="_blank" rel="noopener">' + L.te(['Open the reference library (new tab)', '打开参考项目库（新标签页）']) + ' ↗</a></div>', 'x');
   }
+  /* building layout study (assets/js/layout.js, v3.5): buildings × storeys for this design — land, cost, the recommended building and why */
+  function layoutPanel(c) {
+    var LY = g.DCLayout; if (!LY) return null;
+    var S = LY.study(c), d = S.design, b = S.best, R = c.R, p = c.p, G = S.G, sp = R.sp;
+    function usd(v) { return 'USD ' + F(v / 1e6, Math.abs(v) >= 1e8 ? 0 : 1) + ' M'; }
+    function lay(o) { return t(o.b > 1 ? [o.b + ' buildings', o.b + '栋建筑'] : ['1 building', '1栋建筑']) + ' × ' + t(o.n > 1 ? [o.n + ' storeys', o.n + '层'] : ['1 storey', '1层']); }
+    function ha(v) { return F(v / 1e4, v < 1e4 ? 2 : 1) + ' ha'; }
+    var same = d && b.n === d.n && b.b === d.b, pl = b.pl, hallRacks = Math.round((R.cap.racks || 0) / Math.max(1, sp.halls)), hallMW = (R.cap.itMW || 0) / Math.max(1, sp.halls);
+    var sum;
+    if (same) sum = ['The design basis already uses the recommended layout: <b>' + lay(b) + '</b> — ' + F(b.mwB, b.mwB < 10 ? 1 : 0) + ' MW per building, ' + F(pl.L) + ' × ' + F(pl.W) + ' m each, ' + ha(b.site) + ' of land.',
+      '设计基准已采用推荐布局：<b>' + lay(b) + '</b>——每栋' + F(b.mwB, b.mwB < 10 ? 1 : 0) + ' MW，单栋' + F(pl.L) + ' × ' + F(pl.W) + ' m，用地' + ha(b.site) + '。'];
+    else {
+      var dc = b.total - d.total, dh = d.site - b.site;
+      sum = ['The design basis uses <b>' + lay(d) + '</b>. The study recommends <b>' + lay(b) + '</b> — ' + F(b.mwB, b.mwB < 10 ? 1 : 0) + ' MW per building, ' + F(pl.L) + ' × ' + F(pl.W) + ' m each. It needs ' + ha(b.site) + ' of land instead of ' + ha(d.site) +
+        (dh > 0 ? ' (' + ha(dh) + ' less)' : '') + (dc >= 0 ? ' for ' + usd(dc) + ' more (' + F(dc / S.F * 100, 2) + ' % of the facility cost).' : ' and costs ' + usd(-dc) + ' less.'),
+        '设计基准采用<b>' + lay(d) + '</b>。研究推荐<b>' + lay(b) + '</b>——每栋' + F(b.mwB, b.mwB < 10 ? 1 : 0) + ' MW，单栋' + F(pl.L) + ' × ' + F(pl.W) + ' m。用地' + ha(b.site) + '，原为' + ha(d.site) +
+        (dh > 0 ? '（减少' + ha(dh) + '）' : '') + (dc >= 0 ? '，费用增加' + usd(dc) + '（设施投资的' + F(dc / S.F * 100, 2) + '%）。' : '，费用减少' + usd(-dc) + '。')];
+    }
+    var flagT = { storeys: ['above the storey limit', '超出层数上限'], site: ['larger than the site', '超出场地面积'], long: ['longer than ' + S.LMAX + ' m', '长度超过' + S.LMAX + ' m'], big: ['above the size limit', '超出单体规模上限'] };
+    var IC3 = '<svg viewBox="0 0 24 24"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg>';
+    var rows = S.opts.map(function (o) {
+      var notes = [];
+      if (o.best) notes.push('<b style="color:#15803D">' + L.te(['✓ recommended', '✓ 推荐']) + '</b>');
+      if (o.design) notes.push('<b>' + L.te(['design basis', '设计基准']) + '</b>');
+      o.flags.forEach(function (f) { notes.push('<span style="color:#B0302A">' + L.te(flagT[f]) + '</span>'); });
+      var r = [o.n, o.b, F(o.mwB, o.mwB < 10 ? 1 : 0), F(o.pl.L) + ' × ' + F(o.pl.W), o.pl.hpf, ha(o.site), F(o.pl.roofFit * 100) + ' %',
+        o.d < 1 ? '–' : '+' + usd(o.d) + ' <span class="tc-src">(' + F(o.dp * 100, 2) + ' %)</span>', notes.join('<br>') || '–',
+        '<button type="button" class="tc-btn" data-lay-view="' + o.n + ',' + o.b + '">' + IC3 + L.te(['Show in 3D', '三维查看']) + '</button>'];
+      r.cur = !!o.best; r.upd = !!o.design && !o.best;
+      return r;
+    });
+    var tab = L.ptable([['Storeys', '层数'], ['Buildings', '栋数'], ['MW per building', '每栋MW'], ['Building L × W (m)', '单栋长×宽（m）'], ['Halls per floor', '每层机房'], ['Land', '用地'], ['Heat rejection on roofs', '屋面散热'], ['Cost vs cheapest', '较最低费用'], ['Notes', '说明'], ['3D', '三维']], rows);
+    var CK = [['land', ['Land', '土地']], ['works', ['Site works', '场地工程']], ['struct', ['Structure for upper floors', '楼层结构增量']], ['roof', ['Roofs', '屋面']], ['lifts', ['Goods lifts', '货梯']], ['risers', ['Risers (busway, pipes)', '竖井（母线、管道）']], ['bldg', ['Per-building cores & services', '每栋核心筒与配套']], ['cable', ['External MV cabling', '室外中压电缆']]];
+    var cost = L.ptable([['Item', '项目']].concat(S.opts.map(function (o) { return [o.n + (o.n > 1 ? ' storeys' : ' storey'), o.n + '层']; })),
+      CK.map(function (k) { return [L.te(k[1])].concat(S.opts.map(function (o) { return F(o.k[k[0]] / 1e6, 1); })); }).concat([[ '<b>' + L.te(['Total (USD M)', '合计（百万美元）']) + '</b>'].concat(S.opts.map(function (o) { return '<b>' + F(o.total / 1e6, 1) + '</b>'; }))]));
+    var ruleT = { compact: ['the option with less land wins — land is kept for expansion, as colocation, wholesale and hyperscale developers do in the Jakarta corridor', '用地更少的方案胜出——为扩建保留土地，雅加达走廊的托管、批发及超大规模开发商通常如此'],
+      cluster: ['the option with the fewest buildings wins — each GPU cluster stays in one building with short network runs — then the lower building (1.5 t racks, liquid piping)', '栋数最少的方案胜出——每个GPU集群集中在一栋楼内、网络线路短——其次为层数较低者（1.5吨机柜、液冷管路）'],
+      low: ['the lower building wins — prefabricated, light structure', '层数较低者胜出——预制、结构轻']}[S.rule];
+    var why = [
+      ['Size limits for one ' + p.type + ' building: ≤ ' + F(S.lim.mw) + ' MW and ≤ ' + F(S.lim.fp) + ' m² per building, sides ≤ ' + S.LMAX + ' m (movement joints, escape distances, busway and pipe runs).', p.type + '类建筑单体上限：≤' + F(S.lim.mw) + ' MW、≤' + F(S.lim.fp) + ' m²，边长≤' + S.LMAX + ' m（伸缩缝、疏散距离、母线与管道长度）。'],
+      ['Storeys: up to ' + S.mx + ' — floor loading ' + S.load + ' kN/m²' + (sp.heavyRack ? ' for ' + F(sp.heavyRack) + ' kg racks' : '') + (S.seis === 'high' ? ', one fewer in a high seismic zone' : '') + '.', '层数：最多' + S.mx + '层——楼面荷载' + S.load + ' kN/m²' + (sp.heavyRack ? '（' + F(sp.heavyRack) + ' kg机柜）' : '') + (S.seis === 'high' ? '，高烈度区减一层' : '') + '。'],
+      ['Land at USD ' + F(S.land) + '/m² in ' + R.L.en + ', site coverage (KDB) ' + F(S.kdb * 100) + ' %. Land need = footprint ÷ KDB, or (footprint + yards + substation) × 1.6 — the rule of the assessment.', R.L.zh + '地价每平方米' + F(S.land) + '美元，建筑密度（KDB）' + F(S.kdb * 100) + '%。用地 = 占地 ÷ KDB，或（占地 + 室外场地 + 变电站）× 1.6——与评估规则一致。'],
+      ['Differences under 1.5 % of the facility cost (' + usd(S.tie) + ') are a tie at planning accuracy; then ' + t(ruleT) + '.', '差额低于设施投资1.5%（' + usd(S.tie) + '）视为规划精度内持平；此时' + ruleT[1] + '。'],
+      [p.phases + ' construction phase(s) → about ' + F(p.phases / b.b, 1) + ' per building of the recommended layout.', p.phases + '个建设分期→推荐布局每栋约' + F(p.phases / b.b, 1) + '期。'],
+      ['Heat rejection on the roofs: ' + F(pl.roofFit * 100) + ' %' + (pl.roofFit < 1 ? '; the rest stands in a ground cooling yard.' : '.'), '屋面散热占比：' + F(pl.roofFit * 100) + '%' + (pl.roofFit < 1 ? '；其余设于地面冷却场。' : '。')]
+    ];
+    var unitT = { fanwall: ['fan-wall gallery along the halls', '沿机房设风墙走廊'], crah: ['CRAH units along the hall wall', '机房墙边CRAH'], crac: ['DX CRAC units along the hall wall', '机房墙边直膨CRAC'], inrow: ['in-row coolers between the racks', '机柜间列间空调'], iec: ['indirect evaporative units outside', '室外间接蒸发冷却机组'] }[G.unit] || ['air-side units', '空气侧末端'];
+    var bldg = [
+      [t(b.n > 1 ? [b.n + ' storeys', ''] : ['1 storey', '']) + ' × ' + F(pl.H, 1) + ' m floor to floor (' + F(pl.BH, 1) + ' m to the roof).', b.n + '层 × 层高' + F(pl.H, 1) + ' m（屋面标高' + F(pl.BH, 1) + ' m）。'],
+      [F(pl.L) + ' × ' + F(pl.W) + ' m, ' + F(pl.fp) + ' m² per floor; ' + pl.hpf + ' data hall(s) per floor of ' + F(G.hallX, 1) + ' × ' + F(G.hallZ, 1) + ' m — about ' + F(hallRacks) + ' racks and ' + F(hallMW, 1) + ' MW per hall.', F(pl.L) + ' × ' + F(pl.W) + ' m，每层' + F(pl.fp) + ' m²；每层' + pl.hpf + '个数据机房，单间' + F(G.hallX, 1) + ' × ' + F(G.hallZ, 1) + ' m——每间约' + F(hallRacks) + '个机柜、' + F(hallMW, 1) + ' MW。'],
+      ['Electrical rooms ' + (pl.Ds ? 'on both long sides (A and B paths)' : 'along the north side') + ', ' + F(pl.De, 0) + ' m deep in total: LV switchboards, UPS and batteries next to the halls they feed.', '电气房间' + (pl.Ds ? '位于两条长边（A、B两路）' : '沿北侧布置') + '，总进深' + F(pl.De, 0) + ' m：低压柜、UPS及电池紧邻所供机房。'],
+      [t(unitT).charAt(0).toUpperCase() + t(unitT).slice(1) + '; corridor, meet-me rooms, network room and support rooms on the south side; stair, goods-lift (≥ 3 t) and riser cores at both ends.', unitT[1] + '；南侧为走廊、接入间、网络机房及辅助用房；两端为楼梯、货梯（≥3吨）及竖井核心筒。'],
+      ['Generator and transformer yard ' + F(pl.Dy) + ' m deep along the north side' + (pl.cupW ? '; plant annex ' + F(pl.cupW) + ' m wide at the east end' : '') + '.', '北侧发电机与变压器场地进深' + F(pl.Dy) + ' m' + (pl.cupW ? '；东端设备附楼宽' + F(pl.cupW) + ' m' : '') + '。']
+    ];
+    function li(list) { return '<ul class="tc-li">' + list.map(function (x) { return '<li>' + t(x) + '</li>'; }).join('') + '</ul>'; }
+    var btns = '<div class="tc-rel"><button type="button" class="tc-btn" data-lay-view="' + b.n + ',' + b.b + '">' + IC3 + L.te(['Show the recommended layout in 3D', '三维查看推荐布局']) + '</button>' +
+      (same ? '' : '<button type="button" class="tc-btn tc-fix" data-lay-apply="' + b.n + '">' + L.te(['Apply ' + b.n + (b.n > 1 ? ' storeys' : ' storey') + ' to the design', '将' + b.n + '层应用到设计']) + '</button>') + '</div>';
+    var body = '<div class="tc-basisbox">' + t(sum) + '</div>' + btns +
+      '<div><h3>' + L.te(['Options: the fewest buildings for each number of storeys', '方案：各层数下的最少栋数']) + '</h3>' + tab + '</div>' +
+      '<details class="tc-imp" style="background:#fff;border-color:#E0E2F2;border-left-color:#3F3CBB"><summary style="color:#3F3CBB">' + L.te(['Cost items behind the comparison (USD M, indicative)', '比较所依据的费用项（百万美元，参考值）']) + '</summary>' + cost + '</details>' +
+      '<div class="tc-g2"><div><h3>' + L.te(['The recommended building', '推荐的建筑']) + '</h3>' + li(bldg) + '</div><div><h3>' + L.te(['Why', '理由']) + '</h3>' + li(why) + '</div></div>' +
+      '<p class="tc-src">' + L.te(['Indicative planning figures (±25–30 %). Structure: suspended heavy-duty floors cost more than a slab on grade — about ' + F(S.load >= 25 ? 16 : (S.load >= 20 ? 13 : 10)) + ' % of the structural share per added storey at ' + S.load + ' kN/m²; site works USD 45/m², roofs USD 90/m², goods lifts USD 0.3 M, per-building cores and services USD 1.8 M, external 20 kV cabling USD 260 per circuit-metre. Apply sets the storeys of the design; the number of buildings follows from the size limits.',
+        '规划参考值（±25–30%）。结构：架空重载楼板高于地面板——在' + S.load + ' kN/m²时每增加一层约为结构部分的' + F(S.load >= 25 ? 16 : (S.load >= 20 ? 13 : 10)) + '%；场地工程每平方米45美元，屋面90美元，货梯每台30万美元，每栋核心筒与配套180万美元，室外20 kV电缆每回路米260美元。“应用”设定设计层数，栋数由单体规模上限推出。']) + '</p>';
+    return L.freePanel('layout', 'L', ['Building layout study', '建筑布局研究'], ['How many buildings and storeys this design needs — land, cost and the recommended building', '本设计需要几栋建筑、几层——用地、费用与推荐建筑'], body, 'x');
+  }
   var card = {
-    id: 'DC', abbr: 'DC', title: ['Data Center Facility', '数据中心设施'], short: ['Data Center Facility', '数据中心设施'], icon: 'building',
+    id: 'DC', abbr: 'DC', title: ['Data Center Facility', '数据中心设施'], layoutPanel: true, short: ['Data Center Facility', '数据中心设施'], icon: 'building',
     blurb: ['Whole system: power, white space, cooling, network, safety', '整体系统：供电、白区、制冷、网络、安全'], badge: ['Whole facility', '整体设施'], basis: 'A05', calc: X.CALC, units: UNITS, faq: FAQ,
     sources: [['Uptime Institute Tier Standard: Topology', 'Uptime Institute等级标准：拓扑'], 'ANSI/TIA-942-C', ['ASHRAE TC 9.9 thermal guidelines', 'ASHRAE TC 9.9温湿度指南'], ['EN 50600-2-3 environmental control', 'EN 50600-2-3环境控制'], ['SNI 8799 (BSN)', 'SNI 8799（BSN）'], ['Assessment engine and knowledge base of this website', '本网站评估引擎及知识库'], ['Operator announcements for reference projects', '参考项目运营商公告']],
     steps: steps,
@@ -319,7 +384,7 @@
       if (X.TH.cracrah) P.push(L.theoryPanel(Object.assign({}, X.TH.cracrah, { id: 'cracrah' }), 'T7', c));
       if (X.TH.coolEff) P.push(L.theoryPanel(Object.assign({}, X.TH.coolEff, { id: 'coolEff' }), 'T8', c));
       if (X.TH.instr) P.push(L.theoryPanel(Object.assign({}, X.TH.instr, { id: 'instr' }), 'T9', c));
-      P.push(refsPanel(c)); P.push(L.faqPanel(card));
+      P.push(refsPanel(c)); var lp = layoutPanel(c); if (lp) P.push(lp); P.push(L.faqPanel(card));
       return P;
     }
   };

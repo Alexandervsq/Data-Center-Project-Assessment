@@ -45,9 +45,30 @@
     'else if(m==3u){float s=fract(v/.14);c*=mix(.58,1.04,smoothstep(.05,.55,s));c*=1.-.25*ln(u,1.2,.05);}' +
     'else if(m==4u){vec3 Vd=normalize(uE-vP);float fr=pow(1.-max(dot(n,Vd),0.),3.);vec3 sky=mix(vec3(.30,.42,.55),vec3(.80,.88,.95),clamp(.5+.5*reflect(-Vd,n).y,0.,1.));' +
     'c=mix(c,sky*sky,.45+.4*fr);c*=1.-.65*max(ln(u,1.5,.07),ln(v,1.4,.08));spec=.5;gl=90.;}' +
+    /* rack front: perforated door, rack seams, and the status LEDs of the servers behind it blinking at their own rates */
     'else if(m==5u){float sx=ln(u,.6,.05);float dt=dots(vec2(u,v),.045,.012);c*=1.-.55*sx;c=mix(c,c*.55,dt*.6);' +
-    'float led=(1.-smoothstep(.0,.03,abs(v-1.62)))*step(.08,fract(u/.6))*step(fract(u/.6),.3);em=led;c=mix(c,vec3(.05,.65,.85),led);' +
+    'vec2 cl=floor(vec2(u/.6,v/.0889));float hs=h21(cl+floor(vP.xz*.31)*7.13);vec2 q=vec2(fract(u/.6)*.6,fract(v/.0889)*.0889);' +
+    'float fwl=max(fwidth(u),fwidth(v));float ld=(1.-smoothstep(.008,.008+fwl,length(q-vec2(.075,.044))))*step(.32,hs)*step(.15,v)*step(v,V-.28)*(1.-smoothstep(.006,.02,fwl));' +
+    'float bl=step(.42,fract(uT*(.4+hs*2.3)+hs*9.1));vec3 lc=hs>.93?vec3(1.,.62,.1):(hs>.62?vec3(.25,.6,1.):vec3(.2,1.,.45));' +
+    'c=mix(c,lc*(.35+.9*bl),ld);em=max(em,ld*bl);' +
     'c*=1.-.35*(1.-smoothstep(.0,.06,v))-.35*(1.-smoothstep(.0,.06,V-v));spec=.18;gl=50.;}' +
+    /* server bezel (1U modules): drive bays on the left, vents on the right, blinking status LEDs */
+    'else if(m==35u){float uh=.0445;vec2 q=vec2(u,fract(v/uh)*uh);float seam=ln(v,uh,.003);c*=1.-.5*seam;' +
+    'float bay=step(.02,q.x)*step(q.x,.28)*(1.-ln(q.x,.035,.004)*.7);c=mix(c,c*1.6,bay*.35);c=mix(c,c*.6,dots(vec2(u,v),.012,.003)*step(.3,q.x));' +
+    'float hs=h21(vec2(floor(v/uh),floor(vP.x*3.+vP.z*5.)));float d1=length(q-vec2(.012,uh*.5));float ld=1.-smoothstep(.0035,.0035+fwidth(u),d1);' +
+    'float bl=step(.4,fract(uT*(.6+hs*3.)+hs*5.));c=mix(c,(hs>.9?vec3(1.,.55,.1):vec3(.2,.95,.45))*(.3+bl),ld);em=ld*bl;spec=.25;gl=40.;}' +
+    /* switch: rows of ports with link LEDs */
+    'else if(m==36u){vec2 q=vec2(fract(u/.0135)*.0135,fract(v/.0222)*.0222);float pt=step(.002,q.x)*step(q.x,.0115)*step(.003,q.y)*step(q.y,.0155);c=mix(c,vec3(.02,.02,.03),pt*.85);' +
+    'float hs=h21(floor(vec2(u/.0135,v/.0222))+floor(vP.xz*3.));float ld=(1.-step(.0035,abs(q.y-.019)))*step(.004,q.x)*step(q.x,.0095);float bl=step(.5,fract(uT*(2.+hs*6.)+hs*3.));' +
+    'c=mix(c,vec3(.2,1.,.4)*(.3+bl),ld*step(.35,hs)*(1.-smoothstep(.003,.008,fwidth(u))));em=ld*bl*step(.35,hs);spec=.2;}' +
+    /* power shelf: PSU modules with fan grilles and green LEDs */
+    'else if(m==37u){float mod1=ln(u,.1,.004);c*=1.-.5*mod1;c=mix(c,c*.55,dots(vec2(u,v),.008,.0025)*step(.04,fract(u/.1)*.1));float ld=1.-smoothstep(.003,.003+fwidth(u),length(vec2(fract(u/.1)*.1-.015,v-.022)));c=mix(c,vec3(.2,1.,.4),ld);em=ld;}' +
+    /* blanking panel and 8U GPU server bezel (honeycomb), storage shelf (drive caddies) */
+    'else if(m==38u){c*=1.-.35*ln(v,.0445,.002);}' +
+    'else if(m==39u){c=mix(c,c*.45,dots(vec2(u,v),.009,.0028));c*=1.-.5*ln(v,.356,.004);float hs=h21(vec2(floor(v/.356),floor(vP.x*2.+vP.z*3.)));float ld=(1.-smoothstep(.004,.004+fwidth(u),length(vec2(u-.02,fract(v/.356)*.356-.3))));float bl=step(.3,fract(uT*(.3+hs)+hs*4.));c=mix(c,vec3(.3,.6,1.)*(.4+bl),ld);em=ld*bl;}' +
+    'else if(m==40u){vec2 q=vec2(fract(u/.035)*.035,fract(v/.0889)*.0889);c*=1.-.45*max(ln(u,.035,.002),ln(v,.0889,.003));float hs=h21(floor(vec2(u/.035,v/.0889))+floor(vP.xz*2.));float ld=1.-smoothstep(.002,.002+fwidth(u),length(q-vec2(.0175,.075)));float bl=step(.55,fract(uT*(1.5+hs*5.)+hs*7.));c=mix(c,vec3(.25,.8,1.)*(.3+bl),ld*step(.2,hs));em=ld*bl*step(.2,hs);}' +
+    /* flashing beacon (alarm strobes, aircraft-warning lights) */
+    'else if(m==41u){float bl=step(.7,fract(uT*1.3+vP.x*.13));c=mix(c*.6,vec3(1.,.15,.1),bl);em=bl;}' +
     'else if(m==6u){c*=1.-.32*max(ln(u,.12,.025),ln(v,.12,.025));spec=.1;}' +
     'else if(m==7u){c*=.62+.42*smoothstep(.15,.85,abs(fract(u/.07)-.5)*2.);spec=.15;}' +
     'else if(m==8u){float k=vn(vP.xz*.35)*.6+vn(vP.xz*2.1)*.4;c*=.88+.2*k;}' +
@@ -101,14 +122,27 @@
     'void main(){vec3 c=vC.rgb;c=mix(c,vec3(.79,.81,.85),vS.x*.8);c=mix(c,vec3(1.,.66,.2),vS.y*.35);float fd=clamp((length(uE-vP)-uFog.x)/(uFog.y-uFog.x),0.,1.);c=mix(c,sqrt(uFogC),fd*.85);o=vec4(c,1.);}';
 
   /* flows: tubes along a path; pulses move along the path length, a group uniform sets on/off, speed, period and pulse length */
-  var VS_TUBE = HEAD + 'layout(location=0) in vec3 aP;layout(location=1) in vec4 aN;layout(location=2) in vec4 aC;layout(location=3) in float aD;layout(location=4) in uvec4 aI;' +
-    'uniform mat4 uVP;uniform float uX;uniform float uGrow;uniform vec4 uG[' + NG + '];out vec4 vC;out vec3 vN;out vec3 vP;out float vD;flat out vec4 vG;' +
-    'void main(){vec3 p=aP+aN.xyz*uGrow;p.y+=float(aI.y)*uX;vC=aC;vN=aN.xyz;vP=p;vD=aD;vG=uG[aI.z];gl_Position=uVP*vec4(p,1.);if(vG.x<.003)gl_Position=vec4(2.,2.,2.,1.);}';
-  var FS_TUBE = HEAD + 'in vec4 vC;in vec3 vN;in vec3 vP;in float vD;flat in vec4 vG;uniform vec3 uSun;uniform vec3 uE;uniform float uT;uniform float uGlow;out vec4 o;' +
-    'void main(){float per=max(vG.z,.5);float ph=fract(vD/per-uT*vG.y/per);float pu=smoothstep(0.,.12,ph)*(1.-smoothstep(vG.w*.6,vG.w,ph));' +
+  /* the pulses are chevrons (the stripe is skewed by the angle around the tube), so every flow shows its direction of travel */
+  var VS_TUBE = HEAD + 'layout(location=0) in vec3 aP;layout(location=1) in vec4 aN;layout(location=2) in vec4 aC;layout(location=3) in float aD;layout(location=4) in uvec4 aI;layout(location=5) in float aA;' +
+    'uniform mat4 uVP;uniform float uX;uniform float uGrow;uniform vec4 uG[' + NG + '];out vec4 vC;out vec3 vN;out vec3 vP;out float vD;out float vA;flat out vec4 vG;' +
+    'void main(){vec3 p=aP+aN.xyz*uGrow;p.y+=float(aI.y)*uX;vC=aC;vN=aN.xyz;vP=p;vD=aD;vA=aA;vG=uG[aI.z];gl_Position=uVP*vec4(p,1.);if(vG.x<.003)gl_Position=vec4(2.,2.,2.,1.);}';
+  var FS_TUBE = HEAD + 'in vec4 vC;in vec3 vN;in vec3 vP;in float vD;in float vA;flat in vec4 vG;uniform vec3 uSun;uniform vec3 uE;uniform float uT;uniform float uGlow;out vec4 o;' +
+    'void main(){float per=max(vG.z,.5);float sk=abs(fract(vA)-.5)*2.;float s=vD+sk*per*.32*sign(vG.y);float ph=fract(s/per-uT*vG.y/per);float pu=smoothstep(0.,.06,ph)*(1.-smoothstep(vG.w*.55,vG.w,ph));' +
     'vec3 n=normalize(vN);float l=.62+.38*max(dot(n,uSun),0.);vec3 Vd=normalize(uE-vP);float rim=pow(1.-abs(dot(n,Vd)),2.);' +
-    'if(uGlow>.5){o=vec4(vC.rgb,vG.x*(.10+.32*pu)*(1.-rim*.6));return;}' +
-    'vec3 c=vC.rgb*l;c=mix(c,vec3(1.),pu*.7);c+=rim*.12;o=vec4(c,vG.x*vC.a);}';
+    'if(uGlow>.5){o=vec4(vC.rgb,vG.x*(.10+.36*pu)*(1.-rim*.6));return;}' +
+    'vec3 c=vC.rgb*l;c=mix(c,vec3(1.),pu*.75);c+=rim*.12;o=vec4(c,vG.x*vC.a);}';
+  /* people, vehicles and birds: one small mesh per kind, drawn instanced; legs swing and wings flap with the phase */
+  var VS_ACT = HEAD + 'layout(location=0) in vec3 aP;layout(location=1) in vec4 aN;layout(location=2) in vec4 aC;layout(location=3) in float aF;' +
+    'layout(location=4) in vec3 iP;layout(location=5) in float iY;layout(location=6) in vec4 iC;layout(location=7) in float iS;layout(location=8) in float iPh;' +
+    'uniform mat4 uVP;uniform vec3 uSun;uniform vec3 uE;out vec3 vC;out vec3 vP;' +
+    'void main(){vec3 p=aP*iS;vec3 n=aN.xyz;float hy=.9*iS;' +
+    'if(aF>.5&&aF<2.5){float sw=sin(iPh)*.45*(aF<1.5?1.:-1.);float dy=p.y-hy;p=vec3(p.x,hy+dy*cos(sw),p.z-dy*sin(sw));}' +
+    'if(aF>2.5&&aF<4.5){float fl=sin(iPh)*.8*(aF<3.5?1.:-1.);float r=p.x;p=vec3(r*cos(fl),p.y+abs(r)*sin(fl),p.z);}' +
+    'if(aF>4.5){float sw=sin(iPh)*.35*(aF<5.5?1.:-1.);float ay=1.35*iS;float dy=p.y-ay;p=vec3(p.x,ay+dy*cos(sw),p.z-dy*sin(sw));}' +
+    'float c=cos(iY),s=sin(iY);p=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c);n=vec3(n.x*c+n.z*s,n.y,-n.x*s+n.z*c);p+=iP;' +
+    'vec3 col=aC.a<.5?iC.rgb:aC.rgb;float l=.58+.42*max(dot(normalize(n),uSun),0.);vC=col*l;vP=p;gl_Position=uVP*vec4(p,1.);}';
+  var FS_ACT = HEAD + 'in vec3 vC;in vec3 vP;uniform vec3 uE;uniform vec3 uFogC;uniform vec2 uFog;out vec4 o;' +
+    'void main(){float fd=clamp((length(uE-vP)-uFog.x)/(uFog.y-uFog.x),0.,1.);o=vec4(mix(vC,sqrt(uFogC),fd*.85),1.);}';
 
   var VS_PT = HEAD + 'layout(location=0) in vec3 aP;layout(location=1) in vec4 aC;layout(location=2) in float aS;uniform mat4 uVP;uniform float uPx;out vec4 vC;' +
     'void main(){gl_Position=uVP*vec4(aP,1.);gl_PointSize=clamp(aS*uPx/max(gl_Position.w,.1),1.5,96.);vC=aC;}';
@@ -135,6 +169,8 @@
       R.P.fan = prog(VS_FAN, FS_FAN, ['uVP', 'uX', 'uT', 'uS', 'uE', 'uFogC', 'uFog']);
       R.P.tube = prog(VS_TUBE, FS_TUBE, ['uVP', 'uX', 'uGrow', 'uG', 'uSun', 'uE', 'uT', 'uGlow']);
       R.P.pt = prog(VS_PT, FS_PT, ['uVP', 'uPx']);
+      R.P.act = prog(VS_ACT, FS_ACT, ['uVP', 'uSun', 'uE', 'uFogC', 'uFog']);
+      R.act = {};
       R.P.sky = prog(VS_SKY, FS_SKY, ['uTop', 'uHor', 'uHz']);
       R.sky = gl.createVertexArray();
       /* shadow map: 24-bit depth, compared in the sampler (hardware PCF with linear filtering) */
@@ -166,7 +202,7 @@
     }
     var A_MAIN = [[0, 3, 0x1406, 0], [1, 4, 0x1400, 12, false, true], [2, 4, 0x1401, 16, false, true], [3, 4, 0x1406, 20], [4, 4, 0x1401, 36, true]];
     var A_FAN = [[0, 3, 0x1406, 0], [1, 2, 0x1406, 12], [2, 4, 0x1401, 20, false, true], [3, 4, 0x1401, 24, true]];
-    var A_TUBE = [[0, 3, 0x1406, 0], [1, 4, 0x1400, 12, false, true], [2, 4, 0x1401, 16, false, true], [3, 1, 0x1406, 20], [4, 4, 0x1401, 24, true]];
+    var A_TUBE = [[0, 3, 0x1406, 0], [1, 4, 0x1400, 12, false, true], [2, 4, 0x1401, 16, false, true], [3, 1, 0x1406, 20], [4, 4, 0x1401, 24, true], [5, 1, 0x1406, 28]];
     function free() {
       if (!R.buf) return;
       R.buf.list.forEach(function (b) { gl.deleteBuffer(b.vb); if (b.ib) gl.deleteBuffer(b.ib); gl.deleteVertexArray(b.va); });
@@ -242,6 +278,14 @@
       ['int', 'site', 'roof', 'ext', 'ghost'].forEach(function (Ly) {
         R.buf.list.forEach(function (b) { if (b.t !== 'main' || !b.tr || b.L !== Ly || !F.mask(b.L)) return; gl.bindVertexArray(b.va); gl.drawElements(gl.TRIANGLES, b.n, gl.UNSIGNED_INT, 0); });
       });
+      /* people, vehicles, birds */
+      var keys = Object.keys(R.act);
+      if (keys.length) {
+        gl.disable(gl.BLEND); gl.depthMask(true);
+        P = R.P.act; gl.useProgram(P.p); gl.uniformMatrix4fv(P.u.uVP, false, F.VP); gl.uniform3fv(P.u.uSun, F.sun); gl.uniform3fv(P.u.uE, F.E); gl.uniform3fv(P.u.uFogC, F.fogC); gl.uniform2fv(P.u.uFog, F.fog);
+        keys.forEach(function (k) { var a = R.act[k]; if (!a.n) return; gl.bindVertexArray(a.va); gl.drawElementsInstanced(gl.TRIANGLES, a.ni, gl.UNSIGNED_SHORT, 0, a.n); });
+        gl.enable(gl.BLEND); gl.depthMask(false);
+      }
       /* particles */
       if (R.ptN) {
         P = R.P.pt; gl.useProgram(P.p); gl.uniformMatrix4fv(P.u.uVP, false, F.VP); gl.uniform1f(P.u.uPx, F.px);
@@ -254,6 +298,31 @@
       if (n * 20 > R.ptCap) { R.ptCap = Math.max(n * 20, R.ptCap * 2, 2048); gl.bufferData(gl.ARRAY_BUFFER, R.ptCap, gl.DYNAMIC_DRAW); }
       if (n) gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Uint8Array(ab, 0, n * 20));
       R.ptN = n;
+    };
+    /* an actor mesh: m = { v: Float32Array-backed ArrayBuffer (pos f32×3, normal i8×4, colour u8×4, flag f32 → 24 bytes), n, ix: Uint16Array } */
+    R.actMesh = function (key, m) {
+      var a = R.act[key]; if (a) { gl.deleteBuffer(a.vb); gl.deleteBuffer(a.ib); gl.deleteBuffer(a.inb); gl.deleteVertexArray(a.va); }
+      a = R.act[key] = { n: 0, ni: m.ix.length, cap: 0 };
+      a.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, a.vb); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(m.v, 0, m.n * 24), gl.STATIC_DRAW);
+      a.ib = gl.createBuffer(); a.inb = gl.createBuffer(); a.va = gl.createVertexArray(); gl.bindVertexArray(a.va);
+      gl.bindBuffer(gl.ARRAY_BUFFER, a.vb);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
+      gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.BYTE, true, 24, 12);
+      gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 24, 16);
+      gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 24, 20);
+      gl.bindBuffer(gl.ARRAY_BUFFER, a.inb); gl.bufferData(gl.ARRAY_BUFFER, 32 * 64, gl.DYNAMIC_DRAW); a.cap = 64;
+      [[4, 3, gl.FLOAT, 0], [5, 1, gl.FLOAT, 12], [6, 4, gl.UNSIGNED_BYTE, 16, true], [7, 1, gl.FLOAT, 20], [8, 1, gl.FLOAT, 24]].forEach(function (q) {
+        gl.enableVertexAttribArray(q[0]); gl.vertexAttribPointer(q[0], q[1], q[2], !!q[4], 32, q[3]); gl.vertexAttribDivisor(q[0], 1); });
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, a.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.ix, gl.STATIC_DRAW);
+      gl.bindVertexArray(null);
+    };
+    /* per-frame instances of one actor mesh: ab holds n × 32 bytes (pos f32×3, yaw f32, colour u8×4, scale f32, phase f32, pad) */
+    R.actors = function (key, ab, n) {
+      var a = R.act[key]; if (!a) return;
+      gl.bindBuffer(gl.ARRAY_BUFFER, a.inb);
+      if (n > a.cap) { a.cap = Math.max(n, a.cap * 2); gl.bufferData(gl.ARRAY_BUFFER, a.cap * 32, gl.DYNAMIC_DRAW); }
+      if (n) gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Uint8Array(ab, 0, n * 32));
+      a.n = n;
     };
     R.limits = { maxPoint: (gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) || [1, 64])[1] };
     return R;

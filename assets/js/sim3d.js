@@ -25,17 +25,17 @@
       rack: 'hall', gpurack: 'hall', aisle: 'hall', hallfloor: 'hall', crah: '@air', cdu: 'cdu', manifold: 'cdu', tcs: 'cdu',
       tower: 'tower', makeup: 'tower', wtreat: 'tower', chiller: 'chiller', phe: 'chiller', pump: 'chwp', cwp: 'chwp', pipes: 'chwp', tes: 'tes', dry: 'dry',
       mmr: 'mmr', fibre: 'mmr', fence: 'secsite', gate: 'secsite', cctv: 'secsite', mantrap: 'secsite', access: 'secsite', noc: 'monzone', fire: 'firezone', agent: 'firezone', vesda: 'firezone', sprk: 'firezone',
-      bldg: 'bldg', core: 'bldg', slab: 'bldg', office: 'ops' },
+      bldg: 'bldg', core: 'bldg', slab: 'bldg', office: 'ops', mda: 'mmr', fap: 'firezone', hydrant: 'firezone', rackdoor: 'hall', rackopen: 'hall' },
     PWR: { sub: 'grid', cable: 'cable', mvsg: 'mvsg', tx: 'tx', lv: 'lv', gen: 'gen', fuel: 'fuelsys', ldb: 'ldb', bess: 'bess', ups: 'ups', batt: 'battu', busway: 'bwy', pdu: 'rpdu', rack: 'rpdu', gpurack: 'rpdu', earth: 'earth', noc: 'epms' },
     CHW: { tower: 'tower', cwp: 'cwp', chiller: 'chiller', phe: 'phe', tes: 'tes', pump: 'chwp', pipes: 'pipes', crah: 'crah', aisle: 'aisle', rack: 'air', makeup: 'makeup', wtreat: 'wtreat', noc: 'bms' },
-    DLC: { gpurack: 'airack', manifold: 'manifold', tcs: 'manifold', cdu: 'cdu', busway: 'aipow', ups: 'aipow', bess: 'bess', pump: 'fws', pipes: 'fws', dry: 'dry', chiller: 'trim', crah: 'resair', hallfloor: 'floor' },
-    FSM: { fence: 'fence', gate: 'gate', mantrap: 'mantrap', access: 'access', cctv: 'cctv', noc: 'noc', fire: 'firepump', agent: 'agent', vesda: 'vesda', sprk: 'preact', batt: 'liion', hallfloor: 'access' }
+    DLC: { gpurack: 'airack', rackdoor: 'airack', rackopen: 'airack', manifold: 'manifold', tcs: 'manifold', cdu: 'cdu', busway: 'aipow', ups: 'aipow', bess: 'bess', pump: 'fws', pipes: 'fws', dry: 'dry', chiller: 'trim', crah: 'resair', hallfloor: 'floor' },
+    FSM: { fence: 'fence', gate: 'gate', mantrap: 'mantrap', access: 'access', cctv: 'cctv', noc: 'noc', fire: 'firepump', hydrant: 'firepump', agent: 'agent', vesda: 'vesda', sprk: 'preact', fap: 'fap', batt: 'liion', hallfloor: 'access' }
   };
   var FOCUS = { PWR: ['sub', 'mvsg', 'tx', 'gen', 'fuel', 'bess', 'ups'], CHW: ['tower', 'chiller', 'tes', 'pump', 'crah'], DLC: ['gpurack', 'cdu', 'dry', 'manifold'] };
   var SYS = { p: '#E39B1B', c: '#0EA5C6', i: '#3F3CBB', s: '#E5534B', o: '#5D6280' };
   var SYS_OF = { sub: 'p', cable: 'p', mvsg: 'p', tx: 'p', lv: 'p', gen: 'p', fuel: 'p', ldb: 'p', bess: 'p', ups: 'p', batt: 'p', busway: 'p', earth: 'p', pdu: 'p',
     rack: 'i', gpurack: 'i', aisle: 'i', hallfloor: 'i', mmr: 'i', fibre: 'i', crah: 'c', cdu: 'c', manifold: 'c', tcs: 'c', tower: 'c', chiller: 'c', pump: 'c', cwp: 'c', tes: 'c', dry: 'c', pipes: 'c', makeup: 'c', wtreat: 'c', phe: 'c',
-    fence: 's', gate: 's', cctv: 's', mantrap: 's', access: 's', noc: 's', fire: 's', agent: 's', vesda: 's', sprk: 's' };
+    fence: 's', gate: 's', cctv: 's', mantrap: 's', access: 's', noc: 's', fire: 's', agent: 's', vesda: 's', sprk: 's', fap: 's', hydrant: 's', mda: 'i', rackdoor: 'i', rackopen: 'i' };
   var NAME = { sub: ['PLN substation', 'PLN变电站'], cable: ['Cable routes', '电缆路由'], mvsg: ['MV switchgear', '中压开关柜'], tx: ['Transformers', '变压器'], lv: ['LV switchboards + ATS', '低压配电柜+ATS'],
     gen: ['Generators', '发电机'], fuel: ['Fuel tanks', '储油罐'], ldb: ['Load-bank connection', '负载箱接口'], bess: ['BESS', '储能系统'], ups: ['UPS', 'UPS'], batt: ['Batteries', '电池'], busway: ['Busway A + B', 'A+B母线'], pdu: ['Rack power', '机柜配电'],
     earth: ['Lightning protection', '防雷接闪'], rack: ['IT racks', 'IT机柜'], gpurack: ['High-density / AI racks', '高密度/AI机柜'], aisle: ['Contained hot aisles', '封闭热通道'], crah: ['Air-side cooling units', '空气侧末端'],
@@ -43,12 +43,13 @@
     tes: ['Thermal storage tank', '蓄冷罐'], dry: ['Dry coolers', '干冷器'], pipes: ['Water headers & risers', '水管干管与立管'], makeup: ['Make-up water tanks', '补水箱'], wtreat: ['Water treatment', '水处理'], phe: ['Plate heat exchangers', '板式换热器'],
     mmr: ['Meet-me rooms & fibre entry', '接入间与光纤入口'], fibre: ['Fibre trays', '光纤桥架'], fence: ['Perimeter fence', '周界围栏'], gate: ['Gatehouse & barriers', '门卫室与道闸'], cctv: ['CCTV cameras', '视频监控'], mantrap: ['Entrance mantrap', '入口防尾随门'], access: ['Access control', '门禁'],
     noc: ['NOC', '运营中心'], fire: ['Fire pumps & water tanks', '消防泵与水池'], agent: ['Clean-agent cylinders', '洁净气体钢瓶'], vesda: ['Aspirating smoke detection', '吸气式烟雾探测'], sprk: ['Pre-action sprinklers', '预作用喷淋'],
-    bldg: ['Data center building', '数据中心建筑'], core: ['Stair & lift cores', '楼梯电梯核心筒'], slab: ['Floor slab', '楼板'], hallfloor: ['Data hall', '数据机房'], office: ['Office, lobby & NOC', '办公、大堂与NOC'] };
+    bldg: ['Data center building', '数据中心建筑'], core: ['Stair & lift cores', '楼梯电梯核心筒'], slab: ['Floor slab', '楼板'], hallfloor: ['Data hall', '数据机房'], office: ['Office, lobby & NOC', '办公、大堂与NOC'],
+    mda: ['Main distribution area (core network)', '主配线区MDA（核心网络）'], fap: ['Fire alarm control panel', '火灾报警控制器'], hydrant: ['Hydrants & fire-brigade inlets', '消火栓与消防接合器'], rackdoor: ['Rack (open it to look inside)', '机柜（可打开查看内部）'], rackopen: ['Open rack: servers, switches, power shelves', '打开的机柜：服务器、交换机、电源架'] };
   var UNIT = { gen: ['generators', '台发电机'], tx: ['transformers', '台变压器'], rack: ['racks', '个机柜'], gpurack: ['high-density racks', '个高密度机柜'], tower: ['tower cells', '格冷却塔'], dry: ['dry coolers', '台干冷器'],
     chiller: ['chillers', '台冷机'], crah: ['units', '台'], cdu: ['CDUs', '台CDU'], ups: ['UPS modules', '台UPS'], batt: ['battery cabinet groups', '组电池柜'], lv: ['LV line-ups', '组低压柜'], fuel: ['tanks', '个储罐'],
-    bess: ['containers', '个集装箱'], pump: ['pumps', '台水泵'], cwp: ['pumps', '台水泵'], cctv: ['camera poles', '根摄像机杆'], aisle: ['contained aisles', '条封闭通道'], hallfloor: ['data halls', '个数据机房'] };
+    bess: ['containers', '个集装箱'], pump: ['pumps', '台水泵'], cwp: ['pumps', '台水泵'], cctv: ['camera poles', '根摄像机杆'], aisle: ['contained aisles', '条封闭通道'], hallfloor: ['data halls', '个数据机房'], hydrant: ['hydrants', '个消火栓'] };
   var LABEL_ORDER = ['sub', 'mvsg', 'tx', 'gen', 'fuel', 'bess', 'lv', 'ups', 'gpurack', 'rack', 'hallfloor', 'crah', 'cdu', 'tower', 'dry', 'chiller', 'pump', 'cwp', 'tes',
-    'mmr', 'fence', 'gate', 'cctv', 'mantrap', 'noc', 'fire', 'agent', 'vesda', 'bldg', 'office', 'ldb', 'batt', 'aisle', 'busway', 'manifold', 'phe', 'pipes', 'makeup', 'wtreat', 'earth', 'cable', 'core', 'access', 'sprk'];
+    'mmr', 'mda', 'fence', 'gate', 'cctv', 'mantrap', 'noc', 'fap', 'fire', 'hydrant', 'agent', 'vesda', 'bldg', 'office', 'ldb', 'batt', 'aisle', 'busway', 'manifold', 'phe', 'pipes', 'makeup', 'wtreat', 'earth', 'cable', 'core', 'access', 'sprk'];
 
   /* ================================================================ state */
   var CV = null, RD = null, HOST = null, OK = null, SCN = null, SIG = '', DSIG = '', STUDY = null, PREV = null, PLAN = null;
@@ -76,7 +77,8 @@
     try {
       CV = document.createElement('canvas'); CV.className = 'tc3-cv'; CV.tabIndex = 0;
       RD = GL3.create(CV); OK = !!RD;
-      if (RD) RD.onRestore = function () { SHV = null; kick(); };
+      if (RD) { regActors(); }
+      if (RD) RD.onRestore = function () { SHV = null; regActors(); kick(); };
     } catch (er) { console.error(er); OK = false; }
     return OK;
   }
@@ -128,7 +130,7 @@
       var key = keyOf(k), ctx = CONTEXT[k], dim = ctx || key ? 0 : .78, hi = 0;
       if (!ctx && FLOWK) { var on = key && FLOWK.indexOf(key) >= 0; dim = on ? 0 : Math.max(dim, .6); hi = on ? .3 + .35 * pulse : 0; }
       if (HOVER && key === HOVER) hi = Math.max(hi, .7);
-      ST4[i * 4] = dim; ST4[i * 4 + 1] = hi; ST4[i * 4 + 2] = key && CHG[key] ? .55 + .4 * pulse : 0; ST4[i * 4 + 3] = 0;
+      ST4[i * 4] = dim; ST4[i * 4 + 1] = hi; ST4[i * 4 + 2] = key && CHG[key] ? .55 + .4 * pulse : 0; ST4[i * 4 + 3] = (k === 'rackopen' && !RACKOPEN) || (k === 'rackdoor' && RACKOPEN) ? 1 : 0;
     }
   }
   /* which flow groups a process step lights: groups carrying every key of the step, else those carrying the most keys;
@@ -137,6 +139,7 @@
     o1: { upsbat: -1, bus: 1 }, o2: { upsbat: -1, bus: 1, exhaust: 1, gen: .35 }, o3: { gen: 1, lvups: 1, bus: 1, exhaust: 1 },
     o4: { gen: 1, lvups: 1, bus: 1, upsbat: 1, exhaust: 1 }, o5: { gen: 1, fuel: 1, lvups: 1, bus: 1, exhaust: 1 }, o6: { pln: 1, mvring: 1, txlv: 1, lvups: 1, bus: 1 }
   };
+  var STEPX = { 'chiller,chwp': ['cw', 'refr'], 'mmr,secsite,firezone,monzone': ['fibre', 'fibre2', 'sec', 'mon'], 'airack': ['air'], 'flowT': ['tcs', 'fw'], 'trim,resair': ['air'], 'coolEff': ['chw', 'cw'] };
   function litFor(keys) {
     var out = {}; if (!SCN || !keys) return null;
     var sc = null; keys.forEach(function (k) { if (SCEN[k]) sc = SCEN[k]; });
@@ -144,6 +147,7 @@
     var best = 0, score = SCN.groups.map(function (gp) { var s = 0; keys.forEach(function (k) { if (gp.tags.indexOf(k) >= 0) s++; }); if (s > best) best = s; return s; });
     var full = score.some(function (s) { return s === keys.length; });
     score.forEach(function (s, i) { if (s && (full ? s === keys.length : s === best)) out[i] = 1; });
+    var ex = STEPX[keys.join(',')]; if (ex) SCN.groups.forEach(function (gp, i) { if (ex.indexOf(gp.name) >= 0) out[i] = 1; });
     return out;
   }
   function inLens(gp) { for (var i = 0; i < gp.tags.length; i++) if (PIDS[gp.tags[i]]) return true; return false; }
@@ -239,7 +243,7 @@
     if (moved && !LITE) { SHV = shadowView(); SHV.exp = EXP; SHV.mode = MODE; SHV.scn = SCN; F0.LVP = SHV.LVP; RD.shadow(F0); }
     var shOn = !LITE && !!SHV;
     var hz = Math.min(3, Math.tan(CAM.pit) / Math.tan(FOV / 2));
-    particles();
+    particles(); actorsFrame();
     RD.draw({ w: w, h: h, VP: VP, E: e, X: EXP, S: ST4, G: GST, T: TIME, sun: SUN, mask: maskFn, LVP: shOn ? SHV.LVP : null, shOn: shOn, shB: shOn ? .35 / SHV.far : 0,
       fog: [CAM.d * 1.8 + 150, CAM.d * 8 + 1600], fogC: [.86, .89, .92], skyTop: [.64, .77, .9], skyHor: [.92, .94, .95], horizon: hz,
       amb: [[.5, .56, .64], [.27, .26, .24]], flows: GON > 0, glow: CAM.d > 300 ? .5 : .16, px: h / (2 * Math.tan(FOV / 2)) });
@@ -249,7 +253,7 @@
   /* ================================================================ host, toolbar, caption, labels */
   function build() {
     HOST = document.createElement('div'); HOST.className = 'tc3 tc-abs';
-    HOST.innerHTML = '<div class="tc3-labs"></div><div class="tc3-tb"></div><div class="tc3-tr"></div><div class="tc3-step" hidden></div><div class="tc3-lay"></div><div class="tc3-cap"></div><div class="tc3-hint"></div><div class="tc3-msg" hidden></div>';
+    HOST.innerHTML = '<div class="tc3-tags"></div><div class="tc3-labs"></div><div class="tc3-rack" hidden></div><div class="tc3-tb"></div><div class="tc3-tr"></div><div class="tc3-step" hidden></div><div class="tc3-lay"></div><div class="tc3-cap"></div><div class="tc3-hint"></div><div class="tc3-msg" hidden></div>';
     HOST.insertBefore(CV, HOST.firstChild);
     CV.setAttribute('role', 'img');
     HOST.addEventListener('click', function (ev) {
@@ -260,6 +264,7 @@
       var c3 = b.getAttribute('data-c3');
       if (c3 === 'reset') home(); else if (c3 === 'top') planView(); else if (c3 === 'in') zoomBy(-.4); else if (c3 === 'out') zoomBy(.4);
       else if (c3 === 'info') HOST.classList.toggle('cap-on');
+      else if (c3 === 'rack') openRack(!RACKOPEN);
       var ly = b.getAttribute('data-l3');
       if (ly === 'prev' && STUDY) preview({ n: STUDY.best.n, b: STUDY.best.b });
       else if (ly === 'back') preview(null);
@@ -285,7 +290,7 @@
     HOST.querySelector('.tc3-tb').innerHTML = '<span class="tc3-seg" role="group" aria-label="' + te(['View', '视图']) + '">' + [[1, ['Exterior', '外观']], [2, ['Inside', '内部']], [4, ['Floors', '分层']]].map(function (b) {
       return '<button type="button" data-m3="' + b[0] + '" aria-pressed="' + (MODE === b[0]) + '"' + (MODE === b[0] ? ' class="on"' : '') + '>' + te(b[1]) + '</button>'; }).join('') + '</span>' +
       tog('flow', FLOWS, ['Flows', '流程动画']) + tog('lab', LBL, ['Labels', '标注']) + tog('rot', ROT, ['Auto-rotate', '自动旋转']);
-    HOST.querySelector('.tc3-tr').innerHTML = [['info', IC.info, ['About this model', '关于本模型']], ['reset', IC.reset, ['Reset view', '复位视角']], ['top', IC.plan, ['Plan view', '俯视图']], ['in', IC.zin, ['Zoom in', '放大']], ['out', IC.zout, ['Zoom out', '缩小']]].map(function (b) {
+    HOST.querySelector('.tc3-tr').innerHTML = (SCN && SCN.meta.rack ? [['rack', IC.rack, RACKOPEN ? ['Close the rack', '关闭机柜'] : ['Look inside a rack', '查看机柜内部']]] : []).concat([['info', IC.info, ['About this model', '关于本模型']], ['reset', IC.reset, ['Reset view', '复位视角']], ['top', IC.plan, ['Plan view', '俯视图']], ['in', IC.zin, ['Zoom in', '放大']], ['out', IC.zout, ['Zoom out', '缩小']]]).map(function (b) {
       return '<button type="button" data-c3="' + b[0] + '" title="' + te(b[2]) + '" aria-label="' + te(b[2]) + '">' + b[1] + '</button>'; }).join('');
     HOST.querySelector('.tc3-hint').textContent = t(TOUCHY ? ['Swipe sideways to turn · pinch to zoom · tap equipment for its panel', '左右滑动旋转 · 双指缩放 · 点按设备打开面板'] :
       ['Drag to turn · right-drag to pan · Ctrl + scroll to zoom · click equipment for its panel', '拖动旋转 · 右键拖动平移 · Ctrl+滚轮缩放 · 点击设备打开面板']);
@@ -392,7 +397,7 @@
     if (!SCN) return null;
     var R = ray(p), o = R.o, iv = [1 / R.d[0], 1 / R.d[1], 1 / R.d[2]], best = null, bt = 1e9;
     SCN.picks.forEach(function (pk) {
-      if (!(pk.m & MODE)) return;
+      if (!(pk.m & MODE) || ST4[pk.k * 4 + 3] > .5) return;
       var b = pk.b, oy = pk.f * EXP, t1, t2, tn, tx;
       t1 = (b[0] - o[0]) * iv[0]; t2 = (b[3] - o[0]) * iv[0]; tn = Math.min(t1, t2); tx = Math.max(t1, t2);
       t1 = (b[1] + oy - o[1]) * iv[1]; t2 = (b[4] + oy - o[1]) * iv[1]; tn = Math.max(tn, Math.min(t1, t2)); tx = Math.min(tx, Math.max(t1, t2));
@@ -405,6 +410,7 @@
   function hoverAt(p, ev) {
     var now = Date.now(); if (now - HT < 30) return; HT = now;
     var hit = pickAt(p), key = hit ? keyOf(KIND[hit.k]) : null;
+    if (!key && hit && hit.tip) { if (HOVER) { HOVER = null; kick(); } CV.classList.remove('hov'); showText(ev, hit.tip); return; }
     if (key !== HOVER) { HOVER = key; kick(); }
     CV.classList.toggle('hov', !!key);
     if (key) showTip(ev, hit, key); else hideTip();
@@ -431,13 +437,13 @@
   function bestAnchor(kind) { var list = SCN.anch[kind], best = null; if (!list) return null; list.forEach(function (a) { if ((a.m & MODE) && !(ROOFOFF && a.p[1] > SCN.meta.BH - .5 && a.m === 7) && (!best || a.pri > best.pri)) best = a; }); return best; }
   function labelList() {
     var seen = {}, out = [], only = Object.keys(HOTS).length > 0;
-    LABEL_ORDER.forEach(function (kind) { var key = keyOf(kind); if (!key || seen[key] || (only && !HOTS[key] && !UNITNO[key])) return; var a = bestAnchor(kind); if (!a) return; seen[key] = 1; out.push({ key: key, kind: kind, a: a }); });
+    LABEL_ORDER.forEach(function (kind) { var key = keyOf(kind); if (!key || seen[key] || (only && !HOTS[key] && !UNITNO[key]) || (FLOWK && FLOWK.indexOf(key) < 0)) return; var a = bestAnchor(kind); if (!a) return; seen[key] = 1; out.push({ key: key, kind: kind, a: a }); });
     return out;
   }
   function labels() {
-    var box = HOST.querySelector('.tc3-labs'), sig = [LBL, MODE, CARD, lang(), SIG, Object.keys(HOTS).length].join('|');
+    var box = HOST.querySelector('.tc3-labs'), sig = [LBL, MODE, CARD, lang(), SIG, Object.keys(HOTS).length, RACKOPEN].join('|');
     if (sig === LAB_SIG) return; LAB_SIG = sig;
-    LABS = LBL && SCN ? labelList() : [];
+    LABS = LBL && SCN && !RACKOPEN ? labelList() : [];
     box.innerHTML = LABS.map(function (l, i) {
       var no = UNITNO[l.key] || '', c = SYS[SYS_OF[l.kind] || 'o'], nm = nameOf(l.key, l.kind, true); l.no = no;
       return '<div class="tc3-lab" data-k3="' + esc(l.key) + '" data-i="' + i + '"><i class="tc3-ln"></i><span class="tc3-bx" title="' + esc(nm) + '"><b style="background:' + c + '">' + esc(no || '•') + '</b><span>' + esc(nm) + '</span></span></div>';
@@ -445,8 +451,8 @@
     LABS.forEach(function (l, i) { l.el = box.children[i]; l.w = 0; });
   }
   function placeLabels(VP) {
-    if (!LABS.length) return;
-    var placed = [], k = 1 / Math.max(.2, SCALE), lift0 = 22 * k;
+    if (!LABS.length) { LABRC = []; return; }
+    var placed = LABRC = [], k = 1 / Math.max(.2, SCALE), lift0 = 22 * k;
     ['.tc3-tb', '.tc3-tr', '.tc3-cap', '.tc3-hint', '.tc3-lay', '.tc3-step'].forEach(function (s) { var u = HOST.querySelector(s); if (u && u.offsetWidth && !u.hidden) placed.push([u.offsetLeft, u.offsetTop, u.offsetLeft + u.offsetWidth, u.offsetTop + u.offsetHeight]); });
     var pts = LABS.map(function (l) { var a = l.a, v = mm.xf(VP, [a.p[0], a.p[1] + a.f * EXP, a.p[2]]); return { l: l, v: v }; });
     pts.sort(function (a, b) { return a.v[3] - b.v[3]; });
@@ -496,9 +502,94 @@
     if (!want()) { RUN = false; return; }
     var dt = LASTT ? Math.min(.05, (ts - LASTT) / 1000) : .016; LASTT = ts;
     var moving = step(dt), busy = moving || !!DRAG || DIRTY, anim = !STILL, gap = busy ? 0 : (LITE ? 50 : 33);
-    if (ts - LASTDRAW >= gap) { if (resize()) { labels(); var VP = draw(); placeLabels(VP); } LASTDRAW = ts; DIRTY = false; }
+    if (ts - LASTDRAW >= gap) { if (resize()) { labels(); var VP = draw(); placeLabels(VP); tagsFrame(VP); } LASTDRAW = ts; DIRTY = false; }
     if (!busy && !anim) { RUN = false; return; }
     g.requestAnimationFrame(frame);
+  }
+
+  /* ================================================================ people, vehicles, birds (sim3d-life.js), moved every frame */
+  var RACKOPEN = false, ATYPES = ['person', 'worker', 'car', 'truck', 'bird'], AAB = {}, TAGSIG = '', TAGL = [], LABRC = [];
+  IC.rack = '<svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="1.5"/><path d="M8.5 7h7M8.5 10h7M8.5 13h7M8.5 16h7"/><circle cx="9.5" cy="7" r=".4"/></svg>';
+  function regActors() { try { var A = GE.ACT(); ATYPES.forEach(function (k) { RD.actMesh(k, A[k]); AAB[k] = new ArrayBuffer(32 * 128); }); } catch (er) { console.error(er); } }
+  function prepA(a) { if (a.cum || !a.pts) return; var c = [0], s = 0; for (var i = 1; i < a.pts.length; i++) { s += Math.hypot(a.pts[i][0] - a.pts[i - 1][0], a.pts[i][1] - a.pts[i - 1][1], a.pts[i][2] - a.pts[i - 1][2]); c.push(s); } a.cum = c; a.len = s || .01; }
+  function actorsFrame() {
+    if (!SCN || !SCN.actors || !RD.act) return;
+    var lists = {}; ATYPES.forEach(function (k) { lists[k] = []; });
+    SCN.actors.forEach(function (a, ai) {
+      if (!maskFn(a.L) || !lists[a.type]) return;
+      var x, y, z, yaw, ph = 0;
+      if (a.circle) { var c = a.circle, an = TIME * a.spd + (a.t0 || 0) * 6.283; x = c[0] + Math.cos(an) * c[3]; z = c[2] + Math.sin(an) * c[3]; y = c[1] + Math.sin(an * 2.3 + ai) * 1.2; yaw = Math.atan2(-Math.sin(an), Math.cos(an)); ph = TIME * 10 + ai; }
+      else {
+        prepA(a);
+        var len = a.len, v = Math.max(.01, a.spd), s = 0, dir = 1, mv = true;
+        if (a.mode === 'still') mv = false;
+        else if (a.mode === 'loop') s = (((TIME * v) + (a.t0 || 0) * len) % len + len) % len;
+        else { var tm = len / v, hold = a.hold || 0, cyc = 2 * tm + 2 * hold, tt = ((TIME + (a.t0 || 0) * cyc) % cyc + cyc) % cyc;
+          if (tt < tm) s = tt * v; else if (tt < tm + hold) { s = len; mv = false; } else if (tt < 2 * tm + hold) { s = len - (tt - tm - hold) * v; dir = -1; } else { s = 0; mv = false; dir = -1; } }
+        var cu = a.cum, i = 1; while (i < cu.length - 1 && cu[i] < s) i++;
+        var p0 = a.pts[i - 1], p1 = a.pts[i], fr = cl((s - cu[i - 1]) / Math.max(1e-6, cu[i] - cu[i - 1]), 0, 1);
+        x = p0[0] + (p1[0] - p0[0]) * fr; y = p0[1] + (p1[1] - p0[1]) * fr; z = p0[2] + (p1[2] - p0[2]) * fr;
+        var dx = (p1[0] - p0[0]) * dir, dz = (p1[2] - p0[2]) * dir; yaw = a.yaw != null ? a.yaw : (Math.abs(dx) + Math.abs(dz) > 1e-6 ? Math.atan2(dx, dz) : (a.lastYaw || 0)); a.lastYaw = yaw;
+        if (!mv && a.mode !== 'still' && (a.type === 'person' || a.type === 'worker')) yaw = a.lastYaw;
+        ph = mv ? TIME * v * 5.2 + a.ph : 0;
+      }
+      lists[a.type].push([x, y + (a.f || 0) * EXP, z, yaw, a.col, a.sc || 1, ph]);
+    });
+    ATYPES.forEach(function (k) {
+      var L2 = lists[k], n = L2.length; if (!AAB[k] || AAB[k].byteLength < n * 32) AAB[k] = new ArrayBuffer(Math.max(32 * 128, n * 64));
+      var f = new Float32Array(AAB[k]), u = new Uint8Array(AAB[k]);
+      L2.forEach(function (q, i) { var o = i * 8, b = i * 32; f[o] = q[0]; f[o + 1] = q[1]; f[o + 2] = q[2]; f[o + 3] = q[3]; u[b + 16] = q[4][0]; u[b + 17] = q[4][1]; u[b + 18] = q[4][2]; u[b + 19] = 255; f[o + 5] = q[5]; f[o + 6] = q[6]; });
+      RD.actors(k, AAB[k], n);
+    });
+  }
+  /* tags along the lit flows: what goes in and what comes out at each piece of equipment */
+  function tagsFrame(VP) {
+    var box = HOST.querySelector('.tc3-tags'); if (!box) return;
+    var sig = LIT && FLOWS && SCN && SCN.tags ? Object.keys(LIT).join(',') + '|' + lang() + '|' + SIG : '';
+    if (sig !== TAGSIG) {
+      TAGSIG = sig; TAGL = [];
+      if (!sig) { box.innerHTML = ''; return; }
+      var list = SCN.tags.filter(function (q) { return LIT[q.gr]; }).slice(0, 18);
+      box.innerHTML = list.map(function (q) { return '<span class="tc3-tag">' + te(q.t) + '</span>'; }).join('');
+      TAGL = list.map(function (q, i) { return { q: q, el: box.children[i] }; });
+    }
+    if (!TAGL.length) return;
+    var placed = LABRC.slice(), k = 1 / Math.max(.2, SCALE);
+    TAGL.map(function (o) { var v = mm.xf(VP, [o.q.p[0], o.q.p[1] + o.q.f * EXP, o.q.p[2]]); return { o: o, v: v }; }).sort(function (a, b) { return a.v[3] - b.v[3]; }).forEach(function (r) {
+      var el = r.o.el, v = r.v;
+      if (v[3] <= .1 || !maskFn(r.o.q.L)) { el.style.display = 'none'; return; }
+      var x = (v[0] / v[3] + 1) / 2 * SW3, y = (1 - v[1] / v[3]) / 2 * SH3;
+      if (x < 0 || x > SW3 || y < 40 || y > SH3 - 20) { el.style.display = 'none'; return; }
+      el.style.display = ''; var w = el.offsetWidth || 200 * k, h = el.offsetHeight || 24 * k, rc = [x - w / 2, y + 10 * k, x + w / 2, y + 10 * k + h];
+      if (placed.some(function (q) { return rc[0] < q[2] + 4 && rc[2] > q[0] - 4 && rc[1] < q[3] + 3 && rc[3] > q[1] - 3; })) { el.style.display = 'none'; return; }
+      placed.push(rc); el.style.transform = 'translate(' + rc[0].toFixed(1) + 'px,' + rc[1].toFixed(1) + 'px)';
+    });
+  }
+  /* the rack you can open: door swings out, the modules show; the camera stands in the cold aisle in front of it; the data card lists the platform */
+  function openRack(on) {
+    if (!SCN || !SCN.meta.rack) return;
+    RACKOPEN = !!on; var card = HOST.querySelector('.tc3-rack');
+    if (RACKOPEN) {
+      var b = SCN.meta.rack, f = (g.DC3DRack && g.DC3DRack.info && g.DC3DRack.info.f) || 0;
+      if (MODE === 1) setMode(2);
+      GOAL = { t: [b[0] - .2, b[1] + 1.1 + f * EXP_T, (b[2] + b[5]) / 2], d: 3.4, yaw: -PI / 2 + .45, pit: .2 };
+      var I = g.DC3DRack && g.DC3DRack.info, P = I && I.plat, cb = I && I.cab;
+      card.innerHTML = '<b>' + esc(P ? t([P.en, P.zh]) : t(['Server rack', '服务器机柜'])) + '</b>' +
+        (P ? '<span>' + esc([P.vendor, F(P.kw) + ' kW ' + t(['design', '设计']) + (P.kwPeak ? ' | ' + F(P.kwPeak) + ' kW ' + t(['peak', '峰值']) : ''), P.kg ? F(P.kg) + ' kg' : '', P.u ? P.u + 'U' : '', P.gpu ? P.gpu + ' GPU' : '', { DLC: t(['direct liquid cooling', '冷板液冷']), AIR: t(['air cooled', '风冷']), RDHX: t(['air + rear-door cooling', '风冷+背板换热']), IMM: t(['immersion', '浸没']) }[P.cool] || ''].filter(Boolean).join(' · ')) + '</span>' : '') +
+        '<ul>' + (I ? I.mods.map(function (m2) { return '<li><b>' + m2.n + ' ×</b> ' + esc(t(m2.t)) + (m2.u > 1 ? ' (' + m2.u + 'U)' : '') + '</li>'; }).join('') : '') + '</ul>' +
+        (cb ? '<span>' + te(['Cabinet: ', '机柜：']) + esc(t([cb.en, cb.zh])) + '</span>' : '') + (P && P.note ? '<i>' + esc(t(P.note)) + '</i>' : '') +
+        '<span class="src">' + te(['From the rack and server database of this website (vendor datasheets).', '数据来自本网站的机柜与服务器数据库（厂商技术资料）。']) + '</span>' +
+        '<button type="button" data-c3="rack">' + te(['Close the rack', '关闭机柜']) + '</button>';
+      card.hidden = false;
+    } else { card.hidden = true; home(); }
+    LAB_SIG = ''; toolbar(); kick();
+  }
+  function showText(ev, txt) {
+    var o = tipEl(); if (!o || !o.t) return;
+    var id = 'k3:tip:' + t(txt); if (o.t.__k !== id) { o.t.__k = id; o.t.innerHTML = '<b>' + esc(t(txt).split(' — ')[0]) + '</b>' + (t(txt).indexOf(' — ') > 0 ? '<span>' + esc(t(txt).split(' — ').slice(1).join(' — ')) + '</span>' : ''); }
+    var wr = o.w.getBoundingClientRect(); o.t.hidden = false;
+    var x = ev.clientX - wr.left + 18, y = ev.clientY - wr.top + 18; if (x + o.t.offsetWidth > wr.width - 8) x = ev.clientX - wr.left - o.t.offsetWidth - 14;
+    o.t.style.left = Math.max(6, x) + 'px'; o.t.style.top = Math.max(6, y) + 'px';
   }
 
   /* ================================================================ API */
@@ -511,7 +602,8 @@
   var STEL = null, LASTCARD = null;
   function rebuild(ctx) {
     var t0 = performance.now();
-    PLAN = LY.designPlan(ctx, PREV); SCN = SITE.build(ctx, PLAN); RD.upload(SCN); SHV = null;
+    PLAN = LY.designPlan(ctx, PREV); SCN = SITE.build(ctx, PLAN); RD.upload(SCN); SHV = null; RACKOPEN = false; TAGSIG = '';
+    var rc0 = HOST && HOST.querySelector('.tc3-rack'); if (rc0) rc0.hidden = true;
     EXP_FULL = Math.max(SCN.meta.H * 1.35, 10);
     if (g.DC3D_DEBUG) console.log('3D build', Math.round(performance.now() - t0) + ' ms', SCN.nv + ' vertices');
   }
@@ -556,13 +648,16 @@
         var b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; pa.pts.forEach(function (q) { for (var j = 0; j < 3; j++) { b[j] = Math.min(b[j], q[j]); b[j + 3] = Math.max(b[j + 3], q[j]); } }); list.push(b);
       });
       if (inside && MODE === 1) setMode(2);
-      var b = boxOf(list);
-      if (b) { var v = fitView(b, CAM.yaw, cl(CAM.pit, .42, .95), .66); v.d = Math.max(v.d, 26); GOAL = v; }
+      var b = boxOf(list), HK = ['hall', 'crah', 'crac', 'iec', 'cdu', 'aisle', 'air', 'airack', 'gpu', 'manifold', 'coolant', 'leak', 'rpdu', 'bwy', 'aipow', 'vesda', 'agent', 'preact', 'f1', 'f2', 'f5', 'access', 'resair', 'rdhx', 'floor'];
+      var hs = false, OUTK = ['firepump', 'gen', 'fuel', 'fuelsys', 'chiller', 'tower', 'dry', 'grid', 'mvsg', 'tx', 'bess', 'tes', 'phe', 'trim', 'fws', 'chwp', 'liion'];
+      if (SCN.meta.hall && FLOWK.some(function (k2) { return HK.indexOf(k2) >= 0; }) && !FLOWK.some(function (k2) { return OUTK.indexOf(k2) >= 0; })) { var mh = SCN.meta.hall; b = [mh[0] - 1, mh[1], mh[2] - 1, Math.min(mh[3], mh[0] + 20) + 1, mh[4] - 1, Math.min(mh[5], mh[2] + 22)]; inside = true; hs = true; if (MODE === 1) setMode(2); }
+      if (b) { var hallStep = hs; var v = fitView(b, CAM.yaw, hallStep ? .62 : cl(CAM.pit, .42, .95), .66); v.d = hallStep ? cl(v.d, 18, 34) : Math.max(v.d, 26); GOAL = v; }
     }
     kick();
   }
   function preview(opt, quiet) {
     PREV = opt && opt.n ? { n: opt.n, b: opt.b } : null;
+    if (PREV && STUDY && STUDY.design && PREV.n === STUDY.design.n && PREV.b === STUDY.design.b) PREV = null;
     if (!CTX || !STEL || !LASTCARD) return;
     if (quiet) return;
     attach(STEL, CTX, LASTCARD, '3d'); home(false);
@@ -571,5 +666,7 @@
   g.DC3D = { ok: ok, attach: attach, motion: motion, flow: flow, preview: preview, kick: function () { if (HOST && HOST.isConnected) kick(); }, icon: IC.cube,
     view: function (v) { if (v) { CAM = { t: (v.t || CAM.t).slice(), d: v.d || CAM.d, yaw: v.yaw != null ? v.yaw : CAM.yaw, pit: v.pit != null ? v.pit : CAM.pit }; GOAL = null; kick(); } return CAM; },
     mode: function (m) { setMode(m, true); },
-    state: function () { return { cam: CAM, mode: MODE, card: CARD, meta: SCN && SCN.meta, counts: SCN && SCN.n, nv: SCN && SCN.nv, study: STUDY, plan: PLAN && { n: PLAN.n, b: PLAN.b, L: PLAN.L, W: PLAN.W }, groups: SCN && SCN.groups.map(function (gp, i) { return gp.name + ':' + GST[i * 4].toFixed(2); }) }; } };
+    lit: function (keys) { var L2 = litFor(keys); return L2 ? SCN.groups.filter(function (gp, i) { return L2[i]; }).map(function (gp) { return gp.name; }) : []; },
+    find: function (kind) { if (!SCN) return null; var l = []; SCN.picks.forEach(function (pk) { if (KIND[pk.k] === kind && pk.mod <= 0) l.push(pk.b); }); return boxOf(l); }, step: function (keys) { flow(keys, keys ? { t: ['Test', 'Test'], i: 0, n: 1 } : null); }, rack: function (on) { openRack(on); },
+    state: function () { return { cam: CAM, mode: MODE, card: CARD, meta: SCN && SCN.meta, counts: SCN && SCN.n, nv: SCN && SCN.nv, study: STUDY, plan: PLAN && { n: PLAN.n, b: PLAN.b, L: PLAN.L, W: PLAN.W }, groups: SCN && SCN.groups.map(function (gp, i) { return gp.name + ':' + GST[i * 4].toFixed(2); }), paths: SCN && SCN.paths.reduce(function (o, pa) { var nm = SCN.groups[pa.gr] ? SCN.groups[pa.gr].name : pa.gr; o[nm] = o[nm] || {}; o[nm][pa.mod || 0] = (o[nm][pa.mod || 0] || 0) + 1; return o; }, {}) }; } };
 })(window);

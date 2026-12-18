@@ -44,7 +44,8 @@
     'sub', 'cable', 'mvsg', 'tx', 'lv', 'gen', 'fuel', 'ldb', 'bess', 'ups', 'batt', 'busway', 'earth', 'pdu',
     'rack', 'gpurack', 'aisle', 'crah', 'cdu', 'manifold', 'tcs',
     'tower', 'chiller', 'pump', 'cwp', 'tes', 'dry', 'pipes', 'makeup', 'wtreat', 'phe',
-    'mmr', 'fibre', 'fence', 'gate', 'cctv', 'mantrap', 'noc', 'fire', 'agent', 'vesda', 'sprk', 'access', 'leak', 'people', 'lamp'];
+    'mmr', 'fibre', 'fence', 'gate', 'cctv', 'mantrap', 'noc', 'fire', 'agent', 'vesda', 'sprk', 'access', 'leak', 'people', 'lamp',
+    'rackdoor', 'rackopen', 'room', 'mda', 'fap', 'hydrant'];
   var KI = {}; KIND.forEach(function (k, i) { KI[k] = i; });
   var LM = { site: 7, roof: 7, ext: 1, ghost: 6, int: 6, span: 3 };   /* layer → view modes: 1 exterior, 2 inside, 4 floors (span: flows between storeys) */
 
@@ -71,11 +72,11 @@
     return i;
   };
   /* tube vertex: position, normal, colour, distance along the path, kind, floor, group */
-  Buf.prototype.t = function (x, y, z, n, c, a, d, k, fl, gr) {
+  Buf.prototype.t = function (x, y, z, n, c, a, d, k, fl, gr, ar) {
     var i = this.n++, o = i * 8, b = i * 32, f = this.f, i8 = this.i8, u8 = this.u8;
     f[o] = x; f[o + 1] = y; f[o + 2] = z; i8[b + 12] = n[0] * 127; i8[b + 13] = n[1] * 127; i8[b + 14] = n[2] * 127; i8[b + 15] = 0;
     u8[b + 16] = c[0]; u8[b + 17] = c[1]; u8[b + 18] = c[2]; u8[b + 19] = a; f[o + 5] = d;
-    u8[b + 24] = k; u8[b + 25] = fl; u8[b + 26] = gr; u8[b + 27] = 0;
+    u8[b + 24] = k; u8[b + 25] = fl; u8[b + 26] = gr; u8[b + 27] = 0; f[o + 7] = ar || 0;
     return i;
   };
   /* fan blade vertex: centre, offset in the fan plane, colour, kind, floor, axis, speed */
@@ -259,7 +260,7 @@
       var row = [];
       for (j = 0; j <= seg; j++) {
         var a = j / seg * TAU, ca = Math.cos(a), sa = Math.sin(a), n = [rg.s1[0] * ca + rg.s2[0] * sa, rg.s1[1] * ca + rg.s2[1] * sa, rg.s1[2] * ca + rg.s2[2] * sa];
-        row.push(B.t(rg.p[0] + n[0] * r, rg.p[1] + n[1] * r, rg.p[2] + n[2] * r, n, col, o.a == null ? 235 : o.a, rg.l, k, f, gr));
+        row.push(B.t(rg.p[0] + n[0] * r, rg.p[1] + n[1] * r, rg.p[2] + n[2] * r, n, col, o.a == null ? 235 : o.a, rg.l, k, f, gr, j / seg));
       }
       rows.push(row);
     });
@@ -460,5 +461,65 @@
     return pts;
   };
 
-  g.DC3DGeo = { Scene: Scene, KIND: KIND, KI: KI, LM: LM, C: C, M: M, EQ: EQ, NOEDGE: NOEDGE, NOAO: NOAO, rng: rng, cl: cl, part: part, mul: mul, mix: mix, rgb: rgb, norm: norm, cross: cross };
+  /* box turned about the vertical axis through (cx, cz) by yaw (open cabinet doors, vehicles, angled furniture) */
+  Scene.prototype.boxY = function (cx, y0, cz, w, h, d, yaw, o) {
+    var q = opt(this, o), B = q.B, c = o.c || C.wall, ct = o.t || c, cs = Math.cos(yaw), sn = Math.sin(yaw), hw = w / 2, hd = d / 2, m = q.m, fg = q.fg;
+    function P(x, y, z) { return [cx + x * cs + z * sn, y, cz - x * sn + z * cs]; }
+    function N(x, z) { return [x * cs + z * sn, 0, -x * sn + z * cs]; }
+    var y1 = y0 + h;
+    quad(B, [P(-hw, y1, hd), P(hw, y1, hd), P(hw, y1, -hd), P(-hw, y1, -hd)], [0, 1, 0], ct, q.A, w, d, q.k, q.f, o.mt == null ? m : o.mt, fg);
+    quad(B, [P(-hw, y0, hd), P(hw, y0, hd), P(hw, y1, hd), P(-hw, y1, hd)], N(0, 1), o.cs || c, q.A, w, h, q.k, q.f, o.mz == null ? m : o.mz, fg);
+    quad(B, [P(hw, y0, -hd), P(-hw, y0, -hd), P(-hw, y1, -hd), P(hw, y1, -hd)], N(0, -1), c, q.A, w, h, q.k, q.f, o.mn == null ? m : o.mn, fg);
+    quad(B, [P(hw, y0, hd), P(hw, y0, -hd), P(hw, y1, -hd), P(hw, y1, hd)], N(1, 0), c, q.A, d, h, q.k, q.f, m, fg);
+    quad(B, [P(-hw, y0, -hd), P(-hw, y0, hd), P(-hw, y1, hd), P(-hw, y1, -hd)], N(-1, 0), c, q.A, d, h, q.k, q.f, m, fg);
+  };
+  /* label tags along flows: shown while their group is lit (value tags: 20 kV out, chilled water 14 °C, carrier fibre in …) */
+  Scene.prototype.tag = function (gr, p, txt, o) { if (gr == null) return; (this.tags = this.tags || []).push({ gr: gr, p: p, t: txt, f: (o && o.f) || 0, L: (o && o.L) || 'site', mod: this.mod, c: o && o.c }); };
+
+  /* ------------------------------------------------------------------ actor meshes (instanced: people, workers, cars, trucks, birds) */
+  function AM() { this.v = []; this.ix = []; }
+  AM.prototype.box = function (x0, y0, z0, x1, y1, z1, c, fl) {
+    var me = this, F2 = [[[0, 1, 0], [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]]], [[0, -1, 0], [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]]],
+      [[0, 0, 1], [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]]], [[0, 0, -1], [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]]],
+      [[1, 0, 0], [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]]], [[-1, 0, 0], [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]]]];
+    F2.forEach(function (fc) { var b = me.v.length; fc[1].forEach(function (p) { me.v.push({ p: p, n: fc[0], c: c, f: fl || 0 }); }); me.ix.push(b, b + 1, b + 2, b, b + 2, b + 3); });
+  };
+  AM.prototype.tri = function (a, b, c, col, fl) { var i = this.v.length, n = norm(cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]])); [a, b, c].forEach(function (p) { this.v.push({ p: p, n: n, c: col, f: fl || 0 }); }, this); this.ix.push(i, i + 1, i + 2, i, i + 2, i + 1); };
+  AM.prototype.pack = function () {
+    var n = this.v.length, ab = new ArrayBuffer(n * 24), f = new Float32Array(ab), i8 = new Int8Array(ab), u8 = new Uint8Array(ab);
+    this.v.forEach(function (q, i) { var o = i * 6, b = i * 24; f[o] = q.p[0]; f[o + 1] = q.p[1]; f[o + 2] = q.p[2]; i8[b + 12] = q.n[0] * 127; i8[b + 13] = q.n[1] * 127; i8[b + 14] = q.n[2] * 127;
+      if (q.c) { u8[b + 16] = q.c[0]; u8[b + 17] = q.c[1]; u8[b + 18] = q.c[2]; u8[b + 19] = 255; } f[o + 5] = q.f; });
+    return { v: ab, n: n, ix: new Uint16Array(this.ix) };
+  };
+  var SKIN = rgb('#C99A7A'), TROU = rgb('#2C3142'), SHOE = rgb('#1C1F28'), HELM = rgb('#F5C518'), GLS = rgb('#3E5872'), TYRE = rgb('#1E2026'), WHITE = rgb('#EEF0F4');
+  function person(hat) {   /* 1.75 m tall; instance colour = shirt / jacket; legs 1 | 2 and arms 5 | 6 swing */
+    var a = new AM();
+    a.box(-.17, 0, -.1, -.02, .9, .1, TROU, 1); a.box(.02, 0, -.1, .17, .9, .1, TROU, 2);
+    a.box(-.19, -.0, -.12, -.01, .08, .14, SHOE, 1); a.box(.01, -.0, -.12, .19, .08, .14, SHOE, 2);
+    a.box(-.21, .88, -.12, .21, 1.42, .12, null, 0);
+    a.box(-.3, .9, -.07, -.21, 1.38, .07, null, 5); a.box(.21, .9, -.07, .3, 1.38, .07, null, 6);
+    a.box(-.1, 1.42, -.1, .1, 1.66, .11, SKIN, 0);
+    if (hat) a.box(-.13, 1.62, -.14, .13, 1.74, .14, HELM, 0); else a.box(-.11, 1.62, -.11, .11, 1.69, .11, rgb('#2B2118'), 0);
+    return a.pack();
+  }
+  function car() {
+    var a = new AM();
+    a.box(-.9, .25, -2.2, .9, .85, 2.2, null, 0); a.box(-.82, .85, -1.1, .82, 1.4, 1.05, GLS, 0);
+    [[-1, -1.4], [1, -1.4], [-1, 1.4], [1, 1.4]].forEach(function (w) { a.box(w[0] * .92 - .14, 0, w[1] - .33, w[0] * .92 + .14, .62, w[1] + .33, TYRE, 0); });
+    return a.pack();
+  }
+  function truck() {
+    var a = new AM();
+    a.box(-1.2, .5, 2.6, 1.2, 3, 4.6, null, 0); a.box(-1.1, 1.8, 4.6, 1.1, 2.8, 4.62, GLS, 0); a.box(-1.25, .7, -4.6, 1.25, 3.9, 2.4, WHITE, 0);
+    [[-1, -3.4], [1, -3.4], [-1, -2.2], [1, -2.2], [-1, 3.6], [1, 3.6]].forEach(function (w) { a.box(w[0] * 1.1 - .18, 0, w[1] - .48, w[0] * 1.1 + .18, .96, w[1] + .48, TYRE, 0); });
+    return a.pack();
+  }
+  function bird() {
+    var a = new AM(), c = rgb('#3B3F4A');
+    a.box(-.05, -.04, -.18, .05, .04, .16, c, 0); a.tri([-.04, 0, -.06], [-.42, .02, .02], [-.04, 0, .08], c, 3); a.tri([.04, 0, -.06], [.04, 0, .08], [.42, .02, .02], c, 4);
+    return a.pack();
+  }
+  var ACT = function () { return { person: person(false), worker: person(true), car: car(), truck: truck(), bird: bird() }; };
+
+  g.DC3DGeo = { Scene: Scene, KIND: KIND, KI: KI, LM: LM, C: C, M: M, EQ: EQ, NOEDGE: NOEDGE, NOAO: NOAO, rng: rng, cl: cl, part: part, mul: mul, mix: mix, rgb: rgb, norm: norm, cross: cross, ACT: ACT };
 })(window);
