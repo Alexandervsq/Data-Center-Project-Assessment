@@ -15,6 +15,10 @@ function check(r){
   }
   assert.ok(DC3DGeo.KIND.length<=DC3DGL.NK);
   assert.ok(DC3DRack.info.u<=DC3DRack.info.uMax);
+  assert.equal(s.cabinets.length,ctx.R.cap.racks);
+  assert.equal(s.cabinets.filter(q=>q.hd).length,ctx.R.cap.hdR);
+  assert.ok(s.cabinets.every(q=>q.index>=0&&q.mod>=0&&q.mod<plan.b&&q.f>=0&&q.f<plan.n));
+  assert.ok(s.meta.roomList.every(q=>q.box[3]>q.box[0] && q.box[5]>q.box[2] && q.f<plan.n));
   const groups=s.groups.map(g=>g.name);
   console.log(r.id,plan.b+'×'+plan.n,plan.G.cool.tech,plan.G.air,ctx.p.hdPlat,s.nv,s.paths.length,s.meta.stops.length);
   assert.equal((s.n.rack||0)+(s.n.gpurack||0),ctx.R.cap.racks);
@@ -23,8 +27,8 @@ function check(r){
   const room=s.meta.stops.find(x=>x.id==='noc');
   assert.ok(room && room.f===0 && room.t[1]+room.d*Math.sin(room.pit)<3.87);
   assert.ok(Object.values(s.ch).some(x=>x.L==='nocLid' && x.n>0));
-  assert.equal(s.actors.filter(x=>x.type==='operator').length,3);
-  assert.equal(s.actors.filter(x=>x.type==='inspector').length,s.meta.stops.filter(x=>x.id==='inspection').length);
+  assert.equal(s.actors.filter(x=>x.L==='site' && x.type==='operator').length,3);
+  assert.equal(s.actors.filter(x=>x.L!=='section' && x.type==='inspector').length,s.meta.stops.filter(x=>x.id==='inspection').length);
   assert.ok(s.paths.every(p=>p.pts.every(q=>q.length===3 && q.every(Number.isFinite))));
   assert.ok(s.paths.every(p=>p.gr<DC3DGL.NG));
   for(const stop of s.meta.stops.filter(s=>s.id==='hall')){
@@ -32,8 +36,17 @@ function check(r){
     for(const key of ['fibre','fibre2','fireW','vesda','bus'])assert.ok(groupsHere.includes(key),r.id+' B'+stop.mod+' L'+stop.f+' missing '+key);
     assert.ok(s.emit.some(e=>e.mod===stop.mod && e.f===stop.f && groups[e.gr]==='air'));
   }
-  assert.equal(s.emit.filter(e=>groups[e.gr]==='air').length,plan.G.halls);
+  assert.equal(s.emit.filter(e=>e.L!=='section' && groups[e.gr]==='air').length,plan.G.halls);
   assert.equal(s.paths.filter(p=>groups[p.gr]==='fibre').length,s.paths.filter(p=>groups[p.gr]==='fibre2').length);
+  const exhibit=s.paths.filter(p=>p.L==='section').map(p=>groups[p.gr]);
+  assert.ok(s.section.labels.every(lbl=>DC3DGeo.KI[lbl.k]!=null && lbl.p.every(Number.isFinite)));
+  assert.ok(s.picks.every(p=>p.b.every(Number.isFinite) && p.k!=null && p.m!=null));
+  for(const key of ['pln','txlv','lvups','bus','gen','fuel','fibre','fibre2','mon','fireW','alarm','vesda'])assert.ok(exhibit.includes(key),key);
+  assert.equal(exhibit.includes('cw'),plan.G.air==='WCCH');
+  assert.equal(exhibit.includes('chw'),['WCCH','ACCH'].includes(plan.G.air));
+  assert.equal(exhibit.includes('tcs'),plan.G.liq);
+  assert.equal(exhibit.includes('fw'),plan.G.liq);
+  assert.ok(s.emit.filter(e=>e.type==='plume').every(e=>e.n>0));
   if(r.id==='A12'){
     assert.equal(ctx.R.fs.gasZones,0);
     assert.equal(ctx.p.fuelH,48);assert.equal(ctx.R.cap.itMW,22);assert.equal(plan.G.air,'WCCH');

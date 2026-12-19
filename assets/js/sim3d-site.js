@@ -62,13 +62,14 @@
     var nf = pl.n, nb = pl.b, H = pl.H, BH = pl.BH, BL = pl.L, BW = pl.W, CORE = pl.CORE, WT = pl.WT, Dn = pl.Dn, Ds = pl.Ds, Dc = pl.Dc;
     var GAL = G.GAL, hallX = G.hallX, hallZ = G.hallZ, hpf = pl.hpf, rw = G.rw, rd = G.rd, rh = G.rh, air = G.air, liq = G.liq, unit = G.unit;
     var big = nb > 4 || (cap.racks || 0) > 3500;
+    S.split=nb>1;
     var upsT = el.upsTotal || 0, bpu = p.battery === 'LI' ? 2 : 3, txT = el.txTotal || 0;
     var rows = G.rows, perHall = G.perHall;
     /* halls fill from the top floor of the first building down (the busiest floor is the one in view) */
     var hc = 0, empty = 0, show = null;
     pl.mods.forEach(function (m) { m.hall = []; var left = m.halls; for (var f = nf - 1; f >= 0; f--) { m.hall[f] = []; for (var s = 0; s < hpf; s++) { m.hall[f][s] = left-- > 0 ? hc++ : -1; if (m.hall[f][s] < 0) empty++; } } });
     var m0 = pl.mods[0], fTop = nf - 1;
-    var grpCache = {}, rackSlot = null;
+    var grpCache = {};
     function GR(name, extra) { if (grpCache[name] == null) grpCache[name] = grp(S, name, extra); return grpCache[name]; }
 
     /* ============================================================ building */
@@ -97,66 +98,67 @@
       var x0 = m.x, z0 = m.z, y0 = f * H;
       S.box(x0, y0, z0, x0 + BL, y0 + H, z0 + BW, { c: C.ghost, a: .1, L: 'ghost', k: 'bldg', f: f, s: 4 + 8 + 16 + 32 });
     }
-    /* electrical band: LV room | UPS room | battery room along x, line-ups in rows across the depth */
-    function eband(m, f, za, zb, side, det) {
-      var key = m.b * nf + f, upsF = part(upsT, nb * nf, key), lvF = part(txT, nb * nf, key);
-      var nU = Ds ? (side === 'A' ? Math.ceil(upsF / 2) : Math.floor(upsF / 2)) : upsF, nL = Ds ? (side === 'A' ? Math.ceil(lvF / 2) : Math.floor(lvF / 2)) : lvF;
-      var x0 = m.x + CORE + .8, x1 = m.x + BL - CORE - .8, len = x1 - x0, xU = x0 + len * .3, xB = xU + len * .36, y = f * H + .15, ph = f * H + Math.min(H - .4, 3.4), out = {};
-      if (!nU && !nL) return out;
-      var po = { c: C.partW, L: 'int', k: 'slab', f: f, m: M.block };
-      S.box(xU - .1, y, za, xU + .1, ph, zb, po); S.box(xB - .1, y, za, xB + .1, ph, zb, po);
-      function rowsOf(xa, xb, n, cw, d, h, kind, col) {
-        if (n <= 0) return null;
-        var per = Math.max(1, Math.floor((xb - xa - .6) / cw)), lines = Math.ceil(n / per), gap = Math.max(1.4, Math.min(2.6, (zb - za - .8) / Math.max(1, lines) - d)), first = null;
-        for (var r = 0, left = n; r < lines && left > 0; r++) {
-          var k = Math.min(per, left), z = za + .6 + r * (d + gap); if (z + d > zb - .3) z = zb - .3 - d - (lines - 1 - r) * .05;
-          var x = xa + .4, xe = EQ.lineup(S, x, y, z, k, cw, d, h, kind, col, { f: f, both: det > 1 });
-          if (!first) first = [x, xe, z, d];
-          left -= k;
+    // Distribute the calculated assemblies across service aisles. Dedicated working
+    // space stays clear at every lineup. Additional rooms get separate partitions.
+    function eband(m,f,za,zb,side,det){
+      var key=m.b*nf+f,upsF=part(upsT,nb*nf,key),lvF=part(txT,nb*nf,key);
+      var nU=Ds?(side==='A'?Math.ceil(upsF/2):Math.floor(upsF/2)):upsF;
+      var nL=Ds?(side==='A'?Math.ceil(lvF/2):Math.floor(lvF/2)):lvF;
+      var x0=m.x+CORE+.8,x1=m.x+BL-CORE-.8,len=x1-x0,xU=x0+len*.3,xB=xU+len*.36;
+      var y=f*H+.15,ph=f*H+Math.min(H-.4,3.4),po={c:C.partW,L:'int',k:'slab',f:f,m:M.block};
+      var out={side:side,y:y,za:za,zb:zb,xU:xU,xB:xB,rows:{lv:[],ups:[],batt:[]}};
+      function extra(xa,xb,z0,z1,role){
+        if(z1-z0<4.22||xb-xa<4.1)return;
+        var parts=Math.max(1,Math.round((xb-xa)/18)),w=(xb-xa)/parts;
+        var use=role==='batt'?['store','workshop']:role==='lv'?['workshop','store','staging']:['control','staging','office'];
+        for(var i=0;i<parts;i++){
+          var type=use[i%use.length],xx=xa+i*w;
+          g.DCFloor.room(S,m.b,f,xx,xb<xx+w?xb:xx+w,z0,z1,y,type,ROOMS,det);
         }
-        S.anchor(kind, [xa + .4 + Math.min(per, n) * cw / 2, y + h, za + .6 + d / 2], f, 'int', f + (m.b ? 0 : 5));
+      }
+      if(!nU&&!nL){extra(x0,x1,za,zb,'ups');return out;}
+      [xU,xB].forEach(function(x){
+        S.box(x-.1,y,za,x+.1,ph,zb,po);
+      });
+      function rowsOf(xa,xb,n,cw,d,h,kind,col){
+        if(!n){extra(xa,xb,za,zb,kind);return null;}
+        var w=xb-xa,dep=zb-za,per=Math.max(1,Math.floor((w-.52)/cw));
+        var need=Math.ceil(n/per),block=kind==='lv'?6:3;
+        var lines=Math.max(need,Math.min(Math.ceil(n/block),Math.max(1,Math.floor(dep/4.46)),need*2+1));
+        var used=Math.min(dep,lines*4.42+.77);
+        if(dep-used<6.02)used=dep;
+        var pitch=used/lines, rows=out.rows[kind];
+        for(var i=0,left=n;i<lines&&left;i++){
+          var count=Math.ceil(left/(lines-i)),pieces=Math.min(Math.ceil(count/block),Math.max(1,Math.floor((w-count*cw)/2.8)+1));
+          var spacing=(w-count*cw)/pieces,z=za+pitch*i+Math.max(.39,(pitch-d)*.39),x=xa+spacing*.5;
+          for(var j=0,remain=count;j<pieces;j++){
+            var num=Math.ceil(remain/(pieces-j)),xe=EQ.lineup(S,x,y,z,num,cw,d,h,kind,col,{f:f,both:true});
+            rows.push([x,xe,z,d]);
+            g.DCFloor.cubicles(S,f,x,y,z,num,cw,d,h,kind,side,det);
+            x=xe+spacing;remain-=num;
+          }
+          left-=count;
+        }
+        var first=rows[0];
+        S.anchor(kind,[(first[0]+first[1])/2,y+h,first[2]+d/2],f,'int',f+(m.b?0:5));
+        extra(xa,xb,za+used,zb,kind);
         return first;
       }
-      out.lv = rowsOf(x0, xU - .3, nL * 6, .8, .8, 2.2, 'lv', C.lv);
-      out.ups = rowsOf(xU + .3, xB - .3, nU * 3, .87, 1, 2, 'ups', C.ups);
-      out.batt = rowsOf(xB + .3, x1, nU * bpu * 3, .6, .8, 2, 'batt', C.batt);
-      S.count('lv', nL); S.count('ups', nU); S.count('batt', nU * bpu);
-      out.y = y; out.za = za; out.zb = zb; out.xU = xU; out.xB = xB;
+      out.lv=rowsOf(x0,xU-.3,nL*6,.8,.8,2.2,'lv',C.lv);
+      out.ups=rowsOf(xU+.3,xB-.3,nU*3,.87,1,2,'ups',C.ups);
+      out.batt=rowsOf(xB+.3,x1,nU*bpu*3,.6,.8,2,'batt',C.batt);
+      S.count('lv',nL);S.count('ups',nU);S.count('batt',nU*bpu);
       return out;
     }
-    /* hall slots without IT on this floor become the support rooms every data center needs (no idle space) */
-    var SUPT = ['staging', 'office', 'store', 'control', 'workshop'], supN = 0, ROOMS = [];
-    var SUPNAME = { staging: ['Staging & build room — new IT is unpacked, assembled and burnt in before it goes to a hall', '上架准备间——新IT设备在进入机房前于此拆箱、组装与老化测试'],
-      office: ['Offices & meeting room for the site team', '现场团队办公室与会议室'], store: ['Spares store — critical spares for UPS, CRAH, switchgear, filters', '备件库——UPS、精密空调、开关柜、滤网等关键备件'],
-      control: ['Building control room — BMS, EPMS and security consoles of this building', '楼宇控制室——本栋BMS、EPMS与安防控制台'], workshop: ['Engineering workshop & tool store', '工程维修间与工具库'] };
-    function support(m, f, s, x0, x1, z0, z1, y) {
-      var type = SUPT[(supN++ + m.b) % SUPT.length], w = x1 - x0, d = z1 - z0, a, b;
-      S.box(x0 + .1, y - .04, z0 + .1, x1 - .1, y, z1 - .1, { c: rgb('#E9E6DF'), L: 'int', k: 'room', f: f, m: M.tiles, s: 1, fg: NOEDGE });
-      var dk = { c: rgb('#D9DCE6'), L: 'int', k: 'room', f: f, m: M.plain }, st = { c: C.steelL, L: 'int', k: 'room', f: f, m: M.steel }, scr = { c: C.screen, L: 'int', k: 'room', f: f, m: M.screen, fg: NOEDGE };
-      if (type === 'staging' || type === 'workshop') {
-        for (a = 0; a < Math.max(1, Math.floor(w / 6)); a++) {
-          var bx = x0 + 1.4 + a * 6; S.box(bx, y, z0 + 1.4, bx + 3, y + .9, z0 + 2.2, dk); S.box(bx + .2, y + .9, z0 + 1.5, bx + .7, y + 1.25, z0 + 1.6, scr);
-          EQ.person(S, bx + 1.5, z0 + 2.9, rgb(type === 'staging' ? '#2F6FA8' : '#C2410C'), { L: 'int', f: f, y: y });
-          for (b = 0; b < (type === 'staging' ? 2 : 1); b++) { var rx = bx + .4 + b * 1.3, rz = z0 + 4; S.box(rx, y + .12, rz, rx + .6, y + 2.12, rz + 1.1, { c: C.rack, L: 'int', k: 'room', f: f, m: M.rack, mt: M.plain }); S.box(rx + .05, y, rz + .05, rx + .55, y + .12, rz + 1.05, st); }
-          if (type === 'workshop') S.box(bx + 3.4, y, z0 + .3, bx + 4.6, y + 1.9, z0 + .9, { c: rgb('#C0392B'), L: 'int', k: 'room', f: f, m: M.cubicle });
-        }
-        for (a = 0; a < Math.max(2, Math.floor(w / 3)); a++) S.box(x0 + 1 + a * 2.6, y, z1 - 2.6, x0 + 2.2 + a * 2.6, y + .7 + (a % 3) * .35, z1 - 1.4, { c: rgb('#C8A06B'), L: 'int', k: 'room', f: f, m: M.cont });
-      } else if (type === 'store') {
-        for (a = 0; a < Math.max(1, Math.floor((d - 3) / 2.4)); a++) for (b = 0; b < Math.max(1, Math.floor((w - 2) / 3.2)); b++) {
-          var sx = x0 + 1 + b * 3.2, sz = z0 + 1.5 + a * 2.4; S.box(sx, y, sz, sx + 2.6, y + 2.4, sz + .7, { c: C.steelL, L: 'int', k: 'room', f: f, m: M.grille, mt: M.plain });
-          for (var sh = 0; sh < 3; sh++) S.box(sx + .1, y + .2 + sh * .78, sz + .05, sx + 2.5, y + .55 + sh * .78, sz + .65, { c: [190, 160, 110], L: 'int', k: 'room', f: f, m: M.cont, fg: NOEDGE });
-        }
-      } else {   /* office or control room: desks with screens facing a wall of monitors */
-        var nD = Math.max(1, Math.floor((w - 2) / 3)), rowsD = Math.max(1, Math.floor((d - 4) / 3.2));
-        if (type === 'control') S.box(x0 + 1, y + .6, z0 + .4, x1 - 1, y + 2.8, z0 + .55, { c: C.screen, L: 'int', k: 'room', f: f, m: M.screen });
-        for (a = 0; a < rowsD; a++) for (b = 0; b < nD; b++) {
-          var ex = x0 + 1.2 + b * 3, ez = z0 + 2.4 + a * 3.2; S.box(ex, y, ez, ex + 2.2, y + .75, ez + .9, dk); S.box(ex + .5, y + .75, ez + .1, ex + 1.5, y + 1.3, ez + .16, scr);
-          if ((a + b) % 2 === 0) EQ.person(S, ex + 1.1, ez + 1.5, rgb(type === 'control' ? '#1F2A44' : '#6B7280'), { L: 'int', f: f, y: y });
-        }
-        if (type === 'office') { S.box(x1 - 6, y, z1 - 4, x1 - 1.5, y + .75, z1 - 2, dk); S.box(x0 + .5, y, z1 - 5, x1 - .5, y + 2.6, z1 - 4.9, { c: C.glass, a: .45, L: 'int', k: 'room', f: f, m: M.glass }); }
+    var SUPT=['staging','office','store','control','workshop'],supN=0,ROOMS=[];
+    function support(m,f,s,x0,x1,z0,z1,y){
+      // Subdivide a spare hall into support uses with a continuous delivery aisle.
+      var nx=Math.max(1,Math.round((x1-x0)/18)),nz=z1-z0>19?2:1;
+      var w=(x1-x0)/nx,d=(z1-z0-(nz>1?2.42:0))/nz;
+      for(var j=0;j<nz;j++)for(var i=0;i<nx;i++){
+        var x=x0+w*i,z=z0+j*(d+2.42),name=SUPT[(supN++ + m.b)%SUPT.length];
+        g.DCFloor.room(S,m.b,f,x,x+w,z,z+d,y,name,ROOMS,m.b===0||!big?2:1);
       }
-      S.pick([x0, y, z0, x1, y + 2.6, z1], 'room', f, 'int'); S.picks[S.picks.length - 1].tip = SUPNAME[type];
-      ROOMS.push({ type: type, m: m.b, f: f, box: [x0, y, z0, x1, y + 2.6, z1] });
     }
     /* one data hall: rows, containment, overhead services, air-side units, CDUs; air streams in the showcase hall */
     function hall(m, f, s, h, det) {
@@ -170,8 +172,7 @@
         var px = hx0 + .6 + G.COLD + q * G.pitch, A = list[2 * q], B = list[2 * q + 1], nA = A.n, nB = B ? B.n : 0, zA = za + nA * rw, zB = za + nB * rw, zM = Math.max(zA, zB);
         /* cold aisle (perforated tiles on a raised floor) */
         S.box(px - G.COLD + .05, y, za - .6, px - .05, y + .015, zM + .6, { c: C.cold, L: 'int', k: 'hallfloor', f: f, m: raised ? M.perf : M.conc, s: 1, fg: NOEDGE });
-        if (!rackSlot && m.b === 0 && f === fTop && q === 0 && nA > 0) { rackSlot = { x: px, z: za, y: y, f: f, hd: A.hd }; if (nA > 1) EQ.rackRow(S, px, y, za + rw, nA - 1, rw, rd, rh, { face: 'w', hd: A.hd, f: f }); }
-        else EQ.rackRow(S, px, y, za, nA, rw, rd, rh, { face: 'w', hd: A.hd, f: f });
+        EQ.rackRow(S, px, y, za, nA, rw, rd, rh, { face: 'w', hd: A.hd, f: f });
         if (B) EQ.rackRow(S, px + rd + G.HOT, y, za, nB, rw, rd, rh, { face: 'e', hd: B.hd, f: f });
         S.count(A.hd ? 'gpurack' : 'rack', nA); if (B) S.count(B.hd ? 'gpurack' : 'rack', nB); S.count('rows', B ? 2 : 1);
         if (!q) { S.anchor(A.hd ? 'gpurack' : 'rack', [px + rd / 2, y + rh, (za + zA) / 2], f, 'int', m.b ? 0 : 4); S.anchor('rack', [px + rd / 2, y + rh, (za + zA) / 2], f, 'int', 0); }
@@ -482,7 +483,7 @@
     /* ============================================================ systems: PLN connection and substation, fire plant (assets/js/sim3d-sys.js) */
     var SYS = g.DC3DSys, X = { S: S, c: c, pl: pl, G: G, R: R, p: p, el: el, me: me, cap: cap, sp: sp, hv: hv, fs: fs, rnd: rnd, GR: GR, FC: FC, AIRC: AIRC, AIRH: AIRH, EQ: EQ, C: C, M: M,
       MODS: MODS, M0: M0, m0: m0, nf: nf, nb: nb, H: H, BH: BH, BL: BL, BW: BW, CORE: CORE, Dn: Dn, Ds: Ds, Dc: Dc, GAL: GAL, rw: rw, rd: rd, rh: rh, air: air, liq: liq, unit: unit, fTop: fTop,
-      cableTo: cableTo, ofc: officeBox, OFC: OFC, ROOMS: ROOMS, maxX: maxX, big: big, rackSlot: rackSlot };
+      cableTo: cableTo, ofc: officeBox, OFC: OFC, ROOMS: ROOMS, maxX: maxX, big: big };
     var sub = SYS.substation(X), gis = sub.gis, kx0 = sub.kx0, feeds = sub.feeds; X.sub = sub;
     X.fp = SYS.firePlant(X);
 
@@ -574,9 +575,10 @@
     g.DCDetail.build(X);
     if (g.DC3DRack) g.DC3DRack.build(X);
     if (g.DC3DLife) g.DC3DLife.actors(X);
+    if (g.DCSection) g.DCSection.build(X);
 
     var F0 = M0.fl[fTop], hiS = F0.halls[0];
-    S.meta = { nb: nb, nf: nf, halls: G.halls, empty: empty, H: H, BH: BH, plan: pl, kv: sub.kv, gis: gis, big: big, fTop: fTop, rooms: ROOMS.length, stops: S.stops,
+    S.meta = { nb: nb, nf: nf, halls: G.halls, empty: empty, H: H, BH: BH, plan: pl, kv: sub.kv, gis: gis, big: big, fTop: fTop, rooms: ROOMS.length, roomList:ROOMS, stops: S.stops,
       fence: [fx0, 0, fz0, fx1, Math.max(BH + 6, 12), fz1],
       core: [bb[0] - 6, 0, bb[2] - 6, bb[3] + 6, Math.max(BH + 4, 10), pz1],
       show: [m0.x - 2, 0, m0.z - pl.Dy, m0.x + BL + pl.eastW, BH + 4, m0.z + BW + 18],

@@ -29,14 +29,11 @@
   function T(en, zh) { return [en, zh]; }
   var MAT = { server: 35, gpu8: 39, switch: 36, pshelf: 37, disk: 40, blank: 38, patch: 36 };
   var COL = { server: rgb('#262B3D'), gpu8: rgb('#1D2133'), switch: rgb('#20242F'), pshelf: rgb('#3A3F4E'), disk: rgb('#2C3144'), blank: rgb('#1A1C24'), patch: rgb('#2E3240') };
-  function build(X) {
+  function buildCabinet(X) {
     var S = X.S, slot = X.rackSlot; if (!slot) return;
     var p = X.p, D = g.DCDB || {}, P = find(D.platforms, slot.hd ? p.hdPlat : p.stdPlat) || find(D.platforms, p.stdPlat), cb = find(D.cabinets, p.cabinet);
     var x0 = slot.x, z0 = slot.z, rw = X.rw, rd = X.rd, rh = X.rh, y = slot.y, f = slot.f, L = 'int', liq = slot.hd && P && P.cool === 'DLC';
-    S.mod = 0;
-    /* closed: one cabinet like the row */
-    S.box(x0, y, z0, x0 + rd, y + rh, z0 + rw, { c: slot.hd ? C.rackHd : C.rack, t: C.rackT, m: M.plain, mw: M.rack, me: M.cubicle, k: 'rackdoor', f: f, L: L, pick: 1 });
-    /* open: frame, side panels, roof, the module stack, the door swung into the cold aisle, rear PDUs and liquid manifolds */
+    S.mod=slot.mod;
     var o = { c: C.rackT, k: 'rackopen', f: f, L: L, m: M.steel };
     S.box(x0 + .03, y, z0, x0 + rd - .03, y + rh, z0 + .025, { c: slot.hd ? C.rackHd : C.rack, k: 'rackopen', f: f, L: L });
     S.box(x0 + .03, y, z0 + rw - .025, x0 + rd - .03, y + rh, z0 + rw, { c: slot.hd ? C.rackHd : C.rack, k: 'rackopen', f: f, L: L });
@@ -152,7 +149,7 @@
     if (yU < y + rh - .12) S.box(x0 + .05, yU, z0 + .05, x0 + .07, y + rh - .1, z0 + rw - .05, { c: COL.blank, k: 'rackopen', f: f, L: L, mw: MAT.blank, fg: NOEDGE });
     /* the front door, hinged at the aisle edge and open 105° */
     var th = 105 * Math.PI / 180, d = [-Math.sin(th), 0, Math.cos(th)], cx = x0 + d[0] * rw / 2, cz = z0 + d[2] * rw / 2;
-    S.boxY(cx, y + .02, cz, rw, rh - .04, .03, Math.atan2(-d[2], d[0]), { c: slot.hd ? C.rackHd : C.rack, k: 'rackopen', f: f, L: L, m: M.plain, mz: M.rack });
+    S.boxY(cx, y + .02, cz, rw, rh - .04, .03, Math.atan2(-d[2], d[0]), { c: slot.hd ? C.rackHd : C.rack, k: 'rackopen', f: f, L: L, m: M.plain, mz: M.rack, fg:8 });
     /* rear: PDUs A (amber) and B (blue), cable bundles; liquid racks: supply and return manifolds with a hose to every tray */
     S.box(x0 + rd - .1, y + .2, z0 + .06, x0 + rd - .05, y + rh - .2, z0 + .11, { c: C.busA, k: 'rackopen', f: f, L: L, fg: NOEDGE });
     S.box(x0 + rd - .1, y + .2, z0 + rw - .11, x0 + rd - .05, y + rh - .2, z0 + rw - .06, { c: C.busB, k: 'rackopen', f: f, L: L, fg: NOEDGE });
@@ -166,6 +163,40 @@
     API.info = { plat: P, cab: cb, tray:tray, mods: mods, u: uTot, uMax: uMax, hd: slot.hd, box: X.rack, f: f };
     S.mod = -1;
   }
-  API.build = build;
+  // Build only the open cabinet. All other rows retain their inexpensive shared mesh.
+  function select(S,slot){
+    if(!slot||!S.rackConfig)return null;
+    var view=Object.assign({S:new GE.Scene(),rackSlot:slot},S.rackConfig);
+    buildCabinet(view);
+    var info=API.info, east=slot.face==='e',box=info.box;
+    info.slot=slot;info.side=east?-1:1;
+    if(east&&info.tray)info.tray[0]=box[3];
+    var changed=[];
+    Object.keys(view.S.ch).forEach(function(key){
+      var b=view.S.ch[key],stride=b.s/4;
+      if(b.type==='main')for(var j=0;j<b.n;j++)if(b.u8[j*b.s+36]===GE.KI.tray)b.u8[j*b.s+39]|=16;
+      // Rotate right-facing frames as a single assembly around their vertical centre.
+      if(east)for(var i=0;i<b.n;i++){
+        var v=i*stride,n=i*b.s+12;
+        b.f[v]=box[0]+box[3]-b.f[v];b.f[v+2]=box[2]+box[5]-b.f[v+2];
+        b.i8[n]=-b.i8[n];b.i8[n+2]=-b.i8[n+2];
+      }
+      b.L='casework';
+      var id=b.type+'|casework|'+(b.tr?1:0);
+      S.ch[id]=b;changed.push(id);
+    });
+    info.buffers=changed;
+    if(S.meta)S.meta.rack=box;
+    return info;
+  }
+  API.select=select;
+  API.build=function(X){
+    var S=X.S;
+    S.rackConfig={p:X.p,rw:X.rw,rd:X.rd,rh:X.rh};
+    var slot=S.cabinets&&(S.cabinets.find(function(q){return q.mod===0&&q.f===X.fTop;})||S.cabinets[0]);
+    API.info=null;
+    if(slot)X.rack=select(S,slot).box;
+  };
+
   g.DC3DRack = API;
 })(window);

@@ -47,7 +47,7 @@
     'mmr', 'fibre', 'fence', 'gate', 'cctv', 'mantrap', 'noc', 'fire', 'agent', 'vesda', 'sprk', 'access', 'leak', 'people', 'lamp',
     'rackdoor', 'rackopen', 'room', 'mda', 'fap', 'hydrant','tray'];
   var KI = {}; KIND.forEach(function (k, i) { KI[k] = i; });
-  var LM = { site: 7, roof: 7, ext: 1, ghost: 6, int: 6, span: 3 };   /* layer → view modes: 1 exterior, 2 inside, 4 floors (span: flows between storeys) */
+  var LM = { site: 7, roof: 7, ext: 1, ghost: 6, int: 6, span: 7, section: 8, casework: 6 };   /* layer → view modes: 1 exterior, 2 inside, 4 floors, 8 section (span: flows between storeys) */
 
   /* ------------------------------------------------------------------ buffers */
   function Buf(type, L, tr) {
@@ -90,7 +90,7 @@
 
   /* ------------------------------------------------------------------ scene */
   function Scene() { this.ch = {}; this.picks = []; this.anch = {}; this.n = {}; this.bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; this.groups = []; this.gid = {}; this.emit = []; this.meta = {}; this.mod = -1; this.paths = []; this.nv = 0; }
-  Scene.prototype.buf = function (type, L, tr) { var key = type + '|' + L + '|' + (tr ? 1 : 0); return this.ch[key] || (this.ch[key] = new Buf(type, L, tr)); };
+  Scene.prototype.buf = function (type, L, tr) { var key = type + '|' + L + '|' + (tr ? 1 : 0) + (this.split && this.mod>=0 && L!=='section'?'|'+this.mod:''); return this.ch[key] || (this.ch[key] = new Buf(type, L, tr)); };
   Scene.prototype.grow = function (x0, y0, z0, x1, y1, z1) { var b = this.bb; if (x0 < b[0]) b[0] = x0; if (y0 < b[1]) b[1] = y0; if (z0 < b[2]) b[2] = z0; if (x1 > b[3]) b[3] = x1; if (y1 > b[4]) b[4] = y1; if (z1 > b[5]) b[5] = z1; };
   Scene.prototype.pick = function (b, k, f, L) { this.picks.push({ b: b, k: KI[k], f: f || 0, m: LM[L || 'site'], mod: this.mod }); };
   Scene.prototype.anchor = function (k, p, f, L, pri) { (this.anch[k] = this.anch[k] || []).push({ p: p, f: f || 0, m: LM[L || 'site'], pri: pri || 0, mod: this.mod }); };
@@ -220,6 +220,23 @@
   function distinct(pts){
     return pts.filter(function(p,i){var q=pts[i-1];return !i||p[0]!==q[0]||p[1]!==q[1]||p[2]!==q[2];});
   }
+  // Quadratic elbows with shared tangents. Adjacent bends cannot consume a whole run.
+  function elbows(pts,r,n) {
+    pts=distinct(pts);
+    if(pts.length<3)return pts;
+    var result=[pts[0]];
+    for(var i=1;i<pts.length-1;i++){
+      var a=pts[i-1],b=pts[i],c=pts[i+1];
+      var v=a.map(function(t,j){return t-b[j];}),w=c.map(function(t,j){return t-b[j];});
+      var p=Math.hypot.apply(null,v),q=Math.hypot.apply(null,w),h=Math.min(r,p*.39,q*.39);
+      if(h<.0001 || Math.abs(v[0]*w[0]+v[1]*w[1]+v[2]*w[2])>p*q*.992){result.push(b);continue;}
+      for(var j=0;j<=n;j++){
+        var u=j/n;
+        result.push(b.map(function(t,k){return t+h*((1-u)*(1-u)*v[k]/p+u*u*w[k]/q);}));
+      }
+    }
+    result.push(pts[pts.length-1]);return result;
+  }
   Scene.prototype.pipe = function (pts, r, o) {
     pts=distinct(pts);
     if (pts.length < 2) return;
@@ -305,12 +322,16 @@
   EQ.rackRow = function (S, x0, y, za, n, rw, rd, rh, o) {
     var face = o.face || 'w', col = o.hd ? C.rackHd : C.rack, k = o.hd ? 'gpurack' : 'rack', zb = za + n * rw, x1 = x0 + rd, f = o.f || 0, L = o.L || 'int';
     var fm = face === 'w' ? { mw: M.rack, me: M.cubicle } : { me: M.rack, mw: M.cubicle };
-    S.box(x0, y, za, x1, y + rh, zb, { c: col, t: C.rackT, m: M.plain, mw: fm.mw, me: fm.me, cw: face === 'w' ? col : mul(col, 1.08), ce: face === 'e' ? col : mul(col, 1.08), k: k, f: f, L: L, pick: 1 });
+    S.box(x0, y, za, x1, y + rh, zb, { c: col, t: C.rackT, m: M.plain, mw: fm.mw, me: fm.me, cw: face === 'w' ? col : mul(col, 1.08), ce: face === 'e' ? col : mul(col, 1.08), k: k, f: f, L: L, pick: 1, fg:4 });
+    var slots=S.cabinets||(S.cabinets=[]),row={start:slots.length,n:n,w:rw,z:za},rowNo=(S.rackRows||0)+1;
+    S.rackRows=rowNo;
+    S.picks[S.picks.length-1].row=row;
+    for(var j=0;j<n;j++)slots.push({index:slots.length,mod:S.mod,f:f,face:face,hd:!!o.hd,row:rowNo,number:j+1,x:x0,z:za+j*rw,y:y});
     // Solid hinges, recessed pulls and asset strips break the row into serviceable doors.
     for(var i=0;i<n;i++) {
       var xx=face==='w'?x0-.016:x1, zz=za+i*rw;
-      S.box(xx,y+.86,zz+.053,xx+.016,y+1.24,zz+.082,{c:C.steel,k:k,L:L,f:f,m:M.steel});
-      S.box(xx,y+rh-.15,zz+.092,xx+.016,y+rh-.118,zz+.25,{c:i%4?C.steelL:C.busA,k:k,L:L,f:f,fg:NOEDGE});
+      S.box(xx,y+.86,zz+.053,xx+.016,y+1.24,zz+.082,{c:C.steel,k:k,L:L,f:f,m:M.steel,fg:4});
+      S.box(xx,y+rh-.15,zz+.092,xx+.016,y+rh-.118,zz+.25,{c:i%4?C.steelL:C.busA,k:k,L:L,f:f,fg:NOEDGE|4});
     }
     /* plinth line and top cable entry */
     S.box(x0 + .05, y + rh, za + .05, x1 - .05, y + rh + .06, zb - .05, { c: C.rackT, k: k, f: f, L: L, fg: NOEDGE });
@@ -451,18 +472,30 @@
     S.box(x0 + .2, 2.2, z0 + 2.44, x0 + 12, 2.45, z0 + 2.48, { c: C.bessS, k: 'bess', fg: NOEDGE });
     S.box(x0 + 12.2, .4, z0 + .4, x0 + 12.9, 2.4, z0 + 2, { c: C.fanwall, k: 'bess', m: M.grille });
   };
-  /* trees: trunk and two or three crowns */
-  EQ.tree = function (S, x, z, rnd, sc) {
-    sc = sc || 1; var r = (1.8 + rnd() * 1.4) * sc, h = (2.2 + rnd() * 1.6) * sc, col = C.leaf[Math.floor(rnd() * C.leaf.length)];
-    S.cyl(x, 0, z, .2 * sc, h + .4, { c: C.trunk, k: 'tree', seg: 6, cap: false, fg: NOEDGE });
-    S.blob(x, h + r * .75, z, r, .9, { c: col, k: 'tree', m: M.leaf, jit: .18 }, rnd);
-    if (rnd() < .6) S.blob(x + (rnd() - .5) * r, h + r * 1.35, z + (rnd() - .5) * r, r * .66, .9, { c: mix(col, [255, 255, 255], .08), k: 'tree', m: M.leaf, jit: .2 }, rnd);
+  // Forked broadleaf crowns with clustered outer leaves and a shaded lower canopy.
+  EQ.tree = function(S,x,z,seed,sc){
+    var rnd=rng(Math.ceil(seed()*1000000)),k=sc||1,r=(1.78+1.48*rnd())*k,h=(1.78+1.42*rnd())*k;
+    var col=C.leaf[Math.floor(rnd()*C.leaf.length)],phase=rnd()*TAU;
+    var trunk={c:mul(C.trunk,.76),k:'tree',seg:7,fg:NOEDGE},leaf={k:'tree',m:M.leaf,jit:.45};
+    var n=5+Math.floor(rnd()*3),dx=.31*k*(rnd()-.5),dz=.29*k*(rnd()-.5);
+    S.pipe([[x,-.16,z],[x+dx,h*.68,z+dz],[x,h+r*.78,z]],.144*k,trunk);
+    for(var i=0;i<n;i++){
+      var a=phase+TAU*i/n,d=r*(.44+rnd()*.39),px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d;
+      var y=h+r*(.51+rnd()*.59),mx=(x+px)*.5,mz=(z+pz)*.5;
+      S.pipe([[x+dx,h*(.57+i/n*.36),z+dz],[mx,h+.29*r,mz],[px,y,pz]],k*.062,trunk);
+      leaf.c=mul(col,.83+rnd()*.27);
+      S.blob(px,y,pz,r*(.408+rnd()*.292),.84+rnd()*.35,leaf,rnd);
+      if(i%2===0){
+        leaf.c=mul(col,.93+.29*rnd());
+        S.blob(mx+.24*r*Math.sin(a),y+.436*r,mz,r*.526,1.13,leaf,rnd);
+      }
+    }
+    leaf.c=mix(col,[212,213,131],.1);
+    S.blob(x,h+r*1.44,z,r*.612,.964,leaf,rnd);
   };
-  EQ.car = function (S, x, z, ang, col) {
-    var ax = Math.abs(ang) < .1, L = 4.4, W = 1.8, hx = ax ? W / 2 : L / 2, hz = ax ? L / 2 : W / 2;
-    S.box(x - hx, .18, z - hz, x + hx, .85, z + hz, { c: col, k: 'car', m: M.plain, fg: 0 });
-    var cx = ax ? W / 2 - .08 : L / 2 * .55, cz = ax ? L / 2 * .55 : W / 2 - .08;
-    S.box(x - cx, .85, z - cz, x + cx, 1.42, z + cz, { c: mix(col, C.glassD, .55), k: 'car', m: M.glass });
+  EQ.car = function(S,x,z,ang,col){
+    // Reuse the moving car mesh and its ground contact shadow at parking bays.
+    (S.parked||(S.parked=[])).push({type:'car',pts:[[x,.02,z],[x,.02,z]],mode:'still',spd:0,col:col,yaw:ang,ph:0,L:'site',f:0});
   };
   EQ.lamp = function (S, x, z, h, o) {
     S.cyl(x, 0, z, .07, h, { c: C.steel, k: 'lamp', seg: 6, fg: NOEDGE });
@@ -472,7 +505,7 @@
   EQ.person = function (S, x, z, col, o) {
     var L = o && o.L || 'site', f = o && o.f || 0, y = o && o.y || 0;
     function shape(c){return {c:c,k:'people',L:L,f:f,seg:8,fg:NOEDGE};}
-    var seated=o&&o.seated, denim=shape(TROU);
+    var seated=o&&o.seated, denim=shape(rgb('#2C3142'));
     (S.staff||(S.staff=[])).push({type:seated?'operator':'person',pts:[[x,y,z],[x,y,z]],mode:'still',spd:0,col:col||C.person,L:L,f:f,yaw:Math.PI});
     if(seated){
       S.cyl(x,y,z,.046,.48,denim);
@@ -538,17 +571,103 @@
       if (q.c) { u8[b + 16] = q.c[0]; u8[b + 17] = q.c[1]; u8[b + 18] = q.c[2]; u8[b + 19] = 255; } f[o + 5] = q.f; });
     return { v: ab, n: n, ix: new Uint16Array(this.ix) };
   };
-  var TROU = rgb('#2C3142'), GLS = rgb('#3E5872'), TYRE = rgb('#1E2026'), WHITE = rgb('#EEF0F4');
-  function car() {
-    var a = new AM();
-    a.box(-.9, .25, -2.2, .9, .85, 2.2, null, 0); a.box(-.82, .85, -1.1, .82, 1.4, 1.05, GLS, 0);
-    [[-1, -1.4], [1, -1.4], [-1, 1.4], [1, 1.4]].forEach(function (w) { a.box(w[0] * .92 - .14, 0, w[1] - .33, w[0] * .92 + .14, .62, w[1] + .33, TYRE, 0); });
+  var GLS=rgb('#37506A'),TYRE=rgb('#1E2026'),WHITE=rgb('#E6E8E6'),CHROME=rgb('#9BA6AC'),
+      RUBBER=rgb('#121A21'),TINT=rgb('#212F3A'),REAR=rgb('#BF3029'),AMBER=rgb('#F9AF46');
+  // Vehicles point down local +Z. Axles, hubs and spoke faces share the same wheel centre.
+  function wheel(a,s,z,r,x){
+    var n=20,dx=r*.34;
+    function ring(x1,r1,x2,r2,c){
+      var base=a.v.length;
+      for(var i=0;i<n;i++){
+        var t=TAU*i/n,si=Math.sin(t),cs=Math.cos(t),u=base+i*2,v=base+(i+1)%n*2;
+        var norm0=norm([s*(r1-r2),Math.abs(x2-x1)*cs,Math.abs(x2-x1)*si]);
+        a.v.push({p:[x1*s,r+r1*cs,z+r1*si],n:norm0,c:c,f:0},{p:[x2*s,r+r2*cs,z+r2*si],n:norm0,c:c,f:0});
+        a.ix.push(u,v,u+1,u+1,v,v+1);
+      }
+    }
+    ring(x-dx,r*.78,x-dx*.67,r,TYRE); ring(x-dx*.67,r,x+dx*.71,r,TYRE);
+    ring(x+dx*.71,r,x+dx,r*.91,RUBBER);ring(x+dx,r*.91,x+dx,r*.648,TYRE);
+    ring(x+dx,r*.648,x+dx+.008,r*.558,CHROME);ring(x+dx,r*.559,x+dx,0,TINT);
+    ring(x+dx+.016,r*.296,x+dx+.016,0,CHROME);
+    for(var j=0;j<6;j++){
+      var t=TAU*j/6,pt=function(t,r1){return [(x+dx+.011)*s,r+Math.cos(t)*r*r1,z+Math.sin(t)*r*r1];};
+      a.tri(pt(t,.144),pt(t-.192,.59),pt(t+.141,.59),CHROME);
+    }
+  }
+  function tyreShade(a,x,z){
+    var n=28,base=a.v.length;
+    a.v.push({p:[0,.036,0],n:[0,1,0],c:RUBBER,f:8});
+    for(var i=0;i<n;i++){
+      var t=TAU*i/n,xx=Math.sin(t),zz=Math.cos(t);
+      a.v.push({p:[x*Math.sign(xx)*Math.pow(Math.abs(xx),.48),.036,z*Math.sign(zz)*Math.pow(Math.abs(zz),.48)],n:[0,1,0],c:RUBBER,f:9});
+      a.ix.push(base,base+i+1,base+(i+1)%n+1);
+    }
+  }
+  function bodyPanel(a,p,q,r,s,c,f){
+    a.tri(p,q,r,c,f);a.tri(r,s,p,c,f);
+  }
+  // Longitudinal sections of a hatchback, with a raked windscreen and shoulder.
+  function car(){
+    var a=new AM();tyreShade(a,1.34,2.64);
+    var hull=[[-2.15,.74,.88],[-1.97,.91,.97],[-1.45,.936,.99],[.71,.938,.94],[1.69,.92,.82],[2.083,.85,.738],[2.213,.693,.704]];
+    function p(i,k,s){
+      var q=hull[i],w=q[1],y=q[2];
+      return [[s*w*.913,.235,q[0]],[s*w,.398,q[0]],[s*w,y-.108,q[0]],[s*w*.93,y,q[0]],[0,y+.045,q[0]]][k];
+    }
+    a.box(-.79,.22,-1.97,.79,.59,2.117,RUBBER);
+    [-1,1].forEach(function(s){
+      for(var i=0;i<hull.length-1;i++)for(var j=0;j<4;j++){
+        bodyPanel(a,p(i,j,s),p(i,j+1,s),p(i+1,j+1,s),p(i+1,j,s),j===0?TINT:null);
+      }
+      bodyPanel(a,[.832*s,.968,-1.79],[.702*s,1.469,-1.15],[.703*s,1.47,.477],[.86*s,.94,1.24],TINT,6);
+      bodyPanel(a,[.88*s,.94,-.214],[.719*s,1.483,-.214],[.711*s,1.488,-.079],[.875*s,.94,-.079],RUBBER);
+      bodyPanel(a,[.862*s,.94,1.251],[.713*s,1.493,.479],[.701*s,1.498,.393],[.859*s,.94,1.132],null);
+      bodyPanel(a,[.872*s,.94,-1.86],[.724*s,1.493,-1.13],[.711*s,1.49,-.919],[.856*s,.94,-1.49],null);
+      for(var j=0;j<2;j++)a.box(s*.941,.786,-1.14+j*1.126,s*.962,.825,-.92+j*1.126,CHROME);
+      a.box(s*.922,.411,-.189,s*.942,.951,-.177,TINT);
+      a.box(s*.811,.961,.821,s*1.064,1.076,.984,TINT);
+      a.box(s*.484,.557,2.07,s*.838,.72,2.175,WHITE,7);
+      a.box(s*.681,.59,-2.146,s*.819,.826,-1.93,REAR,7);
+      wheel(a,s,-1.417,.322,.879);wheel(a,s,1.423,.322,.879);
+    });
+    bodyPanel(a,[-.827,.94,1.223],[.827,.94,1.223],[.686,1.47,.464],[-.686,1.47,.464],GLS,6);
+    bodyPanel(a,[-.823,.966,-1.79],[-.691,1.482,-1.14],[.691,1.482,-1.14],[.823,.966,-1.79],GLS,6);
+    a.box(-.704,1.458,-1.14,.704,1.52,.47,null);
+    a.box(-.72,.351,-2.144,.72,.933,-2.04,null);
+    a.box(-.699,.348,2.112,.699,.697,2.218,null);
+    a.box(-.452,.45,2.218,.452,.627,2.239,RUBBER);
+    a.box(-.22,.427,2.24,.22,.526,2.255,WHITE);
+    a.box(-.22,.412,-2.163,.22,.529,-2.141,WHITE);
     return a.pack();
   }
-  function truck() {
-    var a = new AM();
-    a.box(-1.2, .5, 2.6, 1.2, 3, 4.6, null, 0); a.box(-1.1, 1.8, 4.6, 1.1, 2.8, 4.62, GLS, 0); a.box(-1.25, .7, -4.6, 1.25, 3.9, 2.4, WHITE, 0);
-    [[-1, -3.4], [1, -3.4], [-1, -2.2], [1, -2.2], [-1, 3.6], [1, 3.6]].forEach(function (w) { a.box(w[0] * 1.1 - .18, 0, w[1] - .48, w[0] * 1.1 + .18, .96, w[1] + .48, TYRE, 0); });
+  function truck(){
+    var a=new AM();tyreShade(a,1.64,5.07);
+    a.box(-1.04,.546,-4.506,1.04,1.127,4.63,RUBBER);
+    a.box(-1.171,.716,2.6,1.171,2.94,4.618,null);
+    a.box(-1.042,1.84,4.616,1.042,2.73,4.635,GLS,6);
+    a.box(-1.233,.724,4.57,1.233,.947,4.672,CHROME);
+    a.box(-.896,.965,4.598,.896,1.714,4.661,RUBBER);
+    for(var j=0;j<7;j++)a.box(-.882,1.018+j*.096,4.668,.882,1.043+j*.096,4.686,CHROME);
+    a.box(-1.233,1.11,-4.6,1.233,3.767,2.412,WHITE);
+    a.box(-1.251,1.05,-4.609,1.251,1.166,2.42,CHROME);
+    a.box(-1.25,3.741,-4.611,1.25,3.828,2.424,CHROME);
+    [-1,1].forEach(function(s){
+      bodyPanel(a,[1.04*s,2.93,2.71],[1.04*s,3.677,2.71],[1.04*s,2.93,4.27],[1.04*s,2.94,4.27],null);
+      a.box(s*1.174,1.807,3.125,s*1.196,2.711,4.494,TINT,6);
+      a.box(s*1.17,1.44,3.091,s*1.205,1.514,3.336,RUBBER);
+      a.box(s*1.067,1.96,4.264,s*1.4,2.011,4.33,RUBBER);
+      a.box(s*1.335,1.953,4.221,s*1.51,2.433,4.331,TINT);
+      a.box(s*.92,1.013,4.62,s*1.16,1.25,4.68,WHITE,7);
+      a.box(s*.895,1.016,-4.681,s*1.143,1.216,-4.6,REAR,7);
+      a.box(s*1.23,1.481,-4.52,s*1.253,1.565,2.359,AMBER);
+      a.box(s*1.23,2.06,-4.52,s*1.25,2.346,2.359,null);
+      a.box(s*1.04,.48,-1.201,s*1.17,.884,2.114,CHROME);
+      for(var j=0;j<26;j++)a.box(s*1.233,1.146,-4.561+j*.274,s*1.246,3.743,-4.528+j*.274,[197,205,209]);
+      for(var j=0;j<6;j++)a.box(s*1.252,1.187,-4.432+j*1.329,s*1.276,1.256,-4.21+j*1.329,AMBER,7);
+      a.box(s*.682,1.123,-4.642,s*.723,3.679,-4.59,CHROME);
+      wheel(a,s,-3.43,.478,1.066);wheel(a,s,-2.253,.478,1.066);wheel(a,s,3.619,.478,1.066);
+    });
+    bodyPanel(a,[-1.04,2.934,4.25],[1.04,2.934,4.25],[1.04,3.676,2.71],[-1.04,3.676,2.71],null);
     return a.pack();
   }
   function bird() {
@@ -558,5 +677,5 @@
   }
   var ACT = function () { return { person: g.DC3DStaff(AM,'person'), worker: g.DC3DStaff(AM,'worker'), operator: g.DC3DStaff(AM,'operator'), inspector: g.DC3DStaff(AM,'inspector'), car: car(), truck: truck(), bird: bird() }; };
 
-  g.DC3DGeo = { Scene: Scene, KIND: KIND, KI: KI, LM: LM, C: C, M: M, EQ: EQ, NOEDGE: NOEDGE, NOAO: NOAO, rng: rng, cl: cl, part: part, mul: mul, mix: mix, rgb: rgb, norm: norm, cross: cross, ACT: ACT };
+  g.DC3DGeo = { elbows: elbows, Scene: Scene, KIND: KIND, KI: KI, LM: LM, C: C, M: M, EQ: EQ, NOEDGE: NOEDGE, NOAO: NOAO, rng: rng, cl: cl, part: part, mul: mul, mix: mix, rgb: rgb, norm: norm, cross: cross, ACT: ACT };
 })(window);

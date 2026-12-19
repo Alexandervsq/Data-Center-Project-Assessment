@@ -895,10 +895,20 @@
       ctl.querySelector('[data-rot]').hidden = !(TOUCH && (vh > vw || rot));
     } else {
       wrap.style.transform = 'none'; wrap.style.width = '';
-      W = wrap.clientWidth || VIEW.clientWidth || 800; s = W / SW; wrap.style.height = Math.ceil(SH * s) + 'px';
+      W = wrap.clientWidth || VIEW.clientWidth || 800; s = W / SW;
       ctl.hidden = true;
     }
-    if (sz) sz.style.height = Math.ceil(SH * s) + 'px';
+    /* Keep the 3D stage in its original coordinates. On narrow screens reserve
+       two separate shelves for controls instead of covering the equipment. */
+    var pocket = st.classList.contains('tc-3don') && 1860 * s < 765 && s > 0;
+    var extra = pocket ? 222 / s : 0, hh = Math.ceil((SH + extra) * s) + 'px';
+    st.classList.toggle('pocket', pocket);
+    st.classList.toggle('tc-rotated', rot);
+    st.style.setProperty('--tc-extra', extra + 'px');
+    st.style.setProperty('--tc-top', (pocket ? 68 / s : 0) + 'px');
+    st.style.height = (SH + extra) + 'px';
+    if (!ST.focus) wrap.style.height = hh;
+    if (sz) sz.style.height = hh;
     st.style.setProperty('--s', s); st.style.setProperty('--x', '0px'); st.style.setProperty('--y', '0px');
     if (g.DC3D && g.DC3D.kick) g.DC3D.kick();
     /* Chromium caches the raster scale of SVG text when it is first laid out; when the stage scale changes the text
@@ -941,7 +951,7 @@
     var stop = STILL || lite || !visible || panelOpen;
     pauseSvgs(svgs(st), stop); VIEW.classList.toggle('tc-still', stop && !lite);
     if (st && st.classList.contains('tc-3don')) pauseSvgs(Array.prototype.slice.call(st.querySelectorAll('svg.tc-pfd')), true);
-    if (g.DC3D) g.DC3D.motion(visible && !panelOpen, STILL, lite);
+    if (g.DC3D) g.DC3D.motion(visible, STILL, lite, panelOpen);
     if (ov) pauseSvgs(svgs(ov), STILL || lite || !visible);
     if (lite && visible && !ticker) ticker = setInterval(step12, 85);
     if ((!lite || !visible) && ticker) { clearInterval(ticker); ticker = null; }

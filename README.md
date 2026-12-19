@@ -11,6 +11,10 @@ The header carries the **CCEPC logo** on a light brand bar in the logo colours. 
 
 ## Walkthrough · 3D 导览
 
+**Cutaway** opens a representative section with the power intake, utility rooms, rack rows, heat rejection equipment and fire systems arranged in process order. Select a label or **Tour** to follow the services. **Night** changes the lighting. Use **Exterior**, **Inside** and **Floors** to explore the configured campus and its building and rack counts. The section repeats up to three storeys for explanation and has its own coordinates. It does not add equipment or area to the estimate.
+
+**剖面**按流程展示供电入口、设备用房、机柜、散热与消防系统。选择标注或**导览**跟踪各系统，选择**夜景**切换照明。**外观**、**内部**和**分层**显示按项目参数布置的园区。典型剖面最多展示三层，仅供流程讲解，不计入设备数量与面积。
+
 Choose **A12** to explore a 22 MW colocation study in Bekasi. The [JC2 operator factsheet](https://princetondg.com/wp-content/uploads/2024/07/JC2_Factsheet.pdf) and [R31 reference](https://alexandervsq.github.io/Data-Center-Project-Assessment/#assess/ref/R31) give the published parameters. The three floors, arrangement of equipment and routing are illustrative. Two carrier routes represent the site's four entries. Use **Explore in 3D** to select a component and see its connections. Choose **A07** to switch buildings or **A08** to inspect direct liquid cooling. **Open rack** and pull out a tray to inspect a representative cabinet.
 
 Use **Choose floor** to see the whole campus before approaching the selected area. With reduced motion enabled, the view changes immediately. **Technician rounds** visits a rack aisle. **Control room** enters the enclosed ground-floor operations wing. The screens show simulated telemetry. During inspections the selected service is highlighted while other operating services remain in motion. **Flows** hides or restores animation. Standby and emergency demonstrations have separate steps.

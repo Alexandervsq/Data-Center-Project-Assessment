@@ -322,26 +322,45 @@
         }
       }
       /* ---------------------------------------------------------------- power: transformer yard → LV (every floor), LV → UPS → batteries; UPS → busways */
-      // Each transformer and generator serves an LV lineup. Where a floor shares a UPS, follow its riser.
-      var boards = [];
-      info.fl.forEach(function (floor) {
-        [floor.eA, floor.eB].forEach(function (e, side) {
-          if (!e || !e.lv) return;
-          var point = function (row, y) { return [(row[0]+row[1])/2, floor.yF+y, row[2]]; };
-          var lv = point(e.lv,2.22), top = floor.yF+3.05;
-          boards.push(lv);
-          if (!e.ups) return;
-          var ups = point(e.ups,2.03);
-          S.flow(gLU,[lv,[lv[0],top,lv[2]],[ups[0],top,lv[2]],ups],.13,FC.lv,o2(IN(floor.f),'lv'));
-          if (e.batt) {
-            var bat = point(e.batt,2);
-            S.flow(gUB,[ups,[ups[0],top-.3,ups[2]],[bat[0],top-.3,bat[2]],bat],.115,FC.batt,o2(IN(floor.f),'ups'));
+      // Route the incomers to switchboards, then distribute across the installed UPS and
+      // battery aisles. When a floor shares an upstream room, its feed uses the riser.
+      var boards=[],panels=[],sources=[];
+      info.fl.forEach(function(floor){
+        [floor.eA,floor.eB].forEach(function(e,side){
+          if(!e||!e.rows)return;
+          function terminals(rows,h){
+            return rows.map(function(row){return [(row[0]+row[1])*.5,floor.yF+h,row[2]+row[3]*.49];});
           }
-          if (!side) {
-            S.tag(gLU,[lv[0],top+.3,lv[2]],T('400 V AC • ATS → LV board','400 V交流 • ATS → 低压柜'),IN(floor.f));
-            S.tag(gBus,[ups[0],top+.4,ups[2]],T('UPS output → busway','UPS输出 → 母线'),IN(floor.f));
-          }
+          e.LV=terminals(e.rows.lv,2.4);e.UPS=terminals(e.rows.ups,2.2);e.BAT=terminals(e.rows.batt,2.2);
+          e.index=floor.f;panels.push(e);
+          boards=boards.concat(e.LV);sources=sources.concat(e.UPS);
+          if(e.LV.length&&!side)S.tag(gLU,[e.LV[0][0],floor.yF+3.46,e.LV[0][2]],T(el.lvV+' V AC • ATS → LV board',el.lvV+' V交流 • ATS → 低压柜'),IN(floor.f));
+          if(e.UPS.length&&!side)S.tag(gBus,[e.UPS[0][0],floor.yF+3.46,e.UPS[0][2]],T('UPS output → busway','UPS输出 → 母线'),IN(floor.f));
         });
+      });
+      function branch(a,b,g,col,name,idx,h){
+        if(!a||!b)return;
+        var same=Math.abs(a[1]-b[1])<.47,layer=same?IN(idx):SP;
+        var points=[a,[a[0],h,a[2]],[a[0],h,b[2]],[b[0],h,b[2]],b];
+        var q=X.big?points:GE.elbows(points,.158,3);
+        S.pipe(q,.066,{c:C.tray,k:'cable',L:layer.L,f:layer.f,fg:NOEDGE,seg:5});
+        S.flow(g,q,.087,col,o2(layer,name));
+      }
+      panels.forEach(function(e){
+        var lv=e.LV.length?e.LV:boards;
+        e.UPS.forEach(function(ups,i){branch(lv[i%lv.length],ups,gLU,FC.lv,'lv',e.index,e.y+3.12);});
+        var us=e.UPS.length?e.UPS:sources;
+        e.BAT.forEach(function(bat,i){branch(us[i%us.length],bat,gUB,FC.batt,'ups',e.index,e.y+2.81);});
+        // Keep the DC side associated with all UPS sections even if banks share a lineup.
+        if(e.BAT.length)e.UPS.slice(e.BAT.length).forEach(function(ups,i){
+          branch(ups,e.BAT[i%e.BAT.length],gUB,FC.batt,'ups',e.index,e.y+2.81);
+        });
+        if(e.UPS.length)e.LV.slice(e.UPS.length).forEach(function(board,i){
+          branch(board,e.UPS[i%e.UPS.length],gLU,FC.lv,'lv',e.index,e.y+3.12);
+        });
+      });
+      if(Y.tx.length)boards.slice(Y.tx.length).forEach(function(board,i){
+        branch(boards[i%Y.tx.length],board,gTx,FC.lv,'lv',Math.floor(board[1]/H),board[1]+.64);
       });
       function feeder(q,ix,standby) {
         if (!boards.length) return;
@@ -354,7 +373,7 @@
         var landing = X.cableTo[bi];
         S.flow(GR('mvring'),[[landing[0],.3,landing[1]],[q[0],.3,landing[1]],[q[0],.3,q[1]],[q[0],1.4,q[1]]],.13,FC.mv,o2(SP,'tx'));
         feeder([q[0],1.4,q[1]],ix,false);
-        if(!ix) S.tag(gTx,[q[0],4.2,q[1]],T('20 kV IN → 400 V OUT','20 kV输入 → 400 V输出'));
+        if(!ix) S.tag(gTx,[q[0],4.2,q[1]],T('20 kV IN → '+el.lvV+' V OUT','20 kV输入 → '+el.lvV+' V输出'));
       });
       Y.gen.forEach(function(q,ix) {
         feeder([q.x,1.4,q.z],ix,true);
@@ -373,12 +392,13 @@
               var source = side && floor.eB && floor.eB.ups ? floor.eB : floor.eA;
               if (!source.ups) source = info.fl.map(function (fl) {return fl.eA;}).find(function(e){return e.ups;});
               if (!source) return;
-              var ux=(source.ups[0]+source.ups[1])/2, uz=source.ups[2], col=side?FC.busB:FC.busA;
+              var ups=source.UPS[(floor.halls.indexOf(hi)+hi.pods.indexOf(pd)+side)%source.UPS.length]||source.UPS[0];
+              var ux=ups[0],uz=ups[2],col=side?FC.busB:FC.busA;
               var y=hi.y+rh+1.19+side*.25, z=side && X.Ds ? floor.zH+.4 : floor.zN+.4;
               [pd.px,pd.xh1].forEach(function (x,row) {
                 if (row && !pd.nB) return;
                 var xb=x+(row===side ? .25:rd-.25), end=row?pd.zB:pd.zA;
-                var feed = [[ux,source.y+2.03,uz],[ux,y,uz],[ux,y,z],[xb,y,z],[xb,y,side&&X.Ds?end:pd.za],[xb,y,side&&X.Ds?pd.za:end]];
+                var feed = [ups,[ux,y,uz],[ux,y,z],[xb,y,z],[xb,y,side&&X.Ds?end:pd.za],[xb,y,side&&X.Ds?pd.za:end]];
                 S.flow(gBus,feed,.092,col,o2(source.y===floor.yF?IN(floor.f):SP,'busway'));
                 var xP=x+(row ? .1:rd-.1), zp=pd.za+X.rw*(side ? .8:.2);
                 var drop=[[xb,y,zp],[xb,y-.36,zp],[xP,hi.y+rh+.1,zp],[xP,hi.y+rh-.24,zp],[xP,hi.y+1,zp]];

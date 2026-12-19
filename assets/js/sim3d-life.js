@@ -74,7 +74,7 @@
     A.forEach(function(a,i) {
       if(a.type==='person'||a.type==='worker') a.sc=[.986,1.025,.955,1.01,.967][i%5];
     });
-    S.actors = A;
+    S.actors = A.concat(S.parked||[]);
   }
   g.DC3DLife = { environment: environment, actors: actors };
 })(window);
