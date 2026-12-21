@@ -1,0 +1,51 @@
+/* Display filters for the campus. The selected layers never change a load,
+   energise a standby source or trigger a suppression discharge. */
+(function(g){
+  'use strict';
+  var layers=[
+    ['power','Electricity','电力','#f4ad34','pln mvring txlv lvups bess bus upsbat gen fuel exhaust',
+     'grid gis primary mv tx ups ports','Utility → transformers → UPS → racks. Generator on standby.','市电 → 变压器 → UPS → 机柜。发电机待机。'],
+    ['water','Circulating water','循环水','#23bbf1','chw cw tes phe mkp',
+     'chiller pumps coil reject','Blue supply • coral return • heat leaves through the condenser.','蓝色供水，橙红色回水。热量由冷凝器排出。'],
+    ['liquid','Rack liquid cooling','机柜液冷','#00d8c0','fw tcs',
+     'reject exchange manifold hall','Facility water ⇄ CDU plates ⇄ IT loop. The two fluids remain separate.','设施水 ⇄ CDU板式换热器 ⇄ 设备回路。两种流体相互隔离。'],
+    ['air','Air & heat','气流与热量','#f5876b','air plume warm',
+     'coil aisle hall reject','Cool intake air → electronics → hot exhaust → heat exchanger.','低温进风 → 电子元件 → 热排风 → 换热器。'],
+    ['refrigerant','Refrigerant','制冷剂','#65b692','refr',
+     'chiller reject coil','Evaporator → compressor → condenser → expansion device → evaporator.','蒸发器 → 压缩机 → 冷凝器 → 节流元件 → 蒸发器。'],
+    ['network','Fibre & MMR','光纤与互联室','#ac80ff','fibre fibre2',
+     'mmr switch hall','Wired connection • violet inbound, pink outbound.','有线连接，紫色入站，粉色出站。'],
+    ['fire','Fire protection','消防','#fd536f','vesda alarm smoke agent spray fireW',
+     'heads valve pump noc','Air sampling operates continuously. Suppression is on standby during normal operation.','持续采样，正常运行时灭火系统待机。'],
+    ['control','Controls & access','监控与门禁','#88cf65','sec mon',
+     'gate control noc','Access events and equipment readings go to the indoor control room.','门禁事件和设备读数传送至室内监控中心。']
+  ].map(function(a){return {id:a[0],label:a.slice(1,3),color:a[3],groups:a[4].split(' '),route:a[5].split(' '),hint:a.slice(6)};});
+  var byName={},byId={};
+  layers.forEach(function(l){byId[l.id]=l;l.groups.forEach(function(n){byName[n]=l.id;});});
+  function create(){
+    var active=null, present=[], all={}, mapping={};
+    function set(keys){
+      active=keys===null?null:keys.filter(function(k,i){return byId[k]&&keys.indexOf(k)===i;});
+      if(active && active.length===layers.length)active=null;
+      mapping={};layers.forEach(function(l){mapping[l.id]=active===null||active.indexOf(l.id)>=0;});
+    }
+    function available(scene){
+      all={};scene.paths.concat(scene.emit).forEach(function(p){all[byName[scene.groups[p.gr].name]]=true;});
+      present=layers.filter(function(l){return all[l.id];});
+      if(active && active.length && !active.some(function(k){return all[k];}))set(null);
+    }
+    set(null);
+    return {
+      set:set,available:available,
+      list:function(){return present;},
+      selected:function(){return present.filter(function(l){return mapping[l.id];}).map(function(l){return l.id;});},
+      allows:function(name){return !!mapping[byName[name]];},
+      filtered:function(){return active!==null;},
+      toggle:function(key){
+        var next=present.filter(function(l){return mapping[l.id]!== (l.id===key);}).map(function(l){return l.id;});
+        set(next.length===present.length?null:next);
+      }
+    };
+  }
+  g.DCFlowLayers={layers:layers,byName:byName,byId:byId,create:create};
+})(window);

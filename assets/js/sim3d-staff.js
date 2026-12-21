@@ -3,9 +3,9 @@
 (function(g){
   'use strict';
   var GE=g.DC3DGeo, rgb=GE.rgb, mix=GE.mix, mul=GE.mul;
-  var hair=rgb('#261E1D'), sole=rgb('#151A20'), boot=rgb('#37312E'), pants=rgb('#293747'),
+  var hair=rgb('#261E1D'), sole=rgb('#151A20'), boot=rgb('#37312E'), pants=rgb('#295479'),
       tape=rgb('#CAD5D6'), seam=rgb('#162534'), zipper=rgb('#596574'), white=rgb('#F1F3F2'),
-      lime=rgb('#CFDC46'), shell=rgb('#F4BC32'), blue=rgb('#255780');
+      lime=rgb('#CFDC46'), shell=rgb('#F4BC32'), blue=rgb('#2571A9');
   function model(AM,type) {
     var a=new AM(), seated=type==='operator', reading=type==='inspector', ppe=reading||type==='worker';
     var skin=rgb(seated?'#BC8367':reading?'#C68B68':ppe?'#AE7859':'#BD8561');
@@ -88,7 +88,7 @@
     torso(shirt,null,body,22,function(v,x,z,i,t){v[2]+=.004*Math.sin(t*10+i*.3);});
     torso([[1.405,.066,.06],[1.492,.056,.054,.01],[1.55,.059,.064,.008]],mul(skin,.88));
     torso([[1.414,.084,.079],[1.45,.079,.072],[1.468,.076,.066]],ppe?seam:blue);
-    var jacket=ppe?lime:blue;
+    var jacket=ppe?lime:blue, sleeve=reading?rgb('#2778B8'):rgb('#136C8B'),helmet=reading?shell:rgb('#FF8A26');
     if(ppe){
       torso([[1.034,.176,.126],[1.073,.174,.126]],tape);
       torso([[1.092,.171,.121],[1.104,.17,.121]],lime);
@@ -108,12 +108,12 @@
       var arm=reading||seated?body:13+i, x=s*.224;
       var sy=1.368+base, ey=(reading?1.088:1.094)+base;
       var ez=reading||seated?.086:-.015;
-      cord([[s*.161,sy+.037,0,.041],[s*.194,sy+.015,0,.067],[s*.212,sy-.053,.004,.069],[s*.224,sy-.141,0,.057],[x,ey+.04,ez*.78,.055],[x,ey,ez,.051]],ppe?seam:null,arm,12);
-      oval(x,ey,ez,.054,.05,.052,ppe?seam:null,arm);
+      cord([[s*.161,sy+.037,0,.041],[s*.194,sy+.015,0,.067],[s*.212,sy-.053,.004,.069],[s*.224,sy-.141,0,.057],[x,ey+.04,ez*.78,.055],[x,ey,ez,.051]],ppe?sleeve:null,arm,12);
+      oval(x,ey,ez,.054,.05,.052,ppe?sleeve:null,arm);
       if(ppe)cord([[x,sy-.132,.004,.062],[x,sy-.162,.012,.061]],tape,arm,12);
       var wy=seated?.795:reading?1.159:.845,wz=seated?.384:reading?.342:.093,wx=s*(seated?.15:reading?.149:.233);
       var wrist=[wx,wy,wz,.041],cuff=[wx*.88+x*.12,wy*.88+ey*.12,wz*.88+ez*.12,.044];
-      cord([[x,ey,ez,.051],[x,ey*.65+wy*.35,ez*.65+wz*.35,.056],cuff,wrist],ppe?seam:null,arm,12);
+      cord([[x,ey,ez,.051],[x,ey*.65+wy*.35,ez*.65+wz*.35,.056],cuff,wrist],ppe?sleeve:null,arm,12);
       cord([cuff,wrist],mul(seam,1.55),arm,12);
       if(reading||seated){
         var hx=s*(reading?.132:.125), hy=seated?.798:1.166, hz=wz+.043;
@@ -181,9 +181,9 @@
     face(0,1.694,.007,.086,.054,.098,hair);
     if(seated)face(0,1.637,-.1,.059,.06,.054,hair);
     if(ppe){
-      torso([[1.655,.096,.115],[1.667,.1,.117],[1.71,.091,.109],[1.747,.066,.082],[1.76,.032,.048],[1.764,.009,.01]],reading?white:shell,head,24);
-      torso([[1.65,.106,.137,.022],[1.655,.109,.143,.022],[1.662,.1,.128,.016]],reading?tape:shell,head,24);
-      for(var i=-1;i<=1;i++)cord([[.032*i,1.668,.109,.005],[.03*i,1.72,.091,.007],[.027*i,1.755,.035,.008],[.027*i,1.756,-.033,.008],[.031*i,1.708,-.096,.005]],reading?white:shell,head);
+      torso([[1.655,.096,.115],[1.667,.1,.117],[1.71,.091,.109],[1.747,.066,.082],[1.76,.032,.048],[1.764,.009,.01]],helmet,head,24);
+      torso([[1.65,.106,.137,.022],[1.655,.109,.143,.022],[1.662,.1,.128,.016]],helmet,head,24);
+      for(var i=-1;i<=1;i++)cord([[.032*i,1.668,.109,.005],[.03*i,1.72,.091,.007],[.027*i,1.755,.035,.008],[.027*i,1.756,-.033,.008],[.031*i,1.708,-.096,.005]],helmet,head);
     }
     // Ground contact with a feathered edge, drawn after the opaque person.
     var root=a.v.length;

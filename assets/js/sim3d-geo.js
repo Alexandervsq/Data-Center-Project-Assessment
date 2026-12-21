@@ -47,7 +47,7 @@
     'mmr', 'fibre', 'fence', 'gate', 'cctv', 'mantrap', 'noc', 'fire', 'agent', 'vesda', 'sprk', 'access', 'leak', 'people', 'lamp',
     'rackdoor', 'rackopen', 'room', 'mda', 'fap', 'hydrant','tray'];
   var KI = {}; KIND.forEach(function (k, i) { KI[k] = i; });
-  var LM = { site: 7, roof: 7, ext: 1, ghost: 6, int: 6, span: 7, section: 8, casework: 6 };   /* layer → view modes: 1 exterior, 2 inside, 4 floors, 8 section (span: flows between storeys) */
+  var LM = { site: 7, roof: 7, ext: 1, ghost: 6, int: 6, span: 7, casework: 6 };   /* layer → view modes: 1 exterior, 2 inside, 4 floors (span: flows between storeys) */
 
   /* ------------------------------------------------------------------ buffers */
   function Buf(type, L, tr) {
@@ -90,7 +90,7 @@
 
   /* ------------------------------------------------------------------ scene */
   function Scene() { this.ch = {}; this.picks = []; this.anch = {}; this.n = {}; this.bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; this.groups = []; this.gid = {}; this.emit = []; this.meta = {}; this.mod = -1; this.paths = []; this.nv = 0; }
-  Scene.prototype.buf = function (type, L, tr) { var key = type + '|' + L + '|' + (tr ? 1 : 0) + (this.split && this.mod>=0 && L!=='section'?'|'+this.mod:''); return this.ch[key] || (this.ch[key] = new Buf(type, L, tr)); };
+  Scene.prototype.buf = function (type, L, tr) { var key = type + '|' + L + '|' + (tr ? 1 : 0) + (this.split && this.mod>=0 ?'|'+this.mod:''); return this.ch[key] || (this.ch[key] = new Buf(type, L, tr)); };
   Scene.prototype.grow = function (x0, y0, z0, x1, y1, z1) { var b = this.bb; if (x0 < b[0]) b[0] = x0; if (y0 < b[1]) b[1] = y0; if (z0 < b[2]) b[2] = z0; if (x1 > b[3]) b[3] = x1; if (y1 > b[4]) b[4] = y1; if (z1 > b[5]) b[5] = z1; };
   Scene.prototype.pick = function (b, k, f, L) { this.picks.push({ b: b, k: KI[k], f: f || 0, m: LM[L || 'site'], mod: this.mod }); };
   Scene.prototype.anchor = function (k, p, f, L, pri) { (this.anch[k] = this.anch[k] || []).push({ p: p, f: f || 0, m: LM[L || 'site'], pri: pri || 0, mod: this.mod }); };

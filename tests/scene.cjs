@@ -28,7 +28,7 @@ function check(r){
   assert.ok(room && room.f===0 && room.t[1]+room.d*Math.sin(room.pit)<3.87);
   assert.ok(Object.values(s.ch).some(x=>x.L==='nocLid' && x.n>0));
   assert.equal(s.actors.filter(x=>x.L==='site' && x.type==='operator').length,3);
-  assert.equal(s.actors.filter(x=>x.L!=='section' && x.type==='inspector').length,s.meta.stops.filter(x=>x.id==='inspection').length);
+  assert.equal(s.actors.filter(x=>x.type==='inspector').length,s.meta.stops.filter(x=>x.id==='inspection').length);
   assert.ok(s.paths.every(p=>p.pts.every(q=>q.length===3 && q.every(Number.isFinite))));
   assert.ok(s.paths.every(p=>p.gr<DC3DGL.NG));
   for(const stop of s.meta.stops.filter(s=>s.id==='hall')){
@@ -36,10 +36,22 @@ function check(r){
     for(const key of ['fibre','fibre2','fireW','vesda','bus'])assert.ok(groupsHere.includes(key),r.id+' B'+stop.mod+' L'+stop.f+' missing '+key);
     assert.ok(s.emit.some(e=>e.mod===stop.mod && e.f===stop.f && groups[e.gr]==='air'));
   }
-  assert.equal(s.emit.filter(e=>e.L!=='section' && groups[e.gr]==='air').length,plan.G.halls);
+  assert.equal(s.emit.filter(e=>groups[e.gr]==='air').length,plan.G.halls);
   assert.equal(s.paths.filter(p=>groups[p.gr]==='fibre').length,s.paths.filter(p=>groups[p.gr]==='fibre2').length);
-  const exhibit=s.paths.filter(p=>p.L==='section').map(p=>groups[p.gr]);
-  assert.ok(s.section.labels.every(lbl=>DC3DGeo.KI[lbl.k]!=null && lbl.p.every(Number.isFinite)));
+  assert.ok(s.paths.every(p=>p.L!=='section'));
+  const exhibit=s.paths.map(p=>groups[p.gr]), filter=DCFlowLayers.create();
+  filter.available(s);
+  for(const key of groups)assert.ok(DCFlowLayers.byName[key],key+' missing from layer controls');
+  for(const layer of filter.list()){
+    filter.set([layer.id]);
+    assert.deepEqual(filter.selected(),[layer.id]);
+    for(const key of groups)assert.equal(filter.allows(key),layer.groups.includes(key));
+  }
+  filter.set([]); assert.ok(groups.every(key=>!filter.allows(key)));
+  filter.toggle('power');filter.toggle('air');assert.deepEqual(filter.selected(),['power','air']);
+  filter.set(null);assert.ok(groups.every(key=>filter.allows(key)));
+  for(const a of s.actors.filter(a=>/^(worker|inspector|operator|person)$/.test(a.type)))
+    assert.ok(Math.max(...a.col)-Math.min(...a.col)>61,'uniform needs colour');
   assert.ok(s.picks.every(p=>p.b.every(Number.isFinite) && p.k!=null && p.m!=null));
   for(const key of ['pln','txlv','lvups','bus','gen','fuel','fibre','fibre2','mon','fireW','alarm','vesda'])assert.ok(exhibit.includes(key),key);
   assert.equal(exhibit.includes('cw'),plan.G.air==='WCCH');

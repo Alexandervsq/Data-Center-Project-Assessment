@@ -29,7 +29,7 @@
      33 brick-like block 34 coil (V-coil face) */
   var FS_MAIN = HEAD + 'precision highp sampler2DShadow;uniform vec3 uSpan;' +
     'in vec3 vP;in vec3 vN;in vec4 vC;in vec4 vU;in vec4 vL;in vec3 vS;flat in uint vM;flat in uint vF;' +
-    'uniform sampler2DShadow uSh;uniform float uShOn;uniform float uShTx;uniform float uShB;uniform vec3 uSun;uniform vec3 uE;uniform vec3 uFogC;uniform vec2 uFog;uniform float uA;uniform float uT;uniform float uLit;uniform vec3 uSky;uniform vec3 uGnd;uniform float uNight;uniform float uSection;uniform vec3 uRackMin,uRackMax;' +
+    'uniform sampler2DShadow uSh;uniform float uShOn;uniform float uShTx;uniform float uShB;uniform vec3 uSun;uniform vec3 uE;uniform vec3 uFogC;uniform vec2 uFog;uniform float uA;uniform float uT;uniform float uLit;uniform vec3 uSky;uniform vec3 uGnd;uniform float uNight;uniform vec3 uRackMin,uRackMax;' +
     'out vec4 o;' +
     'float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}' +
     'float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}' +
@@ -166,19 +166,7 @@
       if(uNight>.001){
         vec3 outLight=c*vec3(.043,.072,.14)*(.44+.6*hm+.19*d*sh);
         float dusk=mix(.04,.293,sh);
-        float work=0.;
-        if(uSection>.5){
-          float under=1.-smoothstep(4.52,5.58,vP.z);
-          float core=(1.-smoothstep(14.,15.7,abs(vP.x+.42)))*under;
-          float levels=(1.-smoothstep(6.31,6.88,vP.y))*step(16.3,vP.x)*step(vP.x,30.1);
-          levels+=step(-28.3,vP.x)*step(vP.x,-15.6)*(1.-smoothstep(10.,10.8,vP.y));
-          float apron=(1.-smoothstep(6.,8.,vP.y))*(1.-smoothstep(3.,7.,abs(vP.z-.9)))*step(abs(vP.x),42.);
-          float pools=pow(.5+.5*cos(vP.x*1.078),1.49);
-          work=max(core*.81,under*levels*.94)*(.61+.69*pools)+apron*(.117+.29*pools);
-          if(vP.z< -8.||vP.z>8.3||abs(vP.x)>43.)work=0.;
-        }else{
-          work=m==8u||m==9u||m==23u||m==30u?.014:(m==14u?.17:.48);
-        }
+        float work=m==8u||m==9u||m==23u||m==30u?.014:(m==14u?.17:.48);
         if(m==8u||m==23u)work=0.;
         float face=max(dot(n,normalize(vec3(.16,.77,.54))),0.);
         vec3 illum=c*vec3(1.,.841,.614)*work*ao*(.51+.86*face);
@@ -364,7 +352,7 @@
       return { p: p, u: u };
     }
     function setup() {
-      R.P.main = prog(VS_MAIN, FS_MAIN, ['uSpan','uVP', 'uLVP', 'uCut', 'uX', 'uS', 'uSh', 'uShOn', 'uShTx', 'uShB', 'uSun', 'uE', 'uFogC', 'uFog', 'uA', 'uT', 'uLit', 'uSky', 'uGnd','uNight','uSection','uRackMin','uRackMax','uHinge','uPull']);
+      R.P.main = prog(VS_MAIN, FS_MAIN, ['uSpan','uVP', 'uLVP', 'uCut', 'uX', 'uS', 'uSh', 'uShOn', 'uShTx', 'uShB', 'uSun', 'uE', 'uFogC', 'uFog', 'uA', 'uT', 'uLit', 'uSky', 'uGnd','uNight','uRackMin','uRackMax','uHinge','uPull']);
       R.P.depth = prog(VS_DEPTH, FS_DEPTH, ['uSpan','uLVP', 'uCut', 'uX', 'uS']);
       R.P.fan = prog(VS_FAN, FS_FAN, ['uVP', 'uCut', 'uX', 'uT', 'uS', 'uE', 'uFogC', 'uFog','uNight']);
       R.P.tube = prog(VS_TUBE, FS_TUBE, ['uSpan','uVP', 'uCut', 'uX', 'uGrow', 'uG', 'uSun', 'uE', 'uT', 'uGlow','uNight']);
@@ -411,7 +399,7 @@
     // A building consumes one batch per layer and material pass. Reject an entire batch
     // only when all eight corners are outside the same clip plane.
     function bounds(B){
-      if(B.L==='section'||B.L==='casework')return null;
+      if(B.L==='casework')return null;
       var lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
       for(var i=0,o=0;i<B.n;i++,o+=B.s/4){
         for(var k=0;k<3;k++){
@@ -468,7 +456,6 @@
     var I4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
     function common(P, F) {
       if(P.u.uNight) gl.uniform1f(P.u.uNight,F.night||0);
-      if(P.u.uSection) gl.uniform1f(P.u.uSection,F.section?1:0);
       if(P.u.uRackMin){
         var q=F.cabinet;
         gl.uniform3fv(P.u.uRackMin,q?q.min:[1,1,1]);gl.uniform3fv(P.u.uRackMax,q?q.max:[0,0,0]);
@@ -528,7 +515,7 @@
         gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       }
       P = R.P.main; gl.useProgram(P.p); common(P, F); gl.uniform1f(P.u.uA, 1);
-      ['int', 'site', 'roof', 'ext', 'ghost', 'section'].forEach(function (Ly) {
+      ['int', 'site', 'roof', 'ext', 'ghost'].forEach(function (Ly) {
         R.buf.list.forEach(function (b) { if (b.t !== 'main' || !b.tr || b.L !== Ly || b.skip) return; batch(P,F,b); });
       });
       /* people, vehicles, birds */

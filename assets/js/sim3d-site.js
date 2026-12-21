@@ -575,7 +575,6 @@
     g.DCDetail.build(X);
     if (g.DC3DRack) g.DC3DRack.build(X);
     if (g.DC3DLife) g.DC3DLife.actors(X);
-    if (g.DCSection) g.DCSection.build(X);
 
     var F0 = M0.fl[fTop], hiS = F0.halls[0];
     S.meta = { nb: nb, nf: nf, halls: G.halls, empty: empty, H: H, BH: BH, plan: pl, kv: sub.kv, gis: gis, big: big, fTop: fTop, rooms: ROOMS.length, roomList:ROOMS, stops: S.stops,

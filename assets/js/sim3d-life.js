@@ -8,7 +8,7 @@
   'use strict';
   var GE = g.DC3DGeo; if (!GE) return;
   var C = GE.C, M = GE.M, EQ = GE.EQ, rgb = GE.rgb, NOEDGE = GE.NOEDGE;
-  var NAVY = rgb('#22314F'), VIS = rgb('#F97316'), WHITE = rgb('#F1F3F7'), GREY = rgb('#6B7280'), BLUE = rgb('#2F6FA8');
+  var NAVY = rgb('#21669E'), VIS = rgb('#F97316'), TEAL = rgb('#0D9F94'), OCHRE = rgb('#CB8322'), BLUE = rgb('#278FCD');
   function environment(X) {
     var S = X.S, st = X.site, rnd = X.rnd, i;
     /* industrial estate: neighbouring factories and warehouses beyond the fence, the estate road, an irrigation canal */
@@ -36,7 +36,7 @@
     add({ type: 'person', pts: fr.slice().reverse(), spd: 1.2, mode: 'loop', col: NAVY, t0: .5 });
     add({ type: 'person', pts: [[st.gateX + 4.5, .02, st.fz1 - 3], [st.gateX + 4.5, .02, st.fz1 - 6.5]], spd: .5, mode: 'ping', hold: 6, col: NAVY });
     /* the visitor and the escort along the security route */
-    if (X.secPath) { add({ type: 'person', pts: X.secPath, spd: 1.35, mode: 'ping', hold: 8, col: WHITE, L: 'span', g: 'sec' }); add({ type: 'person', pts: X.secPath.map(function (q) { return [q[0] + .8, q[1], q[2] + .5]; }), spd: 1.35, mode: 'ping', hold: 8, col: NAVY, L: 'span', g: 'sec' }); }
+    if (X.secPath) { add({ type: 'person', pts: X.secPath, spd: 1.35, mode: 'ping', hold: 8, col: TEAL, L: 'span', g: 'sec' }); add({ type: 'person', pts: X.secPath.map(function (q) { return [q[0] + .8, q[1], q[2] + .5]; }), spd: 1.35, mode: 'ping', hold: 8, col: NAVY, L: 'span', g: 'sec' }); }
     /* technicians in every building: corridor rounds, a rack inspection, switchboards, chillers, generators */
     X.MODS.forEach(function (info, bi) {
       var m = info.m, x0 = m.x, z0 = m.z, x1 = x0 + BL, FL = info.fl[X.fTop], yT = X.fTop * H + .15, zc = (FL.zS + z0 + BW) / 2;
@@ -55,7 +55,7 @@
       if (bi < 2 && info.an && info.an.ch && info.an.ch.length > 1) { var c0 = info.an.ch[0], c1 = info.an.ch[info.an.ch.length - 1]; add({ type: 'worker', pts: [[c0[0] - .6, .17, c0[1] - .8], [c1[0] - .6, .17, c1[1] - .8]], spd: .7, mode: 'ping', hold: 6, col: VIS, L: 'int' }); }
     });
     /* operators in the office, a cleaner on the forecourt */
-    var o = X.ofc; add({ type: 'person', pts: [[o[0] + 1.35, .37, o[1] + 6.22], [o[0] + 11.48, .37, o[1] + 6.22]], spd: 1, mode: 'ping', hold: 5, col: GREY });
+    var o = X.ofc; add({ type: 'person', pts: [[o[0] + 1.35, .37, o[1] + 6.22], [o[0] + 11.48, .37, o[1] + 6.22]], spd: 1, mode: 'ping', hold: 5, col: OCHRE });
     add({ type: 'person', pts: [[o[0] + 1, .02, o[3] + 1.5], [o[2], .02, o[3] + 1.5]], spd: .6, mode: 'ping', hold: 4, col: rgb('#0E7490') });
     /* traffic on the public road, a car arriving and parking, the fuel truck */
     var zA = st.fz1 + 20, zB = st.fz1 + 25, xL = st.fx0 - 140, xR = st.fx1 + 140, cars = [rgb('#B0302A'), rgb('#E9EBF2'), rgb('#202433'), rgb('#3F3CBB'), rgb('#8A90A6'), rgb('#2E6F8E')];
@@ -71,7 +71,12 @@
       var c = tr.length ? tr[Math.floor(rnd() * tr.length)] : [st.fx0, st.fz0], R = 30 + rnd() * 25, yb = 26 + rnd() * 12;
       for (var b = 0; b < 7; b++) add({ type: 'bird', circle: [c[0], yb + (b % 3) * 1.6, c[1], R + (b % 2) * 4], spd: .18 + fl * .04, t0: b * .05 + fl * .5, col: [60, 64, 74], sc: 1.4 });
     }
+    // Role colours are instanced, so observers, operators and maintenance
+    // crews remain distinguishable even when the camera is in the aisle.
+    var crews={person:[TEAL,BLUE,OCHRE,NAVY],operator:[BLUE,TEAL,rgb('#2978C4')],
+      worker:[VIS,rgb('#D2E346'),rgb('#F1A71C')],inspector:[rgb('#F67C21')]};
     A.forEach(function(a,i) {
+      if(crews[a.type])a.col=crews[a.type][i%crews[a.type].length];
       if(a.type==='person'||a.type==='worker') a.sc=[.986,1.025,.955,1.01,.967][i%5];
     });
     S.actors = A.concat(S.parked||[]);
