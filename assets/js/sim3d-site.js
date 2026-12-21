@@ -508,6 +508,7 @@
     for (i = 0; i < 18; i++) { if (rnd() < .25) continue; var bxm = mbx + 1 + (i % 2) * 3.6, bzm = mbz + .8 + Math.floor(i / 2) * 1.55, mc = C.car[Math.floor(rnd() * C.car.length)]; S.box(bxm, .25, bzm, bxm + 1.9, .85, bzm + .35, { c: mc, L: 'site', k: 'car', fg: NOEDGE }); S.box(bxm + .3, .85, bzm + .05, bxm + 1, 1.05, bzm + .3, { c: C.fanD, L: 'site', k: 'car', fg: NOEDGE }); }
     var fx0 = rx0 - RW - 14, fz0 = rz0 - RW - 14, fx1 = rx1 + RW + 14, fz1 = Math.max(rz1 + RW + 14, pz1 + 10);
     if (!gis) fx0 = Math.min(fx0, kx0 - 34);
+    else if (sub.sx0 != null) { fx0 = Math.min(fx0, sub.sx0 - 8); fz0 = Math.min(fz0, sub.sz0 - 8); fz1 = Math.max(fz1, sub.mvz0 + sub.mvL + 24); }
     /* the fence encloses at least the land of the assessment (KDB rule), or the available site */
     var need = Math.max(num(sp.siteNeed), num(p.siteArea)), area = (fx1 - fx0) * (fz1 - fz0);
     if (need > area * 1.04) { var add = Math.min(900, (need - area) / (fz1 - fz0)); fx1 += add; }

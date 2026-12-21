@@ -25,7 +25,8 @@
     }
     S.mod=-1;
     // Substation instrument transformers, flanged compartments, drives and local protection controls.
-    if(sub.gis) {
+    if(sub.detailed) (sub.stops||[]).forEach(function(s){stop(s[0],s[1],s[2],s[3],s[4]);});
+    else if(sub.gis) {
       var n=sub.circ+sub.txs.length+1, gx=sub.gxa;
       for(var i=0;i<n;i++) {
         var z=sub.sz0+8+i*(sub.gisL-4)/n;

@@ -770,14 +770,42 @@
       '<div class="card">' + ptitle('Backup autonomy & storage', '后备时间与储能') + '<h4>' + L('Generator fuel', '发电机燃油') + ' — ' + p.fuelH + ' h</h4>' + why('fuelH') + '<h4>UPS — ' + p.upsMin + ' min, ' + (p.battery === 'LI' ? 'LFP' : 'VRLA') + '</h4>' + why('upsMin') + why('battery') +
       '<h4>BESS — ' + (el.bess ? F(el.bess.mw, 1) + ' MW / ' + F(el.bess.mwh, 1) + ' MWh (' + el.bess.containers + ' × 20-ft)' : L('not included', '未配置')) + '</h4>' + why('bessOn') +
       (el.bess ? kv([['BESS CAPEX', '储能投资', money(R.capex.bess) + ' (≈ USD ' + E.BESS_USD_KWH + '/kWh)'], ['Peak-shaving saving / yr', '年削峰节省', money(-R.opex.bessSave)], ['Yard area', '场地面积', F(el.bess.area) + ' m²']]) : '') + '</div></div>';
-    html += gridImpactCard(R);
-    return html + eqLinks((el.hv.kv > 20 ? ['EL-24', 'EL-25', 'EL-26', 'EL-27', 'EL-28'] : []).concat(['EL-01', 'EL-02', 'EL-03', 'EL-04', 'EL-06', 'EL-09', p.battery === 'LI' ? 'EL-10' : 'EL-11', 'EL-23', el.useBusway ? 'EL-13' : 'EL-12', 'EL-14'], R.gimp && R.gimp.ahf ? ['EL-17'] : []));
+    html += gridImpactCard(R) + substationCard(R);
+    return html + eqLinks((el.hv.kv > 20 ? ['EL-24', 'EL-25', 'EL-26', 'EL-27', 'EL-28', 'EL-29', 'EL-30', 'EL-31', 'EL-32', 'EL-33', 'EL-34', 'EL-35'] : ['EL-29', 'EL-30', 'EL-31']).concat(['EL-01', 'EL-02', 'EL-03', 'EL-04', 'EL-06', 'EL-09', p.battery === 'LI' ? 'EL-10' : 'EL-11', 'EL-23', el.useBusway ? 'EL-13' : 'EL-12', 'EL-14'], R.gimp && R.gimp.ahf ? ['EL-17'] : []));
   }
   /* MV/LV arrangement in words: identical blocks (N duty + 1 reserve), 3N/2 groups or 2N pairs */
   function blkTxt(el) { var b = el.txBlk || { b: 1, per: el.txTotal }; return el.txArch === '2N' ? L(b.b + ' A/B pairs (2N)', b.b + '对A/B（2N）') : (el.txArch === 'DR' ? L(b.b + ' groups of 3 (3N/2)', b.b + '组每组3台（3N/2）') : (el.txR ? L(b.b + ' identical blocks × (' + (b.per - 1) + ' duty + 1 reserve)' + (el.txSU ? ', ' + el.txSU.k + ' GPU scalable units (' + el.txSU.k * el.txSU.racks + ' racks) each' : ''), b.b + '个相同模块 ×（' + (b.per - 1) + '用1备）' + (el.txSU ? '，每模块' + el.txSU.k + '个GPU可扩展单元（' + el.txSU.k * el.txSU.racks + '个机柜）' : '')) : L('no reserve (N)', '无备用（N）'))); }
   /* connection assessment of the selected voltage (engine): standard / possible with conditions / not practical */
   function asmChip(hv) { var c = hv.asm.c; return '<span class="chip ' + (c === 'std' ? 'green' : (c === 'opt' ? 'amber' : 'coral')) + '" title="' + esc(L(hv.asm.en, hv.asm.zh)) + '">' + (c === 'std' ? L('standard solution', '标准方案') : (c === 'opt' ? L('possible — conditions', '可行——有条件') : L('not practical', '不可行'))) + '</span>'; }
   /* PLN grid impact indicators (Grid Code Permen ESDM 20/2020; engine R.gimp) */
+  /* Substation for the PLN connection (DCStation, kb-substations.js, site v4.3): positions and breakers of the design, the typical
+     scope at this voltage, every component with its function and specification, the checks to agree with PLN and the sources */
+  function stationSrc(keys) {
+    var ST = window.DCStation, seen = {}; if (!ST) return '';
+    return keys.filter(function (k) { if (seen[k] || !ST.sources[k] || !ST.sources[k][1]) return false; seen[k] = 1; return true; })
+      .map(function (k) { return '<a target="_blank" rel="noopener" href="' + esc(ST.sources[k][1]) + '">' + esc(ST.sources[k][0]) + ' ↗</a>'; }).join(' · ');
+  }
+  function stationCol(kv) { return kv >= 500 ? 500 : (kv >= 230 ? 275 : (kv >= 150 ? 150 : (kv >= 70 ? 70 : 20))); }
+  function substationCard(R) {
+    var ST = window.DCStation, hv = R.el && R.el.hv; if (!ST || !hv) return '';
+    var kvv = hv.kv, cs = ST.get(kvv) || ST.get(stationCol(kvv)), sc = ST.schedule(R, E.mvPlan(R)), ci = ST.cols.indexOf(stationCol(kvv));
+    var rows = [['Route of the supply', '供电路径', esc(sc.chain)], ['Busbar arrangement', '母线接线', L(hv.scheme[0], hv.scheme[1])]];
+    if (kvv > 20) rows.push(['HV circuit positions', '高压回路位置', sc.lineEnds + ' ' + L('line', '线路') + ' + ' + sc.txEnds + ' ' + L('transformer', '变压器') + (sc.diam ? ' | ' + sc.diam + ' ' + L('diameters', '串') + (sc.spare ? ', ' + sc.spare + ' ' + L('spare position(s)', '个备用位置') : '') : '')],
+      ['HV circuit breakers', '高压断路器', sc.primaryCB + (sc.couplers ? ' (' + L('incl. ', '含') + sc.couplers + ' ' + L('coupler / section', '母联/分段') + ')' : '') + (sc.sending ? ' | ' + L('150 kV link: ', '150 kV联络：') + sc.sending + ' ' + L('sending', '送端') + ' + ' + sc.receiving + ' ' + L('receiving', '受端') + ' | ' + L('total ', '合计') + sc.totalCB : '')],
+      ['HV buses', '高压母线', String(sc.buses)]);
+    rows.push(['20 kV switchboard', '20 kV开关柜', sc.sections + ' ' + L('section(s)', '段') + ' | ' + sc.panels + ' ' + L('panels', '面') + ' (' + sc.incomers + ' ' + L('incomers', '进线') + ', ' + sc.vt + ' VT, ' + sc.ties + ' ' + L('ties', '母联') + ', ' + sc.feeders + ' ' + L('feeders', '馈线') + ', ' + sc.spares + ' ' + L('spares', '备用') + ')' + (sc.buildingPanels ? ' + ' + sc.buildingPanels + ' ' + L('panels in building boards', '面楼宇配电柜') : '')]);
+    if (sc.aux) rows.push(['Station service', '站用电', sc.aux + ' × ' + L('station transformers 20/0.4 kV · 110 V and 48 V DC systems A/B · diesel standby · UPS for automation', '站用变20/0.4 kV · 110 V及48 V直流A/B系统 · 柴油备用 · 自动化UPS')]);
+    return '<div class="card" id="a-sub">' + ptitle('Substation for the PLN connection', 'PLN接入变电站', '<span class="chip amber">' + Lp(cs.name) + '</span>') +
+      '<p class="small muted" style="margin-top:0">' + Lp(cs.plant) + '</p>' + kv(rows) +
+      sc.limits.map(function (m) { return '<div class="chip amber" style="margin-top:6px">⚠ ' + Lp(m) + '</div>'; }).join('') +
+      '<h4>' + L('Typical scope at ' + stationCol(kvv) + ' kV', stationCol(kvv) + ' kV典型配置') + '</h4><div class="tblw"><table class="t"><tbody>' +
+      ST.matrix.map(function (r) { return '<tr><td style="width:28%"><b>' + Lp(r.name) + '</b></td><td>' + Lp(r.cells[ci]) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<h4>' + L('Components and what they do', '组成设备及其作用') + '</h4><div class="tblw"><table class="t"><thead><tr><th>' + L('Component', '设备') + '</th><th>' + L('Function', '作用') + '</th><th>' + L('Specification', '规范') + '</th></tr></thead><tbody>' +
+      ST.parts(kvv).map(function (p) { var e = find(DB.equipment, p.eq); return '<tr><td class="nowrap"><b>' + Lp(p.name) + '</b></td><td class="small">' + Lp(p.duty) + '</td><td class="nowrap">' + (e.id ? '<button class="chip ind" style="cursor:pointer" data-act="eq" data-id="' + p.eq + '">' + p.eq + '</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<p class="small" style="margin-top:10px"><b>' + L('Agree with PLN: ', '须与PLN确认：') + '</b>' + Lp(cs.check) + ' ' + L('Every installation needs its operating certificate (SLO) before energising.', '各装置送电前须取得运行合格证（SLO）。') + '</p>' +
+      '<p class="small muted">' + L('Sources: ', '资料来源：') + stationSrc(cs.refs.concat(['station', 'k2'])) + '</p>' +
+      '<div class="row" style="gap:6px"><button type="button" class="chip ind" data-go="sim/PWR">' + L('See the substation in 3D', '在三维中查看变电站') + '</button><button type="button" class="chip ind" data-go="know" data-anchor="k-sub">' + L('Knowledge base: substations by voltage', '知识库：各电压等级变电站') + '</button></div></div>';
+  }
   function gridImpactCard(R) {
     var gi = R.gimp, hv = R.el.hv; if (!gi) return '';
     function ok(b) { return b ? ' <span class="chip green">✓</span>' : ' <span class="chip coral">✗</span>'; }
@@ -1104,6 +1132,18 @@
   }
 
   /* ========================================================== KNOWLEDGE */
+  /* knowledge base: substations by connection voltage (DCStation) */
+  function stationKB() {
+    var ST = window.DCStation; if (!ST) return '';
+    return '<p>' + L('How a data center connects depends on the supply voltage PLN offers. The table compares what the substation contains at each level. The Project Assessment (Power page) counts the positions, breakers and panels for a design, and the simulation shows each arrangement in 3D, inside and out.', '数据中心的接入方式取决于PLN提供的供电电压。下表比较各电压等级变电站的组成。项目评估（供电页）按设计计算间隔、断路器及开关柜数量，模拟以三维展示各方案的内外部。') + '</p>' +
+      '<div class="tblw"><table class="t"><thead><tr><th>' + L('Item', '项目') + '</th>' + ST.cols.map(function (c) { return '<th>' + (c === 275 ? '230 / 275' : c) + ' kV</th>'; }).join('') + '</tr></thead><tbody>' +
+      ST.matrix.map(function (r) { return '<tr><td><b>' + Lp(r.name) + '</b><div class="small muted">' + stationSrc(r.refs) + '</div></td>' + r.cells.map(function (c) { return '<td class="small">' + Lp(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' +
+      '<h4>' + L('Inside a 500 kV GIS substation: reviewed design (Java, 2026)', '500 kV GIS变电站组成：参考设计（爪哇，2026年）') + '</h4><div class="tblw"><table class="t kv"><tbody>' + ST.ref500.map(function (r) { return '<tr><td>' + L(r[0], r[1]) + '</td><td>' + L(r[2], r[3]) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<p class="small muted">' + L('Component types and ratings only. The project, its drawings and prices are not published; the figures are not inputs to any design.', '仅列设备类型及参数。不公开项目名称、图纸及价格；数据不作为任何设计输入。') + '</p>' +
+      '<h4>' + L('Components and what they do', '设备组成及其作用') + '</h4><div class="grid g3">' + ST.allParts.map(function (p) { var e = find(DB.equipment, p.eq); return '<div class="small"><b>' + Lp(p.name) + '</b> <span class="chip">' + L('from ' + p.min + ' kV', p.min + ' kV起') + '</span>' + (e.id ? ' <button class="chip ind" style="cursor:pointer" data-act="eq" data-id="' + p.eq + '">' + p.eq + '</button>' : '') + '<div class="muted">' + Lp(p.duty) + '</div></div>'; }).join('') + '</div>' +
+      '<h4>' + L('By voltage: route and what to agree with PLN', '各电压等级：供电路径及须与PLN确认事项') + '</h4><div class="tblw"><table class="t"><tbody>' + ST.cases.map(function (c) { return '<tr><td class="nowrap"><b>' + c.kv + ' kV</b><div class="small muted">' + Lp(c.name) + '</div></td><td class="small"><b>' + Lp(c.route) + '</b><br>' + Lp(c.check) + '<div class="muted">' + stationSrc(c.refs) + '</div></td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<p class="small">' + L('Indonesian rules: the Grid Code (Permen ESDM 20/2020) for connection and protection, Permen ESDM 10/2021 for the operating certificate (SLO), Permen ESDM 7/2021 for mandatory SNI such as PUIL 2020, and Permen ESDM 13/2025 for line right-of-way. All are listed under Standards & Regulations.', '印尼规定：接入及保护适用电网规范（能矿部2020年第20号令），运行合格证（SLO）适用能矿部2021年第10号令，强制性SNI（如PUIL 2020）适用能矿部2021年第7号令，线路走廊适用能矿部2025年第13号令。均列于标准与法规页面。') + '</p>';
+  }
   function kSection(id, en, zh, inner) { return '<div class="card" id="k-' + id + '"><h3 style="font-size:1.12rem">' + L(en, zh) + '</h3>' + inner + '</div>'; }
   function chainSVG(items, colors) {
     var W = 900, bw = (W - 20) / items.length - 18, H = 120, zh = I18N.lang() === 'zh', s = '<svg class="diagram" viewBox="0 0 ' + W + ' ' + H + '"><defs><marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5d6280"/></marker></defs>';
@@ -1160,7 +1200,7 @@
         n[2].map(function(a){return '<a href="'+esc(a[1])+'"'+(a[1][0]==='#'?'':' target="_blank" rel="noopener"')+'>'+esc(a[0])+' ↗</a>';}).join(' ')+'</details>';}).join('')+'</div>';
   }
   function renderKnow() {
-    var toc = [['docs', 'Companion documents', '配套文件'], ['what', 'What is a data center', '什么是数据中心'], ['types', 'Types & sizes', '类型与规模'], ['tiers', 'Tiers & redundancy', '等级与冗余'], ['spaces', 'Spaces', '功能区'], ['power', 'Power chain', '供电链'],
+    var toc = [['docs', 'Companion documents', '配套文件'], ['what', 'What is a data center', '什么是数据中心'], ['types', 'Types & sizes', '类型与规模'], ['tiers', 'Tiers & redundancy', '等级与冗余'], ['spaces', 'Spaces', '功能区'], ['power', 'Power chain', '供电链'], ['sub', 'Substations by voltage', '各电压等级变电站'],
                ['cool', 'Cooling', '制冷'], ['cooleq', 'Cooling equipment & efficiency', '制冷设备与能效'], ['id', 'Indonesia context', '印尼背景'], ['life', 'Project lifecycle', '项目生命周期'], ['cx', 'Commissioning', '调试'], ['feas', 'Feasibility checklist', '可行性清单']];
     var html = '<h2 class="sec">' + L('Knowledge base', '知识库') + '</h2><div class="sec-sub">' + L('Essentials of data center design and delivery, with the companion presentation and technical specification.', '数据中心设计与交付要点，附配套演示文稿及技术规范书。') + '</div>' +
       '<div class="row" style="gap:6px;margin-bottom:14px">' + toc.map(function (t) { return '<a class="chip ind" style="text-decoration:none" href="#k-' + t[0] + '" data-anchor="k-' + t[0] + '">' + L(t[1], t[2]) + '</a>'; }).join('') + '</div>';
@@ -1176,6 +1216,7 @@
     html += kSection('spaces', 'Functional spaces', '功能区', '<div class="kgrid">' + DB.spaces.map(function (z) { return '<div class="zone"><div class="zh-h" style="background:' + z.color + '">' + L(z.en, z.zh) + '</div><div class="small" style="padding:10px 14px 0;color:var(--muted)">' + Lp(z.d) + '</div><ul>' + z.items.map(function (i) { return '<li>' + L(i[0], i[1]) + '</li>'; }).join('') + '</ul></div>'; }).join('') + '</div>');
     html += kSection('power', 'Critical power chain & energy storage', '关键供电链与储能', chainSVG([['PLN feeds', 'PLN进线', '20 / 150 kV'], ['MV switchgear', '中压开关柜', 'IEC 62271'], ['Transformers', '变压器', '2,500 kVA'], ['LV + generators', '低压+发电机', 'ATS / paralleling'], ['UPS + batteries', 'UPS+电池', '5–10 min'], ['Busway / PDU', '母线/PDU', 'A + B'], ['Rack power', '机柜供电', '7–190 kW']], ['#f2a93b', '#e39b1b', '#3f3cbb', '#7c3aed', '#7c3aed', '#0ea5c6', '#17153f']) +
       '<div class="grid g3" style="margin-top:12px">' + ['EL-04', 'EL-09', 'EL-23'].map(function (id) { var e = find(DB.equipment, id); return '<div class="small"><b>' + L(e.en, e.zh) + '</b><div class="muted">' + Lp(e.ty) + '</div></div>'; }).join('') + '</div>');
+    html += kSection('sub', 'Substations by connection voltage', '各电压等级接入变电站', stationKB());
     html += kSection('cool', 'Cooling technologies, rack density and thermal envelope', '制冷技术、机柜密度与温度范围', '<div class="grid g2"><div><h4>' + L('Cooling technology by rack density (kW/rack)', '按机柜密度的制冷技术（kW/柜）') + '</h4>' + C.ranges([{ label: Lt('DX CRAC', '直膨精密空调'), a: 3, b: 10, color: '#8b8fbf' }, { label: Lt('CRAH / fan wall', '精密空调/风墙'), a: 5, b: 25, color: '#3f3cbb' }, { label: Lt('In-row', '列间空调'), a: 15, b: 40, color: '#7c3aed' }, { label: Lt('Rear-door HX', '背板换热'), a: 20, b: 75, color: '#0ea5c6' }, { label: Lt('Direct-to-chip', '冷板液冷'), a: 40, b: 200, color: '#f0544f' }, { label: Lt('Immersion', '浸没式'), a: 50, b: 200, color: '#f2a93b' }], 0, 200, '') + '</div>' +
       '<div><h4>' + L('ASHRAE inlet temperature classes (°C)', 'ASHRAE进风温度等级（°C）') + '</h4>' + C.ranges([{ label: Lt('Recommended', '推荐'), a: 18, b: 27, color: '#16a34a' }, { label: 'A1', a: 15, b: 32, color: '#0ea5c6' }, { label: 'A2', a: 10, b: 35, color: '#3f3cbb' }, { label: 'A3', a: 5, b: 40, color: '#7c3aed' }, { label: 'A4', a: 5, b: 45, color: '#8b8fbf' }, { label: Lt('H1 (high density)', 'H1（高密度）'), a: 15, b: 25, color: '#f0544f' }], 0, 50, '°') + '</div></div>');
     html += kSection('cooleq', 'Cooling equipment: efficiency parameters, chiller classes and instrumentation', '制冷设备：能效参数、冷机类型与仪表计量', coolEqSection());
@@ -1191,12 +1232,12 @@
   /* ========================================================== STANDARDS, GLOSSARY, ABOUT */
   function renderStd() {
     var f = S.std, q = f.q.toLowerCase();
-    var list = DB.standards.filter(function (s) { return (f.r === 'all' || s.r === f.r) && (f.a === 'all' || s.a === f.a) && (!q || (s.c + s.en + s.zh).toLowerCase().indexOf(q) >= 0); }).sort(function (a, b) { return (a.r === 'ID' ? 0 : 1) - (b.r === 'ID' ? 0 : 1); });
+    var list = DB.standards.filter(function (s) { return (f.r === 'all' || s.r === f.r) && (f.a === 'all' || s.a === f.a || (f.a === 'SUB' && s.station)) && (!q || (s.c + s.en + s.zh).toLowerCase().indexOf(q) >= 0); }).sort(function (a, b) { return (a.r === 'ID' ? 0 : 1) - (b.r === 'ID' ? 0 : 1); });
     $('#view-std').innerHTML = '<h2 class="sec">' + L('Standards & regulations', '标准与法规') + '</h2><div class="sec-sub">' + L('Indonesian regulations and national standards first, then international, US, European, Chinese and Singapore references. Always verify the latest editions.', '优先列出印尼法规及国家标准，其次为国际、美国、欧洲、中国及新加坡参考。请始终核实最新版本。') + '</div>' +
       '<div class="filters"><input class="search" id="stdQ" placeholder="' + esc(Lt('Search code or topic…', '搜索规范或主题…')) + '" value="' + esc(f.q) + '"><select class="fsel" id="stdR"><option value="all">' + esc(Lt('All regions', '全部地区')) + '</option>' + Object.keys(REGN).map(function (k) { return '<option value="' + k + '"' + (f.r === k ? ' selected' : '') + '>' + esc(Lt(REGN[k][0], REGN[k][1])) + '</option>'; }).join('') + '</select>' +
-      '<select class="fsel" id="stdA"><option value="all">' + esc(Lt('All disciplines', '全部专业')) + '</option>' + Object.keys(AREA).map(function (k) { return '<option value="' + k + '"' + (f.a === k ? ' selected' : '') + '>' + esc(Lt(AREA[k][0], AREA[k][1])) + '</option>'; }).join('') + '</select></div>' +
+      '<select class="fsel" id="stdA"><option value="all">' + esc(Lt('All disciplines', '全部专业')) + '</option><option value="SUB"' + (f.a === 'SUB' ? ' selected' : '') + '>' + esc(Lt('Substations', '变电站')) + '</option>' + Object.keys(AREA).map(function (k) { return '<option value="' + k + '"' + (f.a === k ? ' selected' : '') + '>' + esc(Lt(AREA[k][0], AREA[k][1])) + '</option>'; }).join('') + '</select></div>' +
       '<div class="card" style="padding:0;overflow:hidden"><div class="tblw"><table class="t"><thead><tr><th>' + L('Code / regulation', '规范/法规') + '</th><th>' + L('Region', '地区') + '</th><th>' + L('Discipline', '专业') + '</th><th>' + L('Scope', '范围') + '</th></tr></thead><tbody>' +
-      list.map(function (s) { return '<tr><td><b>' + esc(s.c) + '</b></td><td class="nowrap">' + L(REGN[s.r][0], REGN[s.r][1]) + '</td><td class="nowrap">' + L(AREA[s.a][0], AREA[s.a][1]) + '</td><td>' + L(s.en, s.zh) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+      list.map(function (s) { return '<tr><td><b>' + esc(s.c) + '</b>' + (s.url ? ' <a target="_blank" rel="noopener" href="' + esc(s.url) + '" title="' + esc(s.src || s.c) + '">↗</a>' : '') + (s.station ? '<div><span class="chip cyan">' + L('Substation', '变电站') + '</span>' + (s.unchecked ? ' <span class="chip amber">' + L('Ask PLN for the current edition', '向PLN索取现行版本') + '</span>' : '') + '</div>' : '') + '</td><td class="nowrap">' + L(REGN[s.r][0], REGN[s.r][1]) + '</td><td class="nowrap">' + L(AREA[s.a][0], AREA[s.a][1]) + '</td><td>' + L(s.en, s.zh) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
   }
   function renderGloss() {
     var q = S.gl.q.toLowerCase(), list = DB.glossary.filter(function (g0) { return !q || g0.join(' ').toLowerCase().indexOf(q) >= 0; });
@@ -1215,7 +1256,7 @@
       '<h4>' + L('Key sources', '主要来源') + '</h4><ul style="padding-left:20px" class="small">' + [['Permen ESDM 7/2024 · III–IV', DB.tariffSource], ['UMP 2026 (Bisnis.com)', 'https://ekonomi.bisnis.com/read/20260108/12/1942811/lengkap-ini-daftar-ump-2026-di-38-provinsi-versi-kemnaker'],
         ['HPE NVIDIA GB300 NVL72 documentation', 'https://www.hpe.com/us/en/collaterals/collateral.a50009244enw.html'], ['Uptime Institute Tier Standard', 'https://uptimeinstitute.com/'], ['ANSI/TIA-942-C', 'https://tiaonline.org/'], ['ASHRAE TC 9.9', 'https://www.ashrae.org/'], ['SNI 8799 — BSN', 'https://bsn.go.id/'], ['PLN REC sales (Kontan)', 'https://industri.kontan.co.id/news/pln-catat-penjualan-energi-hijau-tembus-1368-twh-pada-semester-i-2025']]
         .map(function (x) { return '<li><a href="' + x[1] + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a></li>'; }).join('') + '</ul>' +
-      '<h4>' + L('Data & privacy', '数据与隐私') + '</h4><p class="small">' + L('Everything runs in your browser and nothing is uploaded. Projects are stored in this browser (localStorage), so each visitor has their own; unsaved changes are kept there too until you save or discard them. To keep a copy on your computer, turn on automatic backup to a folder under My projects (Chrome or Edge), or export the workspace to back up or share.', '所有计算均在浏览器中运行，不上传任何数据。项目存储于本浏览器（localStorage），每位访问者各自独立；未保存的修改也会保留在其中，直至您保存或放弃。如需在电脑中保留副本，可在“我的项目”中开启自动备份到文件夹（Chrome或Edge），或导出工作区进行备份或分享。') + '</p><p class="small">v3.6 | 2026-12 |<a href="https://github.com/Alexandervsq/Data-Center-Project-Assessment" target="_blank" rel="noopener">GitHub</a> | docx.js & ExcelJS (MIT)</p></div></div>';
+      '<h4>' + L('Data & privacy', '数据与隐私') + '</h4><p class="small">' + L('Everything runs in your browser and nothing is uploaded. Projects are stored in this browser (localStorage), so each visitor has their own; unsaved changes are kept there too until you save or discard them. To keep a copy on your computer, turn on automatic backup to a folder under My projects (Chrome or Edge), or export the workspace to back up or share.', '所有计算均在浏览器中运行，不上传任何数据。项目存储于本浏览器（localStorage），每位访问者各自独立；未保存的修改也会保留在其中，直至您保存或放弃。如需在电脑中保留副本，可在“我的项目”中开启自动备份到文件夹（Chrome或Edge），或导出工作区进行备份或分享。') + '</p><p class="small">v4.3 | 2026-12 |<a href="https://github.com/Alexandervsq/Data-Center-Project-Assessment" target="_blank" rel="noopener">GitHub</a> | docx.js & ExcelJS (MIT)</p></div></div>';
   }
 
   /* ========================================================== wiring & routing
@@ -1264,7 +1305,7 @@
   document.addEventListener('click', function (ev) {
     var l = ev.target.closest('.lang'); if (l) { I18N.set(l.dataset.lang); renderAll(); return; }
     var t = ev.target.closest('.tab'); if (t) { var tv = t.dataset.view; if (tv === 'assess') go(S.asub); else leaveAssess(tv, function () { freshView(tv); }); return; }
-    var gl = ev.target.closest('[data-go]'); if (gl) { var gp = gl.dataset.go; leaveAssess(viewOf(gp), function () { navTo(gp); }); return; }
+    var gl = ev.target.closest('[data-go]'); if (gl) { var gp = gl.dataset.go, an = gl.dataset.anchor; leaveAssess(viewOf(gp), function () { navTo(gp); if (an) setTimeout(function () { var ae = document.getElementById(an); if (ae) window.scrollTo({ top: ae.getBoundingClientRect().top + window.scrollY - 90 }); }, 80); }); return; }
     var anc = ev.target.closest('[data-anchor]'); if (anc) { ev.preventDefault(); var el = document.getElementById(anc.dataset.anchor); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 150, behavior: 'smooth' }); return; }
     var et = ev.target.closest('[data-eqtab]'); if (et) { S.eqTab = et.dataset.eqtab; renderEquip(); return; }
     var li = ev.target.closest('[data-eq]'); if (li) { equipSelect(li.dataset.eq); history.replaceState(null, '', '#equip/' + li.dataset.eq); return; }

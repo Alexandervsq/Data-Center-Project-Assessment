@@ -41,6 +41,7 @@
 
   /* ================================================================ substation, kiosk, MV switchroom, BESS */
   function substation(X) {
+    if (g.DC3DSub) return g.DC3DSub.build(X);   /* site v4.3: per-voltage substation (sim3d-substation.js) */
     var S = X.S, el = X.el, hv = X.hv || {}, m0 = X.m0, pl = X.pl, GR = X.GR, FC = X.FC, i;
     var kv = hv.kv || 20, gis = kv > 20, circ = hv.circ || 2, mvB = (hv.mv && hv.mv.boards) || 2;
     var nHT = gis && hv.ht ? (hv.ht.total || ((hv.ht.n || 1) + (hv.ht.r || 0))) : 0, nIBT = hv.ibt ? (hv.ibt.total || 2) : 0;
@@ -184,6 +185,7 @@
 
   /* ================================================================ PLN lines into the site */
   function incoming(X) {
+    if (X.sub && X.sub.detailed && X.sub.gis && g.DC3DSub && g.DC3DSub.incoming(X)) return;
     var S = X.S, sub = X.sub, st = X.site, GR = X.GR, FC = X.FC, gP = GR('pln'), i;
     if (sub.gis) {
       var kv = sub.kv, th2 = kv >= 500 ? 54 : (kv >= 150 ? 42 : 32), zt = (sub.gantry[1] + sub.gantry[2]) / 2, xs = [st.fx0 - 30, st.fx0 - 120, st.fx0 - 210], tw = [];

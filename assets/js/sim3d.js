@@ -116,12 +116,16 @@
       (custom?'<option value="custom">'+te(['Custom','自定义'])+' · '+sel.length+'</option>':'')+
       '<option value="none">'+te(['Hide flows','隐藏流程'])+'</option>';
     var dock=HOST.querySelector('.tc3-layers');
-    dock.innerHTML='<select data-layer-preset aria-label="'+te(['Show one process flow','单独显示某项流程'])+'">'+opt+'</select>'+
-      '<button type="button" data-layer-act="menu" aria-expanded="'+MENU+'">'+te(['Layers','流程图层'])+'</button>'+
+    dock.innerHTML=(g.DC3DInside?'<button type="button" data-in3a="menu" class="tc3-inbtn2">'+te(['How it works','运行原理'])+' ▾</button>':'')+'<button type="button" data-layer-act="menu" aria-expanded="'+MENU+'">'+te(['Combine','组合'])+'</button>'+
       '<button type="button" data-layer-act="play" aria-pressed="'+!!PLAY+'"'+(off?' disabled':'')+'>'+
       (PLAY?'Ⅱ '+te(['Pause','暂停']):'▶ '+te(['Follow','跟随']))+'</button>';
-    dock.querySelector('select').value=off?'none':all?'all':single?single.id:'custom';
     dock.style.setProperty('--mark',single?single.color:off?'#8f9fa9':'#89e4d2');
+    /* site v4.3: the process chooser in plain sight. Click: only this process. Ctrl, ⌘ or Shift: add or remove it. */
+    var proc=HOST.querySelector('.tc3-proc');
+    if(proc)proc.innerHTML='<span class="tc3-proc-h">'+te(['Show process','显示流程'])+'</span>'+
+      '<button type="button" data-proc="all" aria-pressed="'+all+'">'+te(['All','全部'])+'</button>'+
+      list.map(function(l){return '<button type="button" data-proc="'+l.id+'" aria-pressed="'+(!all&&sel.indexOf(l.id)>=0)+'" style="--c:'+l.color+'" title="'+te(l.hint)+'"><i></i>'+te(l.label)+'</button>';}).join('')+
+      '<button type="button" data-proc="none" aria-pressed="'+off+'">'+te(['Off','关闭'])+'</button>';
     var pane=HOST.querySelector('.tc3-layer-list');
     pane.hidden=!MENU;
     if(MENU){
@@ -247,11 +251,14 @@
     return PIDS[v] ? v : null;
   }
   function kindStates() {
-    var pulse = .55 + .45 * Math.sin(TIME * 3.2);
+    var pulse = .55 + .45 * Math.sin(TIME * 3.2), LK = null;
+    if (LAYERS.filtered() && !FLOWK && !TOUR && !RACKOPEN) { LK = {}; LAYERS.selected().forEach(function (id) { (g.DCFlowLayers.byId[id].kinds || []).forEach(function (k) { LK[k] = 1; }); }); }
     for (var i = 0; i < NK; i++) {
       var k = KIND[i]; if (!k) { ST4[i * 4] = 0; ST4[i * 4 + 1] = 0; ST4[i * 4 + 2] = 0; ST4[i * 4 + 3] = 0; continue; }
+      if (INSIDE) { ST4[i * 4] = 0; ST4[i * 4 + 1] = HOVER && keyOf(k) === HOVER ? .45 : 0; ST4[i * 4 + 2] = 0; ST4[i * 4 + 3] = 0; continue; }
       var key = keyOf(k), ctx = CONTEXT[k] || (RACKOPEN && k==='tray') || TOUR, dim = ctx || key ? 0 : .78, hi = 0;
       if (!ctx && FLOWK) { var on = key && FLOWK.indexOf(key) >= 0; dim = on ? 0 : Math.max(dim, .6); hi = on ? .3 + .35 * pulse : 0; }
+      else if (!ctx && LK) { dim = LK[k] ? 0 : Math.max(dim, .62); hi = LK[k] ? .1 : 0; }
       if (HOVER && key === HOVER) hi = Math.max(hi, .7);
       ST4[i * 4] = dim; ST4[i * 4 + 1] = hi; ST4[i * 4 + 2] = key && CHG[key] ? .55 + .4 * pulse : 0; ST4[i * 4 + 3] = (k === 'rackopen' && !RACKOPEN) || (k === 'rackdoor' && RACKOPEN) || (k==='tray' && (!RACKOPEN || (!TRAYOUT&&PULL===0))) ? 1 : 0;
     }
@@ -286,6 +293,7 @@
     if (!SCN) return; GON = 0;
     SCN.groups.forEach(function (gp, i) {
       var on = 0, dir = 1;
+      if (INSIDE) { var lv = LIT && LIT[i]; on = lv ? 1 : (gp.idle ? (LIT ? .26 : .7) : 0); GST[i * 4] = on; GST[i * 4 + 1] = gp.spd; GST[i * 4 + 2] = gp.per; GST[i * 4 + 3] = gp.pl; if (on > 0) GON++; return; }
       if (FLOWS && LAYERS.allows(gp.name)) {
         var v=LIT && LIT[i];
         var outage=FLOWK && (FLOWK.join(',')==='gen,fuel'||FLOWK.some(function(k){return /^o[1-5]$/.test(k);}));
@@ -412,6 +420,15 @@
     gate:['Gate & grounds','入口和场地','sec','Guard post → vehicle check → staff entrance','门卫 → 车辆检查 → 员工入口'],
     grid:['Utility intake','市电进线','pln mvring','PLN incoming supply → protected intake → 20 kV feeders','PLN进线 → 进线保护 → 20 kV馈线'],
     gis:['GIS bay','GIS间隔','pln','Disconnector • circuit breaker • current transformer • busbars','隔离开关 • 断路器 • 电流互感器 • 母线'],
+    diameter:['Breaker-and-a-half diameter','一个半断路器串','pln','Bus A → breaker → line ‖ centre breaker ‖ transformer → breaker → bus B','A母线 → 断路器 → 线路 ‖ 中间断路器 ‖ 变压器 → 断路器 → B母线'],
+    interbus:['Interbus transformers','联络变压器','pln','EHV in → single-phase units → 150 kV out • fire walls between the units','超高压输入 → 单相变压器 → 150 kV输出 • 各相之间设防火墙'],
+    primary:['Main transformer','主变压器','pln mvring','HV bushings → windings in oil → 20 kV out • radiators and fans carry the heat away','高压套管 → 油中绕组 → 20 kV输出 • 散热器及风扇散热'],
+    bund:['Oil pit & fire wall','事故油池及防火墙','','Gravel pit drains spilled oil to the oil tank • the wall stops a fire spreading','卵石油坑将漏油导入事故油罐 • 防火墙阻止火势蔓延'],
+    relay:['Control building','控制楼','mon','Relay & control panels • AC/DC and batteries • telecom to PLN dispatch','继电保护及控制屏 • 交直流及蓄电池 • 至PLN调度通信'],
+    auxiliary:['Station service','站用电','','20 kV incomer → station transformers → 400/230 V boards • diesel standby','20 kV进线 → 站用变 → 400/230 V配电 • 柴油备用'],
+    earthing:['Yard & earthing','站区与接地','','Earthing grid under the gravel • masts and shield wires • fence, lights and cameras','卵石下的接地网 • 避雷针及避雷线 • 围栏、照明及监控'],
+    breaker:['PLN switching substation','PLN开闭所','pln','PLN feeders in → load-break cubicles → metering → outgoing breaker','PLN馈线进 → 负荷开关柜 → 计量 → 出线断路器'],
+    meter:['Revenue metering','结算计量','pln','CT and VT → sealed PLN kWh meter','CT与PT → 加封的PLN电度表'],
     mv:['MV switchroom','中压开关室','mvring','Incoming board → outgoing 20 kV cable trenches → building transformers','进线柜 → 20 kV出线电缆沟 → 楼栋变压器'],
     tx:['Transformer','配电变压器','mvring txlv','20 kV primary → transformer → 400 V secondary → LV board','20 kV一次侧 → 变压器 → 400 V二次侧 → 低压柜'],
     gen:['Standby generation','备用发电','','Standby • fuel tank → generator → transfer switch on utility loss','备用 • 市电中断时油罐 → 发电机 → 转换开关'],
@@ -493,7 +510,7 @@
   }
   function build() {
     HOST = document.createElement('div'); HOST.className = 'tc3 tc-abs';
-    HOST.innerHTML = '<div class="tc3-tags"></div><div class="tc3-labs"></div><div class="tc3-rack" hidden></div><div class="tc3-tb"></div><div class="tc3-tr"></div><div class="tc3-step" hidden></div><div class="tc3-lay"></div><div class="tc3-cap"></div><div class="tc3-hint"></div><div class="tc3-layers"></div><div class="tc3-layer-hint"></div><div class="tc3-layer-list" role="group" hidden></div><div class="tc3-guide"></div><div class="tc3-route" aria-live="polite"></div><div class="tc3-msg" hidden></div>';
+    HOST.innerHTML = '<div class="tc3-tags"></div><div class="tc3-labs"></div><div class="tc3-rack" hidden></div><div class="tc3-tb"></div><div class="tc3-tr"></div><div class="tc3-step" hidden></div><div class="tc3-lay"></div><div class="tc3-cap"></div><div class="tc3-hint"></div><div class="tc3-layers"></div><div class="tc3-proc" role="group"></div><div class="tc3-layer-hint"></div><div class="tc3-in" hidden></div><div class="tc3-inmenu" hidden></div><div class="tc3-layer-list" role="group" hidden></div><div class="tc3-guide"></div><div class="tc3-route" aria-live="polite"></div><div class="tc3-msg" hidden></div>';
     HOST.insertBefore(CV, HOST.firstChild);
     CV.setAttribute('role', 'img');
     HOST.addEventListener('keydown',function(ev){
@@ -516,6 +533,24 @@
     });
     HOST.addEventListener('click', function (ev) {
       var jump=ev.target.closest('[data-jump]');if(jump){ev.stopPropagation();visit(jump.getAttribute('data-jump'));return;}
+      var inb=ev.target.closest('[data-in3],[data-in3a],[data-in3s]');
+      if(inb){
+        ev.stopPropagation();
+        if(inb.hasAttribute('data-in3'))enterInside(inb.getAttribute('data-in3'));
+        else if(inb.hasAttribute('data-in3s')){stopInPlay();insideStep(+inb.getAttribute('data-in3s'));}
+        else{var ia=inb.getAttribute('data-in3a');
+          if(ia==='back')exitInside();else if(ia==='prev'){stopInPlay();insideStep(INSIDE.step-1);}else if(ia==='next'){stopInPlay();insideStep(INSIDE.step+1);}else if(ia==='play')inPlay();
+          else if(ia==='menu'){INMENU=!INMENU;insideMenu();}}
+        return;
+      }
+      var pc=ev.target.closest('[data-proc]');
+      if(pc){
+        ev.stopPropagation();var pid=pc.dataset.proc,cur=LAYERS.selected(),full=cur.length===LAYERS.list().length;
+        if(pid==='all'||pid==='none')showLayers(pid);
+        else if(ev.ctrlKey||ev.metaKey||ev.shiftKey){if(full)showLayers(pid);else showLayers(pid,true);}
+        else showLayers(!full&&cur.length===1&&cur[0]===pid?'all':pid);
+        return;
+      }
       var act=ev.target.closest('[data-layer-act],[data-layer-set]');
       if(act){
         ev.stopPropagation();
@@ -570,7 +605,8 @@
     if (!HOST) return;
     HOST.querySelector('.tc3-tb').innerHTML = '<span class="tc3-seg" role="group" aria-label="' + te(['View', '视图']) + '">' + [[1, ['Exterior', '外观']], [2, ['Inside', '内部']], [4, ['Floors', '分层']]].map(function (b) {
       return '<button type="button" data-m3="' + b[0] + '" aria-pressed="' + (MODE === b[0]) + '"' + (MODE === b[0] ? ' class="on"' : '') + '>' + te(b[1]) + '</button>'; }).join('') + '</span>' +
-      '<button type="button" data-t3="flow" class="tc3-tg"></button>' + tog('lab', TOUR==='floor'?SLABEL:LBL, ['Labels', '标注']) + tog('night', !!NIGHT_T, ['Night','夜景']) + tog('rot', ROT, ['Orbit', '自动旋转']);
+      '<button type="button" data-t3="flow" class="tc3-tg"></button>' + tog('lab', TOUR==='floor'?SLABEL:LBL, ['Labels', '标注']) + tog('night', !!NIGHT_T, ['Night','夜景']) + tog('rot', ROT, ['Orbit', '自动旋转']) +
+      (g.DC3DInside ? '<button type="button" data-in3a="menu" class="tc3-inbtn' + (INSIDE ? ' on' : '') + '" aria-expanded="' + INMENU + '"><span class="l">' + te(['How it works inside', '内部如何运行']) + '</span><span class="s">' + te(['How it works', '运行原理']) + '</span> ▾</button>' : '');
     HOST.querySelector('.tc3-tr').innerHTML = (SCN && SCN.meta.rack ? [['rack', IC.rack, RACKOPEN ? ['Close the rack', '关闭机柜'] : ['Look inside a rack', '查看机柜内部']]] : []).concat([['info', IC.info, ['About this model', '关于本模型']], ['reset', IC.reset, ['Reset view', '复位视角']], ['top', IC.plan, ['Plan view', '俯视图']], ['in', IC.zin, ['Zoom in', '放大']], ['out', IC.zout, ['Zoom out', '缩小']]]).map(function (b) {
       return '<button type="button" data-c3="' + b[0] + '" title="' + te(b[2]) + '" aria-label="' + te(b[2]) + '">' + b[1] + '</button>'; }).join('');
     HOST.querySelector('.tc3-hint').textContent = t(TOUCHY ? ['Swipe sideways to turn · pinch to zoom · tap equipment for its panel', '左右滑动旋转 · 双指缩放 · 点按设备打开面板'] :
@@ -697,7 +733,7 @@
     var now = Date.now(); if (now - HT < 30) return; HT = now;
     var hit = pickAt(p), key = hit ? keyOf(KIND[hit.k]) : null;
     if(hit && hit.slot){CV.classList.add('hov');showText(ev,cabinetName(hit.slot)+' · '+t(['Click to inspect','点击查看']));return;}
-    if (!key && hit && hit.tip) { if (HOVER) { HOVER = null; kick(); } CV.classList.remove('hov'); showText(ev, hit.tip); return; }
+    if (hit && hit.tip) { if (key !== HOVER) { HOVER = key; kick(); } CV.classList.toggle('hov', !!key); showText(ev, hit.tip); return; }
     if (key !== HOVER) { HOVER = key; kick(); }
     CV.classList.toggle('hov', !!key);
     if (key) showTip(ev, hit, key); else hideTip();
@@ -750,7 +786,7 @@
   function labels() {
     var box = HOST.querySelector('.tc3-labs'), sig = [LBL, SLABEL, TOUR, MODE, CARD, lang(), SIG, Object.keys(HOTS).length, RACKOPEN].join('|');
     if (sig === LAB_SIG) return; LAB_SIG = sig;
-    LABS = (TOUR==='floor'?SLABEL:LBL) && SCN && !RACKOPEN && (!TOUR||TOUR==='floor') ? labelList() : [];
+    LABS = (TOUR==='floor'?SLABEL:LBL) && SCN && !RACKOPEN && !INSIDE && (!TOUR||TOUR==='floor') ? labelList() : [];
     box.innerHTML = LABS.map(function (l, i) {
       var no = UNITNO[l.key] || '', c = SYS[SYS_OF[l.kind] || 'o'], nm = l.nm?t(l.nm):nameOf(l.key, l.kind, true); l.no = no;
       if(l.stop)return '<div class="tc3-lab"><i class="tc3-ln"></i><button type="button" data-jump="'+l.stop+'" class="tc3-bx"><span>'+esc(nm)+'</span></button></div>';
@@ -959,10 +995,71 @@
         (cb ? '<span>' + te(['Cabinet: ', '机柜：']) + esc(t([cb.en, cb.zh])) + '</span>' : '') + (P && P.note ? '<i>' + esc(t(P.note)) + '</i>' : '') +
         '<span class="src">' + te(['Illustrative fit-out • ', '示意配置 • ']) + (I ? I.u+'/'+I.uMax+'U' : '') + (P && /^https:\/\//.test(P.src)?' · <a target="_blank" rel="noopener" href="'+esc(P.src)+'">'+te(['Reference','资料来源'])+' ↗</a>':'') + '</span>' +
         (I && I.tray?'<button type="button" data-c3="tray">'+te(['Pull out a tray • illustrative','拉出托盘 • 示意'])+'</button>':'') +
+        (P && /DLC|IMM/.test(P.cool) && g.DC3DInside ? '<button type="button" data-in3="rack">'+te(['How the liquid cooling works','液冷如何运行'])+' →</button>' : '') +
         '<button type="button" data-c3="rack">' + te(['Close the rack', '关闭机柜']) + '</button>';
       card.hidden = false;
     } else {card.hidden=true;restoreCabinetView();}
     LAB_SIG = ''; toolbar(); kick();
+  }
+  /* ================================================================ inside views (sim3d-inside.js, site v4.3)
+     The campus scene is swapped for a small scene at real scale that explains one system step by step. The campus, its
+     camera and view mode are kept and restored exactly on the way back. */
+  var INSIDE = null, INMENU = false, INPLAY = null;
+  function insideViews() { var L2 = g.DC3DInside ? g.DC3DInside.list : []; return L2.filter(function (v) { return v.cards.indexOf(CARD) >= 0; }).concat(L2.filter(function (v) { return v.cards.indexOf(CARD) < 0; })); }
+  function insideMenu() {
+    var m = HOST && HOST.querySelector('.tc3-inmenu'); if (!m) return;
+    m.hidden = !INMENU; if (!INMENU) return;
+    var mine = insideViews().filter(function (v) { return v.cards.indexOf(CARD) >= 0; });
+    m.innerHTML = '<b>' + te(['How it works inside', '内部如何运行']) + '</b><small>' + te(['Step-by-step views at real scale', '按真实尺寸分步讲解']) + '</small>' +
+      insideViews().map(function (v) { return '<button type="button" data-in3="' + v.id + '"' + (INSIDE && INSIDE.id === v.id ? ' class="on"' : '') + '>' + te(v.name) + (mine.indexOf(v) >= 0 ? ' <i>' + te(['this slide', '本页']) + '</i>' : '') + '</button>'; }).join('');
+  }
+  function enterInside(id) {
+    if (!g.DC3DInside || !SCN || !RD) return;
+    var info = null; try { info = g.DC3DInside.build(id, CTX); } catch (er) { console.error(er); }
+    if (!info) return;
+    if (RACKOPEN) openRack(false);
+    if (TOUR) clearTour();
+    stopPlay(); if (TC.stopFlow) TC.stopFlow(); stopInPlay();
+    if (!INSIDE) INSIDE = { campus: { SCN: SCN, CAM: { t: CAM.t.slice(), d: CAM.d, yaw: CAM.yaw, pit: CAM.pit, fov: CAM.fov }, MODE: MODE, CUT: CUT, EXP_T: EXP_T, ROT: ROT } };
+    INSIDE.id = id; INSIDE.info = info; INSIDE.step = -1;
+    SCN = info.S; RD.upload(SCN); SHV = null; TAGSIG = ''; LAB_SIG = ''; FLOWS = true; FLOWK = null; STEP = null; LIT = null; CUT = 255; EXP = EXP_T = 0; MODE = 2; ROT = false; INMENU = false;
+    HOST.classList.add('insideview'); insideMenu();
+    insideStep(-1, true); toolbar(); kick();
+  }
+  function exitInside(quiet) {
+    if (!INSIDE) return; var c = INSIDE.campus; INSIDE = null; stopInPlay();
+    SCN = c.SCN; RD.upload(SCN); SHV = null; TAGSIG = ''; LAB_SIG = ''; LIT = null; MODE = c.MODE; CUT = c.CUT; EXP_T = c.EXP_T; ROT = c.ROT;
+    LAYERS.available(SCN); FLOWS = !!LAYERS.selected().length;
+    HOST.classList.remove('insideview'); var p = HOST.querySelector('.tc3-in'); if (p) p.hidden = true; INMENU = false; insideMenu();
+    if (quiet) { CAM = { t: c.CAM.t.slice(), d: c.CAM.d, yaw: c.CAM.yaw, pit: c.CAM.pit, fov: c.CAM.fov }; GOAL = null; } else GOAL = { t: c.CAM.t.slice(), d: c.CAM.d, yaw: c.CAM.yaw, pit: c.CAM.pit };
+    toolbar(); kick();
+  }
+  function insideStep(i, now) {
+    if (!INSIDE) return; var info = INSIDE.info, st = info.steps; i = Math.max(-1, Math.min(st.length - 1, i)); INSIDE.step = i;
+    LIT = null;
+    if (i >= 0) { var names = st[i][2]; LIT = {}; SCN.groups.forEach(function (gp, gi) { if (names.indexOf(gp.name) >= 0) LIT[gi] = 1; }); }
+    TAGSIG = '';
+    var v = i >= 0 ? st[i][3] : info.cam, goal = { t: v.t.slice(), d: v.d, yaw: v.yaw, pit: v.pit };
+    if (now) { CAM = goal; GOAL = null; } else GOAL = goal;
+    insidePanel(); kick();
+  }
+  function stopInPlay() { if (INPLAY) { clearTimeout(INPLAY); INPLAY = null; } }
+  function inPlay() {
+    if (INPLAY) { stopInPlay(); insidePanel(); return; }
+    function next() { if (!INSIDE) { INPLAY = null; return; } var n = INSIDE.step + 1; if (n >= INSIDE.info.steps.length) { INPLAY = null; insidePanel(); return; } insideStep(n); INPLAY = setTimeout(next, STILL ? 5200 : 7000); }
+    INPLAY = 1; next();
+  }
+  function insidePanel() {
+    var p = HOST && HOST.querySelector('.tc3-in'); if (!p || !INSIDE) return;
+    var info = INSIDE.info, st = info.steps, i = INSIDE.step, cur = i >= 0 ? st[i] : null;
+    p.hidden = false;
+    p.innerHTML = '<div class="tc3-in-h"><b>' + te(info.title) + '</b><button type="button" data-in3a="back" title="' + te(['Back to the campus', '返回园区']) + '">×</button></div>' +
+      '<p class="tc3-in-i">' + te(info.intro) + '</p>' +
+      '<ol class="tc3-in-s">' + st.map(function (s, k) { return '<li><button type="button" data-in3s="' + k + '"' + (k === i ? ' class="on" aria-current="step"' : '') + '><i>' + (k + 1) + '</i>' + te(s[0]) + '</button></li>'; }).join('') + '</ol>' +
+      (cur ? '<div class="tc3-in-t"><b>' + (i + 1) + ' / ' + st.length + ' · ' + te(cur[0]) + '</b><span>' + te(cur[1]) + '</span></div>' : '<div class="tc3-in-t"><span>' + te(['Choose a step, or press Play. Hover over any part for what it does.', '选择步骤或按“播放”。将鼠标移到任意部件上可查看其作用。']) + '</span></div>') +
+      '<div class="tc3-in-n"><button type="button" data-in3a="prev"' + (i <= 0 ? ' disabled' : '') + '>‹ ' + te(['Previous', '上一步']) + '</button><button type="button" data-in3a="play" class="pri">' + (INPLAY ? 'Ⅱ ' + te(['Pause', '暂停']) : '▶ ' + te(['Play', '播放'])) + '</button><button type="button" data-in3a="next"' + (i >= st.length - 1 ? ' disabled' : '') + '>' + te(['Next', '下一步']) + ' ›</button></div>' +
+      (info.facts && info.facts.length ? '<ul class="tc3-in-f">' + info.facts.map(function (f) { return '<li>' + te(f) + '</li>'; }).join('') + '</ul>' : '') +
+      '<button type="button" class="tc3-in-b" data-in3a="back">← ' + te(['Back to the campus', '返回园区']) + '</button>';
   }
   function showText(ev, txt) {
     var o = tipEl(); if (!o || !o.t) return;
@@ -990,6 +1087,10 @@
   function attach(stEl, ctx, card, view) {
     if (view !== '3d' || !ok()) { if (HOST && HOST.parentNode) HOST.parentNode.removeChild(HOST); if (stEl) stEl.classList.remove('tc-3don'); hideTip(); return; }
     if (!HOST) build();
+    if (INSIDE) {   /* stay in the inside view when the same slide re-renders; leave it on a new slide or a changed design */
+      if (card.id === CARD && sigOf(ctx) === DSIG) { STEL = stEl; stEl.classList.add('tc-3don'); stEl.appendChild(HOST); CTX = ctx; LASTCARD = card; TAGSIG = ''; toolbar(); insidePanel(); insideMenu(); kick(); return; }
+      exitInside(true);
+    }
     STEL = stEl; stEl.classList.add('tc-3don'); stEl.appendChild(HOST);
     var wasInspecting=!!TOUR||RACKOPEN;
     var air = ctx.R.cool && ctx.R.cool.airTech, newCard = card.id !== CARD || !SCN;
@@ -1037,6 +1138,7 @@
   }
   function flow(keys, info) {
     var k = keys && keys.length ? keys.slice() : null;
+    if (INSIDE && k) exitInside(true);
     if(RACKOPEN && k && HOST){clearTour();toolbar();}
     STEP = k && info ? info : null; stepBadge();
     if (String(k) === String(FLOWK)) return;
@@ -1096,6 +1198,7 @@
   g.DC3D = { ok: ok, attach: attach, motion: motion, flow: flow, preview: preview, kick: function () { if (HOST && HOST.isConnected) kick(); }, icon: IC.cube,
     view: function (v) { if (v) { CAM = { t: (v.t || CAM.t).slice(), d: v.d || CAM.d, yaw: v.yaw != null ? v.yaw : CAM.yaw, pit: v.pit != null ? v.pit : CAM.pit }; GOAL = null; kick(); } return CAM; },
     mode: function (m) { setMode(m, true); },
+    inside: function (id, step) { if (id) { if (!INSIDE || INSIDE.id !== id) enterInside(id); if (step != null) insideStep(step, true); } else exitInside(true); return INSIDE ? { id: INSIDE.id, step: INSIDE.step, steps: INSIDE.info.steps.length, nv: SCN.nv } : null; },
     lit: function (keys) { var L2 = litFor(keys); return L2 ? SCN.groups.filter(function (gp, i) { return L2[i]; }).map(function (gp) { return gp.name; }) : []; },
     find: function (kind) { if (!SCN) return null; var l = []; SCN.picks.forEach(function (pk) { if (KIND[pk.k] === kind && pk.mod <= 0) l.push(pk.b); }); return boxOf(l); }, step: function (keys) { flow(keys, keys ? { t: ['Test', 'Test'], i: 0, n: 1 } : null); }, rack: function (on) { if(on)chooseCabinet();else openRack(false); },
     state: function () { return { building:BUILD,level:LEVEL,particles:NP,time:TIME,cabinet:RACKOPEN&&g.DC3DRack.info?g.DC3DRack.info.slot:null,door:DOOR,pull:PULL,zone:TOUR||'campus',flowFilter:LAYERS.selected(),night:NIGHT,playing:!!PLAY, flying:!!(GOAL&&GOAL.legs),tour:TOUR, cut:CUT, cam: CAM, mode: MODE, card: CARD, meta: SCN && SCN.meta, counts: SCN && SCN.n, nv: SCN && SCN.nv, study: STUDY, plan: PLAN && { n: PLAN.n, b: PLAN.b, L: PLAN.L, W: PLAN.W }, groups: SCN && SCN.groups.map(function (gp, i) { return gp.name + ':' + GST[i * 4].toFixed(2); }), paths: SCN && SCN.paths.reduce(function (o, pa) {  var nm = SCN.groups[pa.gr] ? SCN.groups[pa.gr].name : pa.gr; o[nm] = o[nm] || {}; o[nm][pa.mod || 0] = (o[nm][pa.mod || 0] || 0) + 1; return o; }, {}) }; } };
