@@ -173,9 +173,9 @@
     set('prefab', p.type === 'EDGE' || p.type === 'MOD' || (p.type === 'AI' && mw >= 50), 'Prefabricated power skids / modules shorten schedules for this type and scale.', '预制电力撬块/模块可缩短该类型及规模项目的工期。');
 
     var R = E.assess(p);
-    var vt = R.el.vclass === 'TT' ? DB.idTariffs[2] : DB.idTariffs[1];
-    set('tariffIDR', vt.eff, 'PLN ' + vt.en + ': Rp' + F(vt.lwbp, 2) + '/kWh' + (vt.k > 1 ? ' LWBP, blended with WBP (K ≈ ' + vt.k + ') ≈ Rp' + F(vt.eff, 1) + '/kWh for a 24/7 load' : '') + ' (Q4 2026). Enter your contracted tariff.',
-        'PLN ' + vt.zh + '：' + F(vt.lwbp, 2) + '印尼盾/kWh' + (vt.k > 1 ? '（低谷），与高峰（K≈' + vt.k + '）加权后24/7负荷约' + F(vt.eff, 1) + '印尼盾/kWh' : '') + '（2026年第四季度）。请输入合同电价。');
+    var vt = DB.tariffBasis(R.el.hv.kv, R.el.mva);
+    set('tariffIDR', vt.eff, 'Price scenario using ' + vt.en + '. Permen ESDM 7/2024 gives Rp' + F(vt.lwbp, 2) + '/kWh' + (vt.k > 1 ? ' off-peak. A flat load, ' + vt.peakHours + ' peak h/day and K = ' + vt.k + ' give Rp' + F(vt.eff, 2) + '/kWh' : ' in both time blocks') + '. Confirm eligibility, adjustments and charges with your supplier. Enter the contracted rate.',
+        '以' + vt.zh + '为价格情景。按能矿部2024年第7号令，' + (vt.k > 1 ? '非高峰电价' : '峰谷电价均为') + F(vt.lwbp, 2) + '印尼盾/kWh' + (vt.k > 1 ? '。负荷恒定、每日高峰' + vt.peakHours + '小时且K = ' + vt.k + '时，加权电价为' + F(vt.eff, 2) + '印尼盾/kWh' : '') + '。请向供电方核实适用类别、电价调整及附加费用，并输入合同电价。');
     var tp = Math.ceil(R.eff.pue * 20 - 1e-9) / 20;
     set('targetPUE', tp, 'Design target = estimated annual PUE ' + F(R.eff.pue, 2) + ' rounded up to 0.05. Benchmarks: Uptime global average ≈ 1.5; tropical air-cooled new builds 1.35–1.45; liquid-cooled AI 1.15–1.25; China GB 40879 grade 2 ≤ 1.30.',
         '设计目标=预计年均PUE ' + F(R.eff.pue, 2) + '向上取整至0.05。基准：Uptime全球平均约1.5；热带风冷新建1.35–1.45；液冷AI 1.15–1.25；中国GB 40879二级≤1.30。');

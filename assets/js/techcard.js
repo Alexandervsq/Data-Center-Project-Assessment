@@ -528,7 +528,9 @@
     if (!steps || !steps.length) return '';
     return '<div class="tc-flowbar tc-abs" style="left:40px;top:' + FLOW_Y + 'px;width:1840px;height:178px"><div class="tc-fb-l"><div class="tc-fb-row"><span class="tc-fb-ttl">' + te(['Process flow', '流程']) + '</span>' +
       '<button type="button" class="tc-fb-btn pri" data-flow="play">▶ ' + te(['Play', '播放']) + '</button><button type="button" class="tc-fb-btn" data-flow="prev" aria-label="' + te(UI.prev) + '">‹</button><button type="button" class="tc-fb-btn" data-flow="next" aria-label="' + te(UI.next) + '">›</button><button type="button" class="tc-fb-btn" data-flow="all">' + te(['Show all', '全部显示']) + '</button>' +
-      '</div><div class="tc-fb-txt" data-flow-txt></div></div>' +
+      '</div><select class="tc-fb-select" aria-label="'+te(['Process step','流程步骤'])+'" data-process-step><option value="-1">'+te(['Choose a process step','选择流程步骤'])+'</option>' +
+      steps.map(function(s,i){return '<option value="'+i+'">'+(i+1)+' · '+te(s.t)+'</option>';}).join('') +
+      '</select><div class="tc-fb-txt" data-flow-txt></div></div>' +
       '<div class="tc-fb-steps">' + steps.map(function (s, i) { return '<button type="button" class="tc-fb-st" data-flow-step="' + i + '" title="' + te(s.t) + '"><b>' + (i + 1) + '</b><span>' + te(s.t) + '</span></button>'; }).join('') + '</div></div>';
   }
   function miniBars(rows, vmax, unitTxt) {
@@ -834,22 +836,26 @@
     if (!VIEW.querySelector('.tc-wrap')) VIEW.innerHTML = '<div class="tc-head"></div><div class="tc-wrap"><div class="tc-bg"></div><div class="tc-scr"><div class="tc-size"></div><main class="tc-stage"></main></div><div class="tc-tip" hidden></div><div class="tc-ctl" hidden></div><div class="tc-ov" hidden></div></div><div class="tc-hint"></div>' +
       '<section class="tc-sld" id="sim-sld"><div class="tc-sldh"></div><div class="tc-sldhost" data-sld-live></div><details class="tc-sldgpu"></details></section>';
     VIEW.querySelector('.tc-head').innerHTML = '<div class="tc-top"><div class="tc-intro"><h2 class="sec">' + te(['Project Technology Simulation', '项目技术模拟']) + '</h2><div class="sec-sub" style="margin-bottom:0">' +
-      te(['Five linked simulations of one design. Pick a design basis, open any part of the slide and change an input marked with the link symbol: every connected value is re-sized by its code or standard, and changes are outlined in amber.', '同一设计的五个联动模拟。选择设计基准，点击幻灯片任意部分，修改带链接符号的输入：所有相关数值按规范或标准同步重新计算，变化部分以琥珀色标示。']) + '</div></div></div>' + sel + bar;
+      te(['Choose a design, then follow a service or inspect a floor. Linked inputs update the calculations across all five cards. Changes appear in amber.', '选择设计，沿系统路线查看或检查楼层。修改联动输入后，五个模拟页面同步计算。变更以琥珀色显示。']) + '</div></div></div>' + sel + bar;
     if (is3d()) {
       var jc=CTX.ckey==='A12', sources=[
         ['PDG JC2', 'https://princetondg.com/wp-content/uploads/2024/07/JC2_Factsheet.pdf'],
         ['Equinix • MMR','https://docs.equinix.com/cross-connect/installation/xc-customer-managed-precabling/'],
         ['NVIDIA • CDU','https://docs.nvidia.com/reference-architectures/vera-rubin-nvl72-ai-factory/data-center-design'],
-        ['DOE • HVAC','https://www1.eere.energy.gov/femp/pdfs/learnerguide_labs.pdf'],
+        ['DOE • '+t(['Chiller ratings','冷机能效']),'https://www.energy.gov/cmei/femp/purchasing-energy-efficient-electric-chillers'],
         ['Vertiv • '+t(['Dry cooling','干冷器']),'https://www.vertiv.com/en-emea/insights/articles/educational-articles/what-is-an-economizer/'],
         ['Viking • '+t(['Pre-action','预作用']),'https://www.vikinggroupinc.com/sites/default/files/documents/Preaction%20System%20Manual.pdf#page=18'],
         ['Hitachi Energy • '+t(['Bay equipment','间隔设备']),'https://www.hitachienergy.com/products-and-solutions/high-voltage-switchgear-and-breakers/hybrid-switchgear/hybrid-modules-for-72-5-420-kv/pass-m0s-for-245-kv']
       ];
-      VIEW.querySelector('.tc-head').insertAdjacentHTML('beforeend','<details class="tc-evidence"'+(jc?' open':'')+'><summary>'+
+      VIEW.querySelector('.tc-head').insertAdjacentHTML('beforeend','<div class="tc-study-links">'+
+        (jc ? '<a href="#assess/ref/R31">'+te(['PDG JC2 · operator data','PDG JC2 · 运营商资料'])+' ↗</a>' :
+          '<a href="#sim/DC/A12">'+te(['JC2 · 22 MW study','JC2 · 22 MW研究'])+'</a>')+
+        '<a href="#sim/DC/A07">'+te(['Two buildings','双楼栋'])+'</a><a href="#sim/DLC/A08">'+te(['Liquid cooling','液冷'])+'</a>'+
+        '<details class="tc-evidence"><summary>'+
         te(jc?['PDG JC2 · Published facts and model assumptions','PDG JC2 · 公开资料与模型假设']:['3D reference facilities and technical sources','三维参考项目与技术资料'])+
         '</summary><p>'+te(['A12 uses JC2 in Bekasi as a reference. PDG reports 22 MW of IT capacity, water-cooled chillers, 48 hours of fuel, two meet-me rooms and four cable entrances. This study simplifies the entrances to two routes. Room plans, equipment counts, rack mix and operational sequences are illustrative. Changes to the basis affect the model only.','A12参考勿加泗JC2。PDG公布的IT容量为22 MW，采用水冷冷机、48小时储油、两个互联室及四个光缆入口。本模拟简化为两条路径，房间布局、设备数量、机柜组合及运行流程均为示意。基准调整仅影响模型。'])+
         '</p><p>'+te(['The purple and pink paths show traffic in opposite directions on physical fibre links. Moving pulses illustrate direction. Speeds, temperatures and clearances require project-specific checks.','紫色与粉色路径表示物理光纤上的双向通信。动态光点仅表示方向。流速、温度及净距须按具体项目核实。'])+'</p>'+
-        sources.map(function(s){return '<a href="'+s[1]+'" target="_blank" rel="noopener">'+e(s[0])+' ↗</a>';}).join('')+'</details>');
+        sources.map(function(s){return '<a href="'+s[1]+'" target="_blank" rel="noopener">'+e(s[0])+' ↗</a>';}).join('')+'</details></div>');
     }
     var wrapEl = VIEW.querySelector('.tc-wrap'), stEl = VIEW.querySelector('.tc-stage');
     wrapEl.classList.toggle('tc-focus', !!ST.focus);
@@ -901,12 +907,15 @@
     /* Keep the 3D stage in its original coordinates. On narrow screens reserve
        two separate shelves for controls instead of covering the equipment. */
     var pocket = st.classList.contains('tc-3don') && 1860 * s < 765 && s > 0;
-    var extra = pocket ? 222 / s : 0, hh = Math.ceil((SH + extra) * s) + 'px';
+    var extra = pocket ? 222 / s : 0, process = pocket && st.querySelector('.tc-flowbar') ? 204 / s - 178 : 0;
+    var hh = Math.ceil((SH + extra + process) * s) + 'px';
+    st.style.setProperty('--tc-process', process + 'px');
+    st.style.setProperty('--tc-text', (pocket ? 13 / s : 16) + 'px');
     st.classList.toggle('pocket', pocket);
     st.classList.toggle('tc-rotated', rot);
     st.style.setProperty('--tc-extra', extra + 'px');
     st.style.setProperty('--tc-top', (pocket ? 68 / s : 0) + 'px');
-    st.style.height = (SH + extra) + 'px';
+    st.style.height = (SH + extra + process) + 'px';
     if (!ST.focus) wrap.style.height = hh;
     if (sz) sz.style.height = hh;
     st.style.setProperty('--s', s); st.style.setProperty('--x', '0px'); st.style.setProperty('--y', '0px');
@@ -925,13 +934,14 @@
   var FLOW = { card: null, i: -1, steps: [], timer: null };
   function flowRender() {
     if (!VIEW) return; var bar = VIEW.querySelector('.tc-flowbar'), svg = VIEW.querySelector('.tc-stage .tc-pfd'); if (!bar) return;
-    var i = FLOW.i, st = FLOW.steps[i];
+    var i = FLOW.i, st = FLOW.steps[i], picker = bar.querySelector('[data-process-step]');
+    if(picker) picker.value=String(i);
     if (g.DC3D) g.DC3D.flow(st ? st.k : null, st ? { t: st.t, i: i, n: FLOW.steps.length } : null);
     Array.prototype.forEach.call(bar.querySelectorAll('[data-flow-step]'), function (b) { var on = +b.getAttribute('data-flow-step') === i; b.classList.toggle('on', on); });
     var pb = bar.querySelector('[data-flow="play"]'); if (pb) pb.innerHTML = FLOW.timer ? '❚❚ ' + te(['Pause', '暂停']) : '▶ ' + te(['Play', '播放']);
     var txt = bar.querySelector('[data-flow-txt]');
     if (!st) { if (svg) svg.classList.remove('tc-fmode'); if (svg) Array.prototype.forEach.call(svg.querySelectorAll('.tc-fon'), function (el) { el.classList.remove('tc-fon'); });
-      txt.innerHTML = te(['Press Play, or pick a step, to follow the process through the illustration; hover any equipment for its values, click it for the full panel.', '点击播放或选择步骤，沿插图了解完整流程；鼠标悬停查看设备数值，点击打开完整面板。']); return; }
+      txt.innerHTML = te(['Play the sequence or choose a step. Select equipment in the model to inspect its data.', '播放或选择流程步骤。点选模型中的设备查看数据。']); return; }
     if (svg) { svg.classList.add('tc-fmode'); Array.prototype.forEach.call(svg.querySelectorAll('[data-tco], [data-fk]'), function (el) { var ks = (el.getAttribute('data-fk') || el.getAttribute('data-tco') || '').split(' '); el.classList.toggle('tc-fon', ks.some(function (k) { return st.k.indexOf(k) >= 0; })); }); }
     var pk = st.k.filter(function (k) { return panelIdx(k) >= 0; })[0];
     txt.innerHTML = '<b>' + (i + 1) + ' / ' + FLOW.steps.length + ' | ' + te(st.t) + '</b> ' + t(st.d) + (pk ? ' <a class="tc-fb-more" data-tco="' + pk + '" tabindex="0" role="button">' + te(['Details', '详情']) + ' →</a>' : '');
@@ -1141,13 +1151,16 @@
   /* routing */
   function syncHash() {
     if (!visible) return;
-    var h = '#sim/' + ST.card + (ST.open ? '/' + ST.open : '');
+    var study = ST.basis._all;
+    var h = '#sim/' + ST.card + (study && archList().some(function(a){return a.id===study;}) ? '/' + study : '') + (ST.open ? '/' + ST.open : '');
     if (location.hash !== h) try { history.replaceState(null, '', h); } catch (x) { }
   }
   function route(parts) {
     parts = parts || [];
     if (parts[0] && cardById(parts[0]).id === parts[0]) ST.card = parts[0];
-    ST.open = parts[1] || null;
+    var study = archList().some(function(a){return a.id===parts[1];});
+    if (study) ST.basis = { _all: parts[1] };
+    ST.open = parts[study ? 2 : 1] || null;
   }
 
   /* events */
@@ -1176,6 +1189,7 @@
       if (tg.classList && tg.classList.contains('tc-ov')) closePanel();
     });
     el.addEventListener('change', function (ev) {
+      if(ev.target.matches('[data-process-step]')){flowPlay(false,true);flowSet(+ev.target.value);return;}
       if (ev.target.matches('[data-basis]')) { ST.basis = { _all: ev.target.value }; save(); render(); return; }
     });
     if (g.ResizeObserver) try { new ResizeObserver(function () { if (visible && !ST.focus) fit(); }).observe(el); } catch (x) { }

@@ -57,13 +57,13 @@
     cblTa: ['Ambient: ground ≈ 30 °C at 1 m depth in lowland Indonesia (IEC 60287-3-1 lets the purchaser state it); air 40 °C in cable trenches and tray rooms; IEC 60502-2 rating tables use 20 °C ground and 30 °C air.', '环境温度：印尼低地1 m深处土壤约30 °C（IEC 60287-3-1由买方规定）；电缆沟及桥架间空气40 °C；IEC 60502-2载流量表按土壤20 °C、空气30 °C。'],
     hu: ['HV/MV impedance uk: AUTO = max(typical for the rating — 10 % up to 40 MVA, 12.5 % up to 100 MVA, 13 % above — and the value that keeps the 20 kV fault level ≤ 80 % of the board rating); PLN 60 MVA units ≈ 12.5 %, large data-center units 14.5–24 % (BIC 120 MVA 14.5 %, Deltamas 150 MVA 24 %). A lower impedance raises the 20 kV fault level and the board rating (25 → 31.5 → 40 kA) and improves voltage regulation.', '主变短路阻抗uk：自动值=max（按容量的典型值——40 MVA以下10%、100 MVA以下12.5%、以上13%——与使20 kV短路电流≤开关柜额定90%的值）；PLN 60 MVA约12.5%，大型数据中心主变14.5–24%（BIC 120 MVA 14.5%，德尔塔马斯150 MVA 24%）。阻抗越低，20 kV短路电流及开关柜额定越高（25→31.5→40 kA），电压调整率越好。'],
     chv: ['Chiller supply voltage: large water-cooled centrifugal chillers (≥ 3,517 kW ≈ 1,000 TR, plants above ≈ 20 MW of cooling) are commonly MV — 6.6 kV motors with MV drives or soft starters fed by 20/6.6 kV transformers (N + 1); their compressors leave the LV system, so fewer MV/LV transformers, ACBs and LV feeders are needed. Smaller chillers stay on the LV system.', '冷机供电电压：大型水冷离心冷机（≥3,517 kW约1,000冷吨，制冷量约20 MW以上的冷站）通常采用中压——6.6 kV电机配中压变频或软启动，由20/6.6 kV变压器（N+1）供电；压缩机不再占用低压系统，中/低压变压器、框架断路器及低压馈线减少。较小冷机仍接低压系统。'],
-    tariff: ['PLN tariff class follows the connection voltage (Q4 2026): 20 kV (TM) → B-3 / I-3, ≈ Rp' + F(DB.idTariffs[0].eff, 1) + '/kWh blended 24/7; 70 kV and above (TT / TET) → I-4, Rp' + F(DB.idTariffs[2].eff, 2) + '/kWh.',
-      'PLN电价类别取决于接入电压（2026年第四季度）：20 kV（中压）→B-3/I-3，24/7加权约' + F(DB.idTariffs[0].eff, 1) + '印尼盾/kWh；70 kV及以上（高压/超高压）→I-4，' + F(DB.idTariffs[2].eff, 2) + '印尼盾/kWh。'],
+    tariff: ['Price example from Permen ESDM 7/2024. B-3 and I-3 use Rp1,035.78/kWh off peak. With 5 peak hours and K = 1.4, a flat load averages Rp' + F(DB.idTariffs[0].eff,2) + '/kWh. I-4 uses Rp996.74/kWh in both blocks. Check customer class and current contract.',
+      '依据能矿部2024年第7号令的价格情景。B-3及I-3非高峰电价为1,035.78印尼盾/kWh。每日高峰5小时、K = 1.4时，恒定负荷加权价为' + F(DB.idTariffs[0].eff,2) + '印尼盾/kWh。I-4峰谷均为996.74印尼盾/kWh。请核实用户类别及现行合同。'],
     kv: ['Connection rule: ≤ 30 MVA at 20 kV (PLN TM), ≤ 300 MVA at 150 kV (TT); above that 500 kV in Java–Bali, 275 kV in Sumatra, Kalimantan and Sulawesi (≤ 900 MVA), otherwise several 150 kV substations. 220 / 230 kV is the international equivalent, not a PLN voltage.',
       '接入规则：≤30 MVA接入20 kV（PLN中压），≤300 MVA接入150 kV（高压）；更大时爪哇-巴厘接入500 kV，苏门答腊、加里曼丹、苏拉威西接入275 kV（≤900 MVA），否则采用多座150 kV变电站。220/230 kV为国际等级，非PLN电压。'],
     hm: ['IEC 60076 / SPLN T3.007-2:2016 power transformers: PLN standard 150/20 kV units are 30 and 60 MVA (ONAN/ONAF); customer substations use 30 MVA up to ≈ 25 MVA of demand, 60 MVA up to 150 MVA, 100 MVA up to 400 MVA, 150 MVA up to 800 MVA and 265 MVA split-winding units above (three 3,150 A sections per unit, as in the 1,050 MVA reference); above ≈ 300 MVA a 150/20 kV unit is not practical — 500 MVA is the 500/150 kV interbus stage; 70/20 kV 20–30 MVA; manufacturers build 20–250 MVA and more — any rating can be entered. Redundancy: PLN N-1 (RUPTL 2025–2034: normal loading ≤ 80 %, any one unit out ≤ 100 %) at every Tier — Uptime Tiers rely on the generators, not the utility.',
       'IEC 60076/SPLN T3.007-2:2016电力变压器：PLN标准150/20 kV主变为30及60 MVA（ONAN/ONAF）；用户变电站需量约25 MVA以内用30 MVA，150 MVA以内用60 MVA，400 MVA以内用100 MVA，更大时用150 MVA（100 MVA以上每台带两段20 kV母线）；70/20 kV为20–30 MVA；制造商可供20–250 MVA及以上——可输入任意容量。冗余：PLN N-1准则（RUPTL 2025–2034：正常负载率≤80%，任一台退出≤100%），各Tier相同——Uptime Tier以发电机而非市电为可靠电源。'],
-    su: ['GPU scalable units: vendor reference architectures build AI clusters from scalable units (NVIDIA DGX SuperPOD: 8 GB200 / GB300 NVL72 racks = 576 GPUs, ≈ 1.2 MW; 32 DGX H100 / H200 = 256 GPUs; 64 DGX B300 = 512 GPUs). In an AI-dominant hall (GPU racks ≥ 50 % of the IT load) the N+1 blocks are sized for a whole number of SUs, so an SU is never split between two blocks — one fault and maintenance domain per block; it can cost a few transformers.', 'GPU可扩展单元：厂商参考架构以可扩展单元（SU）构建AI集群（NVIDIA DGX SuperPOD：8个GB200/GB300 NVL72机柜=576颗GPU，约1.2 MW；32台DGX H100/H200=256颗GPU；64台DGX B300=512颗GPU）。在以AI为主的机房（GPU机柜≥IT负荷的50%）中，N+1模块按整数个SU配置，使一个SU不跨两个模块——每个模块为一个故障及维护域；可能多用几台变压器。'],
+    su: ['The GB200 reference uses 8 racks per unit (576 GPUs). The AC DGX B300 example uses 72 systems (576 GPUs), and H200 uses 32 (256 GPUs). Where a scalable unit is defined and GPU racks account for at least half the IT load, the model tries to keep whole units within an N+1 block. This can increase transformer count.','GB200参考单元为8柜（576颗GPU）。交流供电DGX B300为72台（576颗GPU），H200为32台（256颗GPU）。当选型有分组数据且GPU机柜占IT负荷至少一半时，模型尽量将完整单元放在同一N+1供电模块中，可能增加变压器数量。'],
     arch: ['MV/LV redundancy: block redundant N+1 — identical blocks (data halls / LV rooms) of N duty units + 1 reserve (catcher) unit, N = 2–6 chosen for the fewest units, written “10 × (5+1)” for ten blocks of five duty + one reserve (Tier III, the leanest; a block is never uneven such as 50 + 9); distributed redundant 3N/2 — any two of three carry the load (e.g. Schneider Electric RD101: six 2.5 MVA units per 9.36 MW hall); 2N (A / B, Tier IV). 4,000 kVA units at 400 V need 6,300 A ACBs and 100 kA switchboards.', '中/低压冗余：块冗余N+1——相同的块（数据机房/低压配电室），每块N台工作+1台备用（备用母线），N取2–6中台数最少者，10块记为“10 × (5+1)”（十块，每块五用一备；Tier III，最省；不采用50+9之类不均匀的分组）；分布式冗余3N/2——三台中任意两台可承担负荷（如施耐德RD101每个9.36 MW机房6台2.5 MVA）；2N（A/B，Tier IV）。400 V下4,000 kVA需6,300 A框架断路器及100 kA配电柜。'],
     ik: ['Planning fault level at the connection point (Grid Code: PLN states the actual value on request): 500 kV ≈ 40 kA, 275 kV ≈ 20 kA, 150 kV ≈ 25 kA in Java–Bali and ≈ 15 kA elsewhere, 20 kV ≈ 10 kA. The switchgear short-time rating must be at least this value.',
       '接入点规划短路电流（电网规范：实际值由PLN应要求提供）：500 kV约40 kA，275 kV约20 kA，150 kV爪哇-巴厘约25 kA、其他地区约15 kA，20 kV约10 kA。开关设备短时耐受电流不得低于该值。'],
@@ -137,7 +137,7 @@
       ['occ', ['Average utilisation', '平均利用率'], '%', 10, 100, 5, function (c) { return c.p.targetOcc; }], ['tar', ['PLN tariff', 'PLN电价'], 'Rp/kWh', 500, 3000, .01, function (c) { return c.p.tariffIDR; }],
       ['cool', ['Cooling system', '制冷系统'], '', 0, COOL.ids.length - 1, 1, function (c) { return Math.max(0, COOL.ids.indexOf(c.p.cooling)); }, COOL.o],
       ['ren', ['Renewable energy share (RECs, PPA)', '可再生能源占比（绿证、PPA）'], '%', 0, 100, 5, function (c) { return c.p.renewable || 0; }]],
-      a: { tar: { b: B.tariff, f: function (v, c) { var mva = demandFrom(v.it * 1000, 1 + v.mech * 1.3 + v.elec + v.misc, c) / K.PF / 1000, kv = chg(c, 'hvKV') || E.kvRule(mva, c.R.L.grid); return kv >= 70 ? DB.idTariffs[2].eff : DB.idTariffs[0].eff; } } },
+      a: { tar: { b: B.tariff, f: function (v, c) { var mva = demandFrom(v.it * 1000, 1 + v.mech * 1.3 + v.elec + v.misc, c) / K.PF / 1000, kv = chg(c, 'hvKV') || E.kvRule(mva, c.R.L.grid); return DB.tariffBasis(kv,mva).eff; } } },
       b: { it: { k: 'itMW' }, mech: { k: 'mechOv' }, elec: { k: 'elecOv' }, misc: { k: 'miscOv' }, occ: { k: 'targetOcc' }, tar: { k: 'tariffIDR' }, cool: { k: 'cooling', map: COOL.m }, ren: { k: 'renewable' } },
       f: function (v) {
         var pue = 1 + v.mech + v.elec + v.misc, itE = v.it * v.occ / 100 * 8760, fac = itE * pue, cost = fac * 1000 * v.tar;
@@ -149,16 +149,16 @@
           [['Scope-2 emissions (grid ' + DB.idGridEF + ' t/MWh, ' + F(v.ren) + ' % renewable)', '范围二排放（电网' + DB.idGridEF + ' t/MWh，可再生' + F(v.ren) + '%）'], F(fac) + ' × ' + DB.idGridEF + ' × (1 − ' + F(v.ren) + ' %)', F(fac * DB.idGridEF * (1 - v.ren / 100)) + ' tCO₂e'],
           [['Saving if PUE were 0.10 lower', 'PUE降低0.10可节省'], F(itE) + ' × 0.10 × Rp ' + F(v.tar, 1), rp(itE * 0.1 * 1000 * v.tar)]];
       } },
-    tier: { i: [tierIn(), ['n', ['Duty units needed (N)', '所需工作单元（N）'], ['units', '台'], 1, 60, 1, function (c) { return c.R.el.upsN; }]],
+    tier: { i: [tierIn(), ['n', ['Duty units needed (N)', '所需工作单元（N）'], ['units', '台'], 1, 60, 1, function (c) { return c.R.el.upsN; }], ['sla', ['Independent availability example','独立可用性示例'], '%', 90, 100, .001, function(){return 99.9;}]],
       b: { tier: { k: 'tier' } },
-      f: function (v) {
-        var t = T(v), tr = DB.tiers[t - 1], r = E.redundancy(t, Math.round(v.n), 'ups'), dt = (1 - tr.avail / 100) * 8760;
-        return [[['Uptime example', '可用率示例'], tr.tia + ' | ' + tr.sni, F(tr.avail, 3) + ' %'],
-          [['Downtime per year', '年停机时间'], '(1 − ' + F(tr.avail, 3) + ' %) × 8,760 h', F(dt, 1) + ' h (' + F(dt * 60) + ' min)'],
-          [['Redundancy rule', '冗余规则'], tr.red, E.redLabel(Math.round(v.n), r, 'block')],
+      f: function (v, c) {
+        var t = T(v), tr = DB.tiers[t - 1], r = E.redundancy(t, Math.round(v.n), 'ups'), dt = (1 - v.sla / 100) * 8760;
+        return [[['Availability scenario','可用性情景'], ['Independent of Tier','与等级无直接关联'], F(v.sla, 3) + ' %'],
+          [['Downtime per year', '年停机时间'], '(1 − ' + F(v.sla, 3) + ' %) × 8,760 h', F(dt, 3) + ' h (' + F(dt * 60, 1) + ' min)'],
+          [['Example UPS arrangement', 'UPS配置示例'], tr.red, E.redLabel(Math.round(v.n), r, 'block')],
           [['Units installed', '安装台数'], F(v.n) + ' + ' + r, F(v.n + r)],
           [['Concurrently maintainable / fault tolerant', '可同时维护 / 容错'], tr.cm ? 'CM ✓' : 'CM ✗', (tr.ft ? 'FT ✓' : 'FT ✗')],
-          [['PLN feeds | generator fuel (rule)', 'PLN进线 | 发电机燃油（规则）'], 'Uptime / TIA-942-C', (t >= 3 ? '2' : '1') + ' × PLN | ≥ ' + ({ 1: 12, 2: 24, 3: 24, 4: 48 })[t] + ' h']];
+          [['Feed voltage and fuel in this scenario','本方案进线电压和备油'], ['Planning assumptions, check site requirements','规划假设，需核查现场要求'], c.R.el.hv.kv + ' kV | ' + F(c.p.fuelH) + ' h']];
       } },
     dens: Object.assign({}, OLD.dens, {
       i: OLD.dens.i.concat([['spf', ['Standard IT platform', '标准IT平台'], '', 0, PLAT.ids.length - 1, 1, function (c) { return Math.max(0, PLAT.ids.indexOf(c.p.stdPlat)); }, PLAT.o],
@@ -212,7 +212,7 @@
           steps.push([['20 kV section → 1,250 A feeders', '20 kV母线段→1,250 A馈线'], [F(sMV, 1) + ' MVA per section = ' + F(sI) + ' A on a ' + F(h.mv.busA) + ' A incomer | ' + F(2 * nB / h.mv.boards, 1) + ' feeders of 1,250 A (43.3 MVA each) per section', '每段' + F(sMV, 1) + ' MVA = ' + F(sI) + ' A，进线' + F(h.mv.busA) + ' A | 每段' + F(2 * nB / h.mv.boards, 1) + '回1,250 A馈线（每回43.3 MVA）'], [F(bdI / 2) + ' A per feeder, ' + F(bdI) + ' A when its partner feeder is out', '每回' + F(bdI / 2) + ' A，对侧馈线退出时' + F(bdI) + ' A']]); }
         else steps.push([['20 kV feeders per section', '每段20 kV馈线'], ['(' + nTx + ' TX' + (gMV ? ' + ' + gMV + ' MV gen.' : '') + ') ÷ ' + h.mv.boards + ' section(s)', '（' + nTx + '台变压器' + (gMV ? '+' + gMV + '台中压发电机' : '') + '）÷ ' + h.mv.boards + '段'], [F(perSec, 1) + ' ≤ 24 → fed directly from the sections', F(perSec, 1) + ' ≤ 24 → 由母线段直接供电']]);
         steps.push([['MV/LV transformers (Tier ' + roman(t) + (c.R.el.chTx ? ', LV load — chillers on 6.6 kV' : '') + ')', '中/低压变压器（Tier ' + roman(t) + (c.R.el.chTx ? '，低压负荷——冷机采用6.6 kV' : '') + '）'], ['⌈' + F(lvk) + ' ÷ (' + F(size) + ' × ' + F(ld, 2) + ')⌉ = ' + n + ' duty, arranged as ' + tb.lab, '⌈' + F(lvk) + ' ÷ (' + F(size) + ' × ' + F(ld, 2) + ')⌉ = ' + n + '台工作，配置为' + tb.lab], F(tb.t) + ' × ' + F(size) + ' kVA = ' + tb.lab + (c.R.el.chTx ? ' + ' + c.R.el.chTx.total + ' × ' + F(c.R.el.chTx.kva) + ' kVA 20/6.6 kV' : '')]);
-        steps.push([['PLN tariff | lead time | indicative cost', 'PLN电价 | 工期 | 参考投资'], h.kv >= 70 ? 'I-4 TT / TET' : 'B-3 / I-3 TM', 'Rp ' + F(h.kv >= 70 ? DB.idTariffs[2].eff : DB.idTariffs[0].eff, 1) + '/kWh | ≈ ' + h.lead + ' mo | ' + usd(h.cost)]);
+        steps.push([['PLN tariff | lead time | indicative cost', 'PLN电价 | 工期 | 参考投资'], DB.tariffBasis(h.kv,mva).id, 'Rp ' + F(DB.tariffBasis(h.kv,mva).eff, 2) + '/kWh | ≈ ' + h.lead + ' mo | ' + usd(h.cost)]);
         return steps;
       } },
     tx: { i: [['kva', ['Maximum demand', '最大需量'], 'kVA', 10, 1000000, 10, function (c) { return Math.round(c.R.el.demandKVA); }], tierIn(),
@@ -332,11 +332,11 @@
       a: { sh: { b: B.bessSh, f: function (v) { return Math.round(v.mode) === 1 ? 15 : 10; } }, h: { b: B.bessH, f: function (v) { return Math.round(v.mode) === 1 ? 1 : 2; } } },
       b: { on: { k: 'bessOn', map: [[1, true], [0, false]] }, it: { k: 'itMW' }, sh: { k: 'bessSh', also: BESS_ON }, h: { k: 'bessH', also: BESS_ON } },
       f: function (v, c) {
-        var mw = v.it * v.sh / 100, mwh = mw * v.h, box = Math.ceil(mwh / K.BESS_MWH_BOX), tt = c.R.el.vclass === 'TT';
+        var mw = v.it * v.sh / 100, mwh = mw * v.h, box = Math.ceil(mwh / K.BESS_MWH_BOX), tt = DB.tariffBasis(c.R.el.hv.kv,c.R.el.mva).k===1 || c.R.el.hv.intl || (c.p.ov && c.p.ov.tariffIDR);
         return [[['BESS power', '储能功率'], F(v.it, 1) + ' × ' + F(v.sh) + ' %', Math.round(v.on) ? F(mw, 1) + ' MW' : [F(mw, 1) + ' MW (not in the design)', F(mw, 1) + ' MW（未纳入设计）']], [['Energy', '能量'], F(mw, 1) + ' × ' + F(v.h, 1) + ' h', F(mwh, 1) + ' MWh'],
           [['Containers', '集装箱数'], '⌈' + F(mwh, 1) + ' ÷ ' + K.BESS_MWH_BOX + '⌉', F(box)], [['Yard area (≈ 40 m² each)', '场地面积（每个约40 m²）'], F(box) + ' × 40', F(box * 40) + ' m²'],
           [['Fire separation', '防火间距'], 'NFPA 855 | UL 9540A', ['≥ 3 m between units unless tests show no propagation', '单元间≥3 m（试验证明不蔓延者除外）']],
-          [['Peak-shaving value', '削峰价值'], tt ? 'I-4 TT flat tariff' : 'TM peak / off-peak', tt ? ['none on a flat tariff', '统一电价下无削峰收益'] : ['yes — WBP peak window', '有——高峰时段']],
+          [['Energy shifting scenario', '储能移峰情景'], tt ? ['No assumed price spread','未假设峰谷价差'] : ['5 h peak, 87% round-trip efficiency','高峰5小时，往返效率87%'], tt ? ['No credit estimated','未计入收益'] : ['Delivered kWh × (peak rate − off-peak rate ÷ 0.87)','放电量 ×（峰价 − 非峰价 ÷ 0.87）']],
           [['Indicative CAPEX', '参考投资'], F(mwh * 1000) + ' kWh × USD ' + E.BESS_USD_KWH, usd(mwh * 1000 * E.BESS_USD_KWH)]];
       } },
     air: { i: [['nr', ['Air-cooled racks', '风冷机柜数'], '', 1, 200000, 1, function (c) { return Math.max(1, Math.round(c.R.cool.airKW / Math.max(1, c.R.cap.sd))); }], ['kw', ['Rack load', '机柜负载'], 'kW', 1, 80, .5, function (c) { return c.R.cap.sd; }],

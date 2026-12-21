@@ -6,10 +6,10 @@
 
   /* ------------------------------------------------------------------ */
   { id: 'ME-01', sys: 'ME', cls: 'M', en: 'Water-Cooled Centrifugal Chiller (Oil-Free Magnetic Bearing)', zh: '水冷离心式冷水机组（无油磁悬浮）',
-    fn: ['Produces chilled water for CRAHs/fan walls by rejecting heat to condenser water and cooling towers. Highest efficiency option for large plants in hot-humid climates.',
-         '为精密空调/风墙制取冷冻水，并通过冷却水和冷却塔排热。是湿热地区大型冷站效率最高的方案。'],
-    ty: ['90 – 2,800 RT per unit (data-centre selections 400 – 1,600 RT, 1.4 – 5.6 MW); elevated chilled water 16–20 °C supply; COP ≈ 6.8–7.5 at AHRI 550/590 and ≈ 9.5–11.3 at 20 °C chilled water (≤ 0.37 kW/RT); N+1 or 2N.',
-         '单台90–2,800冷吨（数据中心常用400–1,600冷吨，1.4–5.6 MW）；16–20 °C高温冷冻水供水；AHRI 550/590工况COP约6.8–7.5，20 °C冷冻水时约9.5–11.3（≤0.37 kW/RT）；N+1或2N。'],
+    fn: ['Produces chilled water for CRAHs/fan walls by rejecting heat to condenser water and cooling towers. Compare chiller, pump and tower power and water use at the project weather conditions.',
+         '为精密空调/风墙制取冷冻水，并通过冷却水和冷却塔排热。按项目气象条件比较冷机、水泵和冷却塔耗电及用水量。'],
+    ty: ['An example 400–1,600 RT selection gives 1.4–5.6 MW of cooling. Specify entering and leaving water temperatures, flow, fouling, load and auxiliary power. Ask for certified performance at the selected conditions.',
+         '400–1,600冷吨选型示例对应1.4–5.6 MW制冷量。须注明进出水温、流量、污垢、负荷及辅助用电，要求提供所选工况下的认证性能。'],
     s: [
       ['Oil-free magnetic-bearing or high-efficiency centrifugal compressors with VFD; low-GWP refrigerant (R-1234ze, R-513A or R-515B).', '无油磁悬浮或高效变频离心压缩机；采用低GWP冷媒（R-1234ze、R-513A或R-515B）。'],
       ['Rapid restart: ≤ 3 min to 100% capacity after power restoration (fast-restart feature mandatory for Tier III/IV).', '快速重启：恢复供电后≤3 min达到100%冷量（Tier III/IV必须具备快速重启功能）。'],
@@ -31,7 +31,7 @@
       ['COP at design conditions', '设计工况性能系数COP', 'kW/kW', '≥ 6.5'],
       ['IPLV / NPLV', '综合部分负荷性能系数', 'kW/kW', '≥ 10.0'],
       ['COP at AHRI 550/590 standard conditions', 'AHRI 550/590标准工况COP', 'kW/kW', '≥ 6.4 (≤ 0.55 kW/RT)'],
-      ['COP at data-centre conditions (20/30 °C chilled water, 30/36 °C condenser water)', '数据中心工况COP（冷冻水20/30 °C、冷却水30/36 °C）', 'kW/kW', '≥ 9.5 (≤ 0.37 kW/RT)'],
+      ['COP at data-centre conditions (20/30 °C chilled water, 30/36 °C condenser water)', '数据中心工况COP（冷冻水20/30 °C、冷却水30/36 °C）', 'kW/kW', '9.5 ≈ 0.37 kW/RT (example / 示例)'],
       ['Maximum leaving chilled water / condenser water', '最高冷冻水出水 / 冷却水出水温度', '°C', '≥ 20 / ≥ 40'],
       ['Ride-through / restart / 80 % / 100 % capacity after a power loss', '断电穿越 / 重启 / 80% / 100%冷量时间', 's', '≥ 20 / ≤ 35 / ≤ 90 / ≤ 180'],
       ['Minimum unloading (turndown)', '最小卸载率', '%', '≤ 15'],

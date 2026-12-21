@@ -522,3 +522,12 @@ html.sld-lock { overflow: hidden; }
 .sld-b.on, .sld-b.on:hover { background: var(--deep, #17153f); border-color: var(--deep, #17153f); color: #fff; }
 @media (max-width: 760px) { .sld-view, .sld-box .sld-view { max-height: 68vh; } .sld-info { width: 100%; } }
 @media print { .sld-bar, .sld-note { display: none; } .sld-view { max-height: none; overflow: visible; border: 0; } }
+
+/* Source notes next to the archived bilingual engineering documents. */
+.review-notes{background:#f0f6fb;border:1px solid #d7e5f1;border-radius:12px;padding:16px 20px;margin-bottom:18px;color:#192e4b}
+.review-notes p{margin:4px 0 12px;font-size:.93rem;color:#415678}
+.review-notes details{border-top:1px solid #d5e1ed;padding:.53rem 0;color:#334959;font-size:.9rem;line-height:1.54}
+.review-notes details:last-child{padding-bottom:0}
+.review-notes summary{font-weight:700;color:#233f67;cursor:pointer}
+.review-notes details div{margin:.4rem 0}
+.review-notes a{display:inline-block;margin:.1rem 1.1rem .12rem 0;color:#274bc0;font-weight:650}

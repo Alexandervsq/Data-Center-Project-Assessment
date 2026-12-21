@@ -277,7 +277,7 @@
     return L.principle('pue', 'gauge', ['Energy in, heat out', '能量输入，热量输出'], principleSvg(c), ['Every watt that reaches the IT becomes heat; cooling and losses decide how much more the facility draws — the PUE.', '到达IT的每一瓦都会变成热量；制冷与损耗决定设施需额外消耗多少电能——即PUE。']) +
       L.chips([['firezone', 'fire', ['Fire', '消防']], ['monzone', 'monitor', ['Monitoring', '监控']], ['bldg', 'building', ['Building', '建筑']], ['layout', 'layers', ['Layout study', '布局研究']], ['ops', 'clock', ['Operations', '运维']], ['refs', 'pin', ['Reference projects', '参考项目']]]) +
       L.kpis([['pue', F(R.eff.pue, 2), '', ['Annual PUE', '年均PUE'], ['facility ÷ IT energy', '设施能耗÷IT能耗']],
-        ['tier', F(R.cap.tier.avail, 3), '%', 'Tier ' + roman, ['Uptime example', '可用率示例']],
+        ['tier', 'Tier ' + roman, '', ['Design target','设计目标'], ['Topology only','仅拓扑目标']],
         ['dens', F(R.cap.avgDens, 1), 'kW', ['Average rack', '平均机柜'], [F(R.cap.racks) + ' racks', F(R.cap.racks) + '个机柜']],
         ['mva', F(R.el.mva, 1), 'MVA', ['PLN demand', 'PLN需量'], R.el.hv.kv > 20 ? [R.el.hv.name + ' connection', R.el.hv.name + '接入'] : [R.el.hv.circ + ' × 20 kV feeders', R.el.hv.circ + '路20 kV馈线']]]);
   }
@@ -286,9 +286,9 @@
     h += L.tile(0, 'pue', 'gauge', ['Energy split', '能耗构成'], ['per kWh of IT', '每kWh IT'],
       L.miniBars([[['IT equipment', 'IT设备'], 1, '#3F3CBB', 2], [['Cooling', '制冷'], e.mech, '#0EA5C6', 3], [['Electrical losses', '电气损耗'], e.elec, '#E39B1B', 3], [['Lighting & other', '照明及其他'], e.misc, '#5D6280', 3]], 1, ' kWh') +
       L.note(['Total = PUE <b>' + F(e.pue, 2) + '</b>; a tropical wet-bulb of ≈ 28 °C limits free cooling.', '合计 = PUE <b>' + F(e.pue, 2) + '</b>；热带湿球约28 °C，自然冷却受限。']));
-    h += L.tile(1, 'tier', 'shield', ['Tier & availability', '等级与可用性'], 'Tier ' + X.roman(c.p.tier),
-      L.mtable([['Tier', '等级'], ['Red.', '冗余'], ['Example', '示例'], ['Down/yr', '年停机']], DB.tiers.map(function (x) { return [X.roman(x.n), x.red, x.avail + ' %', x.down[0] + ' ' + x.down[1]]; }), c.p.tier - 1) +
-      L.note(['Cross-referenced to TIA-942 and SNI 8799.', '与TIA-942及SNI 8799对照。']));
+    h += L.tile(1, 'tier', 'shield', ['Tier & resilience','等级与韧性'], 'Tier ' + X.roman(c.p.tier),
+      L.mtable([['Tier', '等级'], ['Red.', '冗余'], ['Maint.','可维护'], ['Fault tol.','容错']], DB.tiers.map(function (x) { return [X.roman(x.n), x.red, x.cm ? '✓' : '–', x.ft ? '✓' : '–']; }), c.p.tier - 1) +
+      L.note(['Redundancy shown as an example. Check the topology.', '冗余仅为示例，需核查拓扑。']));
     var mx = Math.max(sp.ws, sp.elecRoom, sp.mechRoom, sp.support);
     h += L.tile(2, 'space', 'building', ['Building areas', '建筑面积'], [F(sp.gfa) + ' m² GFA', '总' + F(sp.gfa) + ' m²'],
       L.miniBars([[['White space', '白区'], sp.ws, '#3F3CBB'], [['Electrical rooms', '电气房间'], sp.elecRoom, '#E39B1B'], [['Mechanical', '暖通机房'], sp.mechRoom, '#0EA5C6'], [['Support', '辅助区'], sp.support, '#5D6280']], mx, ' m²') +

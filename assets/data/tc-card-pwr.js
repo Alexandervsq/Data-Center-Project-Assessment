@@ -192,9 +192,9 @@
   }
   function right(c) {
     var R = c.R, el = R.el, p = c.p;
-    return L.principle('tier', 'shield', ['Two paths to every rack', '每柜两条路径'], principleSvg(), ['Independent A and B paths feed every dual-corded server, so either path can be maintained — or fail — without stopping the IT.', '独立的A、B路径为每台双电源服务器供电，任一路维护或故障时IT均不中断。']) +
+    return L.principle('tier', 'shield', ['A/B supply example','A/B供电示例'], principleSvg(), ['Dual-corded servers can remain on one live path during maintenance if it can carry the load. Check capacity and shared upstream equipment.', '维护期间若另一路能承担负荷，双电源服务器可继续运行。需核查容量及共用上游设备。']) +
       L.chips([['fuelsys', 'drop', ['Fuel system', '燃油系统']], ['harm', 'wave', ['Harmonics', '谐波']], ['ldb', 'gauge', ['Load banks', '负载箱']], ['cable', 'plug', ['Cables', '电缆']]]) +
-      L.kpis([['tier', F(R.cap.tier.avail, 3), '%', 'Tier ' + X.roman(p.tier), ['Uptime example', '可用率示例']],
+      L.kpis([['tier', 'Tier ' + X.roman(p.tier), '', ['Design target','设计目标'], ['Topology only','仅拓扑目标']],
         ['batt', String(p.upsMin), 'min', ['UPS autonomy', 'UPS后备'], X.bat(c)],
         ['fuel', String(p.fuelH), 'h', ['Fuel autonomy', '燃油自持'], [F(el.fuelL / 1000) + ' m³ diesel', '柴油' + F(el.fuelL / 1000) + ' m³']],
         ['mva', F(el.mva, 1), 'MVA', ['PLN demand', 'PLN需量'], [F(el.demandKW) + ' kW peak', '峰值' + F(el.demandKW) + ' kW']]]);
@@ -221,7 +221,7 @@
     blurb: ['PLN, transformers, generators, UPS, BESS, busway', 'PLN、变压器、发电机、UPS、储能、母线'], badge: ['Electrical power', '电气供电'], basis: 'A05', calc: X.CALC, units: UNITS, faq: FAQ,
     steps: steps,
     gloss: [['PCS', '功率变换系统', 'Power conversion system — the inverter of a BESS.', '储能系统的逆变器。'], ['XLPE', '交联聚乙烯', 'Cross-linked polyethylene cable insulation.', '交联聚乙烯电缆绝缘。'], ['VLF', '超低频', 'Very-low-frequency cable test.', '超低频电缆试验。'], ['LPL', '防雷等级', 'Lightning protection level (IEC 62305).', '防雷保护等级（IEC 62305）。']],
-    sources: [['Uptime Institute Tier Standard: Topology', 'Uptime Institute等级标准：拓扑'], 'ANSI/TIA-942-C', 'IEC 62040-3', 'IEC 62271', 'ISO 8528', ['NFPA 855, UL 9540A', 'NFPA 855、UL 9540A'], ['PLN tariff adjustment Q4 2026', 'PLN 2026年第四季度电价'], ['Assessment engine (DCEngine.K constants)', '评估引擎（DCEngine.K常数）']],
+    sources: [['Uptime Institute Tier Standard: Topology', 'Uptime Institute等级标准：拓扑'], 'ANSI/TIA-942-C', 'IEC 62040-3', 'IEC 62271', 'ISO 8528', ['NFPA 855, UL 9540A', 'NFPA 855、UL 9540A'], ['PLN base schedule · Permen ESDM 7/2024', 'PLN基准电价 · 能矿部2024年第7号令'], ['Assessment engine (DCEngine.K constants)', '评估引擎（DCEngine.K常数）']],
     stage: function (c) {
       var R = c.R, el = R.el, p = c.p;
       card.tag = ['<b>' + F(el.mva, 1) + ' MVA</b> from PLN reaches every rack on two independent paths: transformers ' + el.txLabel + ', generators ' + el.genLabel + ' with <b>' + p.fuelH + ' h</b> fuel, UPS ' + el.upsLabel + ' with <b>' + p.upsMin + ' min</b> ' + (p.battery === 'LI' ? 'LFP' : 'VRLA') + '.',

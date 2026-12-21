@@ -171,7 +171,7 @@
       extra: function (c) {
         var gr = c.R.L.grid;
         return connTable(c) + gimpTable(c) + '<div class="tc-g2"><div><h3>' + L.te(['PLN grid systems', 'PLN电网系统']) + '</h3>' + L.ptable(null, Object.keys(DB.idGrids).map(function (k) { var x = DB.idGrids[k], r = [L.te([x.en, x.zh]), L.te(relTxt(x.rel))]; r.cur = k === gr; return r; })) + '</div>' +
-          '<div><h3>' + L.te(['PLN tariffs used by the assessment', '评估采用的PLN电价']) + '</h3>' + L.ptable([['Class', '类别'], 'LWBP Rp/kWh', ['24/7 blended', '24/7加权']], DB.idTariffs.map(function (x) { return [L.te([x.en, x.zh]), F(x.lwbp, 2), F(x.eff, 1)]; })) + '</div></div>';
+          '<div><h3>' + L.te(['PLN base rates · 5 peak h/day, K = 1.4 where applicable', 'PLN基准电价 · 分时情景每日高峰5小时，K = 1.4']) + '</h3>' + L.ptable([['Class', '类别'], 'LWBP Rp/kWh', ['24/7 blended', '24/7加权']], DB.idTariffs.map(function (x) { return [L.te([x.en, x.zh]), F(x.lwbp, 2), F(x.eff, 2)]; })) + '</div></div>';
       }, calc: 'mva' },
     mvsg: { eq: 'EL-01', more: ['EL-15', 'EL-24', 'EL-25', 'EL-26', 'EL-27', 'EL-28'],
       how: ['Each incoming feeder lands on a metal-enclosed, arc-resistant switchboard (IAC AFLR) with vacuum circuit breakers and protection relays. A bus coupler lets either feeder supply both halves of the board, outgoing breakers feed the transformers, and interlocks prevent unsafe switching.',
@@ -475,12 +475,12 @@
           [['Electricity cost', '电费'], F(fac) + ' MWh × Rp ' + F(v.tar) + '/kWh', rp(cost)],
           [['Saving if PUE were 0.10 lower', 'PUE降低0.10可节省'], F(itE) + ' × 0.10 × Rp ' + F(v.tar), rp(itE * 0.1 * 1000 * v.tar)]];
       } },
-    tier: { i: [['tier', ['Tier', '等级'], '', 1, 4, 1, function (c) { return c.p.tier; }], ['n', ['Duty units needed (N)', '所需工作单元（N）'], ['units', '台'], 1, 60, 1, function (c) { return c.R.el.upsN; }]],
+    tier: { i: [['tier', ['Tier', '等级'], '', 1, 4, 1, function (c) { return c.p.tier; }], ['n', ['Duty units needed (N)', '所需工作单元（N）'], ['units', '台'], 1, 60, 1, function (c) { return c.R.el.upsN; }], ['sla', ['Independent availability example','独立可用性示例'], '%', 90, 100, .001, function(){return 99.9;}]],
       f: function (v) {
-        var tr = DB.tiers[Math.min(3, Math.max(0, Math.round(v.tier) - 1))], r = E.redundancy(Math.round(v.tier), Math.round(v.n), 'ups'), dt = (1 - tr.avail / 100) * 8760;
-        return [[['Uptime example', '可用率示例'], tr.tia + ' | ' + tr.sni, F(tr.avail, 3) + ' %'],
-          [['Downtime per year', '年停机时间'], '(1 − ' + F(tr.avail, 3) + ' %) × 8,760 h', F(dt, 1) + ' h (' + F(dt * 60) + ' min)'],
-          [['Redundancy rule', '冗余规则'], tr.red, E.redLabel(Math.round(v.n), r, 'block')],
+        var tr = DB.tiers[Math.min(3, Math.max(0, Math.round(v.tier) - 1))], r = E.redundancy(Math.round(v.tier), Math.round(v.n), 'ups'), dt = (1 - v.sla / 100) * 8760;
+        return [[['Availability scenario','可用性情景'], ['Independent of Tier','与等级无直接关联'], F(v.sla, 3) + ' %'],
+          [['Downtime per year', '年停机时间'], '(1 − ' + F(v.sla, 3) + ' %) × 8,760 h', F(dt, 3) + ' h (' + F(dt * 60, 1) + ' min)'],
+          [['Example UPS arrangement', 'UPS配置示例'], tr.red, E.redLabel(Math.round(v.n), r, 'block')],
           [['Units installed', '安装台数'], F(v.n) + ' + ' + r, F(v.n + r)],
           [['Concurrently maintainable / fault tolerant', '可同时维护 / 容错'], tr.cm ? 'CM ✓' : 'CM ✗', (tr.ft ? 'FT ✓' : 'FT ✗')]];
       } },
@@ -779,10 +779,10 @@
       body: ['Redundancy is written as N (just enough capacity), N+1 (one spare unit) or 2N (two complete systems). Uptime Tier III requires concurrent maintainability — any component or path can be taken out for maintenance without shutting down the IT; Tier IV adds fault tolerance, so a single failure anywhere does not drop the IT load.',
         '冗余表示为N（容量刚好满足）、N+1（一台备用）或2N（两套完整系统）。Uptime Tier III要求可同时维护——任一组件或路径均可退出维护而不中断IT；Tier IV增加容错，任何单点故障都不会导致IT失电。'],
       formula: ['Downtime per year = (1 − availability) × 8,760 h', '年停机时间 = (1 − 可用性) × 8,760 h'],
-      ex: function (c) { var tr = c.R.cap.tier; return ['Example for Tier ' + roman(c.p.tier) + ': ' + tr.avail + ' % → <b>' + F((1 - tr.avail / 100) * 8760, 1) + ' h/yr</b>. UPS in this basis: ' + c.R.el.upsN + ' duty + ' + c.R.el.upsR + ' (' + c.R.el.upsLabel + '); generators ' + c.R.el.genLabel + '; transformers ' + c.R.el.txLabel + '.',
-        'Tier ' + roman(c.p.tier) + '示例：' + tr.avail + ' % → <b>' + F((1 - tr.avail / 100) * 8760, 1) + ' h/年</b>。本基准UPS：' + c.R.el.upsN + '台工作 + ' + c.R.el.upsR + '台（' + c.R.el.upsLabel + '）；发电机' + c.R.el.genLabel + '；变压器' + c.R.el.txLabel + '。']; },
+      ex: function (c) { return ['A separate 99.9% availability assumption allows <b>8.76 h</b> in a 365-day year. Tier describes topology. The study uses '+c.R.el.upsN+' duty UPS units and '+c.R.el.upsR+' spare.',
+        '独立假设可用率为99.9%，则365天内允许中断<b>8.76小时</b>。Tier描述拓扑。本方案UPS工作'+c.R.el.upsN+'台，备用'+c.R.el.upsR+'台。']; },
       visual: function () { return IV.twoN(); },
-      table: function (c) { return '<div><h3>' + L.te(['Tier cross-reference (knowledge base)', '等级对照（知识库）']) + '</h3>' + L.ptable(['Uptime', ['Redundancy', '冗余'], ['Availability', '可用性'], 'TIA-942', 'SNI 8799', 'EN 50600', 'GB 50174'], DB.tiers.map(function (x) { var r = [L.te([x.en, x.zh]), x.red, x.avail + ' %', x.tia, x.sni, x.en50600, L.e(x.gb)]; r.cur = x.n === c.p.tier; return r; })) + '</div>'; } },
+      table: function (c) { return '<div><h3>' + L.te(['Infrastructure topology','基础设施拓扑']) + '</h3>' + L.ptable(['Uptime', ['Example','示例'], ['Concurrent maintenance','可同时维护'], ['Fault tolerant','容错']], DB.tiers.map(function (x) { var r = [L.te([x.en, x.zh]), x.red, x.cm ? '✓' : '—', x.ft ? '✓' : '—']; r.cur = x.n === c.p.tier; return r; })) + '</div>'; } },
     dens: { title: ['Rack density & IT capacity', '机柜密度与IT容量'],
       body: ['The design IT load divided by the average rack density gives the number of racks, and the density decides the cooling: air (CRAH or fan walls) up to ≈ 25 kW, rear-door coolers to ≈ 75 kW, and direct liquid cooling beyond ≈ 40 kW for GPU racks. A small share of high-density racks raises the average quickly.',
         '设计IT负载除以平均机柜功率即得机柜数量，而功率密度决定制冷方式：约25 kW以内采用风冷（精密空调或风墙），约75 kW以内可用背板换热，GPU机柜约40 kW以上采用冷板液冷。少量高密度机柜即可迅速拉高平均值。'],

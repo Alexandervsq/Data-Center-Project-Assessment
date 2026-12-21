@@ -42,7 +42,7 @@
     m('P', 'batt', ['Batteries', '蓄电池'], F(el.battKWh) + ' kWh | ' + p.upsMin + ' min | ' + (p.battery === 'LI' ? 'LFP' : 'VRLA'));
     m('P', 'bess', ['BESS', '储能'], el.bess ? F(el.bess.mw, 1) + ' MW / ' + F(el.bess.mwh, 1) + ' MWh' : '–');
     m('P', 'pq', ['Grid impact: harmonic TDD | AI voltage step', '电网影响：谐波TDD | AI电压阶跃'], R.gimp ? F(R.gimp.tdd, 1) + ' % / ' + F(R.gimp.tddLimit, 1) + ' % | ' + F(R.gimp.dvAi, 2) + ' %' + (R.gimp.ahf ? ' | AHF' : '') : '–');
-    m('P', 'tar', ['PLN tariff', 'PLN电价'], 'Rp ' + F(p.tariffIDR, 1) + '/kWh | ' + (el.vclass === 'TT' ? 'I-4 TT' : 'TM'));
+    m('P', 'tar', ['PLN tariff', 'PLN电价'], 'Rp ' + F(p.tariffIDR, 1) + '/kWh | ' + (p.ov && p.ov.tariffIDR ? 'Input' : DB.tariffBasis(el.hv.kv,el.mva).id));
     m('W', 'it', ['IT load', 'IT负载'], F(c.itMW, 2) + ' MW');
     m('W', 'racks', ['Racks (standard + high-density)', '机柜（标准+高密度）'], F(c.racks) + ' (' + F(c.stdR) + ' + ' + F(c.hdR) + ')');
     m('W', 'dens', ['Rack density average / maximum', '机柜密度 平均/最大'], F(c.avgDens, 1) + ' / ' + F(c.maxDens, 0) + ' kW');

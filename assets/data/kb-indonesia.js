@@ -25,13 +25,26 @@
     PAP: { en: 'Papua island systems', zh: '巴布亚岛屿电网', rel: 'low', d: ['Isolated systems; logistics and grid capacity are major constraints.', '孤立电网；物流及电网容量为主要制约。'] }
   };
 
-  /* PLN tariffs (non-subsidised, unchanged since 2022; quoted for Q4 2026). Effective = LWBP blended with WBP (K≈1.4) for a flat 24/7 load. */
+  /* Permen ESDM 7/2024, annexes III and IV, pp.13–14. Base energy
+     blocks are distinct from the excess reactive-energy charge in Rp/kVArh.
+     The tariff class, billing period, WBP hours and K require a site contract. */
+  D.tariffSource = 'https://jdih.esdm.go.id/common/dokumen-external/Permen%20ESDM%20Nomor%207%20Tahun%202024.pdf#page=13';
+  D.tariffExample = {peakHours:5, multiplier:1.4, roundTrip:.87};
+  function rate(id,en,zh,base,tou) {
+    var k=tou?D.tariffExample.multiplier:1, peak=tou?D.tariffExample.peakHours:0;
+    return {id:id,en:en,zh:zh,lwbp:base,k:k,peakHours:peak,
+      eff:Math.round(base*(1+(k-1)*peak/24)*100+1e-7)/100};
+  }
   D.idTariffs = [
-    { id: 'B3TM', en: 'B-3 / TM — business, MV > 200 kVA', zh: 'B-3/中压——商业用电>200 kVA', lwbp: 1114.74, k: 1.4, eff: 1207.6 },
-    { id: 'I3TM', en: 'I-3 / TM — industrial, MV > 200 kVA', zh: 'I-3/中压——工业用电>200 kVA', lwbp: 1114.74, k: 1.4, eff: 1207.6 },
-    { id: 'I4TT', en: 'I-4 / TT — industrial, HV ≥ 30,000 kVA', zh: 'I-4/高压——工业用电≥30,000 kVA', lwbp: 996.74, k: 1, eff: 996.74 }
+    rate('B3TM','B-3 / TM or TT · business > 200 kVA','B-3 / 中压或高压 · 商业用电 > 200 kVA',1035.78,true),
+    rate('I3TM','I-3 / TM · industry > 200 to < 30,000 kVA','I-3 / 中压 · 工业用电 > 200 且 < 30,000 kVA',1035.78,true),
+    rate('I4TT','I-4 / TT · industry ≥ 30,000 kVA','I-4 / 高压 · 工业用电 ≥ 30,000 kVA',996.74,false)
   ];
-  D.idFx = 17900; /* IDR per USD — BI JISDOR ≈ 17,917 (6 Oct 2026); editable in the tool */
+  // Benchmark for price screening only. A project's actual PLN category may differ.
+  D.tariffBasis = function(kv,mva) {
+    return D.idTariffs[kv>=70&&mva>=30 ? 2 : kv<70&&mva>.2&&mva<30 ? 1 : 0];
+  };
+  D.idFx = 17900; /* Editable scenario assumption in IDR/USD. */
   D.idRec = 35000; /* PLN Renewable Energy Certificate, IDR per MWh (reported 2025 list price) */
   D.idGridEF = 0.79; /* tCO2e/MWh, indicative national average */
 

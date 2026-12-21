@@ -85,7 +85,7 @@
   function defaults() {
     return {
       name: 'New Data Center Project', loc: 'JB-BKS', type: 'COLO', crit: 'business', sizing: 'mw', itMW: 10, racks: 1000,
-      siteArea: 0, gridMVA: 0, tariffIDR: 1207.6, fx: DB.idFx || 17900, startYear: new Date().getFullYear(), ov: {}
+      siteArea: 0, gridMVA: 0, tariffIDR: DB.idTariffs[0].eff, fx: DB.idFx || 17900, startYear: new Date().getFullYear(), ov: {}
     };
   }
 
@@ -168,7 +168,7 @@
     return c.maxDens;
   }
   function coolingMatrix(p) {
-    var L = loc(p.loc), cap = capacity(p), fx = num(p.fx, 17900), tariff = num(p.tariffIDR, 1207.6) / fx;
+    var L = loc(p.loc), cap = capacity(p), fx = num(p.fx, 17900), tariff = num(p.tariffIDR, DB.idTariffs[0].eff) / fx;
     var sp0 = plat(p.stdPlat), hp0 = plat(p.hdPlat);
     return DB.cooling.map(function (c) {
       var m = pueModel(c.id, p, cap, L);
@@ -782,8 +782,14 @@
     var occ = clamp(num(p.targetOcc, 90), 10, 100) / 100;
     var energyMWh = itKW * occ * 8760 * pueAt(occ) / 1000;
     var recUSD = energyMWh * clamp(p.renewable, 0, 100) / 100 * (DB.idRec || 35000) / p.fx;
-    var bessSave = 0;
-    if (bess && vclass === 'TM') bessSave = bess.mw * 1000 * Math.min(bess.h, 5) * 365 * (1114.74 * 0.4 / p.fx) * 0.87;
+    // Daily time shifting. Price the charging energy including losses. A flat
+    // or owner-entered blended price alone provides no defensible WBP spread.
+    var bessSave = 0, rate = DB.tariffBasis(hv.kv,mva);
+    if (bess && rate.k>1 && !hv.intl && !(p.ov && p.ov.tariffIDR) && Math.abs(p.tariffIDR-rate.eff)<.01) {
+      var eta=DB.tariffExample.roundTrip;
+      var dailyDelivered=Math.min(bess.mwh,Math.min(bess.mw,energyMWh/8760)*rate.peakHours);
+      bessSave=dailyDelivered*1000*365*Math.max(0,rate.lwbp*(rate.k-1/eta))/p.fx;
+    }
     var opex = { energy: energyMWh * 1000 * tariff, maint: 0.012 * facility + (bess ? 0.015 * bessCapex : 0), staff: fte * p.staffCost, insurance: 0.0025 * facility,
                  water: M.waterDay * 365 * p.waterPrice, other: 0.0025 * facility, rec: recUSD, bessSave: -bessSave };
     opex.total = opex.energy + opex.maint + opex.staff + opex.insurance + opex.water + opex.other + opex.rec + opex.bessSave;
@@ -1072,7 +1078,7 @@
     if (me.chN && R.cool.airTech === 'ACCH') add('ME-02', me.chN + me.chR, 'no.', fmt(me.chSize, 0) + ' kW', me.chLabel);
     if (me.ctN) add('ME-03', me.ctN + me.ctR, 'cells', fmt(me.rejKW / me.ctN, 0) + ' kW', redLabel(me.ctN, me.ctR));
     if (me.pumps) add('ME-04', me.pumps, 'no.', '', 'CHW' + (R.cool.airTech === 'WCCH' ? ' + CW' : ''));
-    if (me.tesM3) add('ME-06', Math.max(1, ceil(me.tesM3 / 400)), 'tanks', fmt(me.tesM3, 0) + ' m³ total', '10 min');
+    if (me.tesM3) add('ME-06', Math.max(1, ceil(me.tesM3 / 400)), 'tanks', fmt(me.tesM3, 0) + ' m³ total', fmt(me.tesS / 60, 1) + ' min');
     if (me.term) add(me.term.id, me.term.n + me.term.r, 'no.', (me.term.cap || me.term.size) + ' kW', redLabel(me.term.n, me.term.r, 'term') + (me.term.cap && me.term.cap !== me.term.size ? ' | server ΔT ' + fmt(me.cp.airDT, 0) + ' K' : ''), redLabel(me.term.n, me.term.r) + (me.term.cap && me.term.cap !== me.term.size ? ' | 服务器温差' + fmt(me.cp.airDT, 0) + ' K' : ''));
     if (me.rdhx) add('ME-11', me.rdhx, 'no.', '≈ ' + fmt(c.hd, 0) + ' kW racks', 'Rear-door HX on high-density racks');
     if (me.iecN) add('ME-14', me.iecN + me.iecR, 'modules', '400 kW', redLabel(me.iecN, me.iecR));
