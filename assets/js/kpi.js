@@ -88,7 +88,8 @@
     return out;
   }
   function valText(r) { return r.v === null ? Lt('Not measured yet', '尚未测量') : F(r.v, r.d); }
-  function unitText(u) { return u === 'score/kW' ? Lt(u, '分/kW') : u; }
+  var UZ = { 'score/kW': '分/kW', 'class': '级', 'years': '年', '%/yr': '%/年' };
+  function unitText(u) { return UZ[u] ? Lt(u, UZ[u]) : u; }
 
   /* how a value is written once twelve months are measured */
   function designation(sym, date, v, unit) { return sym + ' (' + date + ') = ' + v + (unit && unit !== '–' ? ' ' + unit : ''); }
@@ -182,12 +183,18 @@
     meters(R, k).forEach(function (m) { rows.push([m.pt, Lt(m.name[0], m.name[1]), Lt(m.dev[0], m.dev[1]), m.n, plain(m.kpi), Lt(USE[m.use][0], USE[m.use][1])]); });
     rows.push([]); rows.push([Lt('KPI guarantees', '指标保证值')]);
     rows.push([Lt('No.', '序号'), Lt('Description', '描述'), Lt('Unit', '单位'), Lt('Required', '要求值'), Lt('Guaranteed', '保证值'), Lt('Remarks', '备注')]);
-    var n = 0; guarantees(R, k).forEach(function (r) { rows.push(r.g ? ['', Lt(r.g[0], r.g[1])] : [++n, Lt(r[0], r[1]), r[2], r[3], '', '']); });
+    var n = 0; guarantees(R, k).forEach(function (r) { rows.push(r.g ? ['', Lt(r.g[0], r.g[1])] : [++n, Lt(r[0], r[1]), unitText(r[2]), r[3], '', '']); });
     return rows;
   }
 
   /* ================================================================== drawing: boundary and measuring points */
+  var DW = 926, DH = 416;
   function diagram(cat) {
+    return '<div class="tblw">' + diagramSVG(cat).replace('<svg ', '<svg class="diagram" style="min-width:760px" ') + '</div>' +
+      '<div class="legend">' + FLOWS.map(function (q) { return '<span><i style="background:' + q[0] + '"></i>' + L(q[1], q[2]) + '</span>'; }).join('') + '</div>';
+  }
+  var FLOWS = [['#3f3cbb', 'Electricity', '电能'], ['#c2410c', 'Heat', '热量'], ['#0b8fae', 'Water', '水'], ['#5d6280', 'Fuel', '燃油']];
+  function diagramSVG(cat) {
     var s = '', INK = '#161936', MUT = '#5d6280', PW = '#3f3cbb', HT = '#c2410c', WT = '#0b8fae';
     function txt(x, y, t, o) { o = o || {}; s += '<text x="' + x + '" y="' + y + '" text-anchor="' + (o.a || 'middle') + '" font-size="' + (o.s || 12) + '" font-weight="' + (o.w || 600) + '" fill="' + (o.c || INK) + '">' + g.esc(t) + '</text>'; }
     function box(x, y, w, h, lines, c, st) { s += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="9" fill="' + c + '" stroke="' + st + '" stroke-width="1.5"/>'; lines.forEach(function (t, i) { txt(x + w / 2, y + h / 2 + 4 + (i - (lines.length - 1) / 2) * 15, t); }); }
@@ -217,8 +224,7 @@
     pt(130, 88, 'A'); pt(220, 144, 'B'); pt(442, 88, 'C', cat === 1); pt(606, 88, 'D', cat === 2); pt(750, 88, 'E', cat === 3); pt(382, 199, 'F'); pt(780, 199, 'G'); pt(520, 344, 'H'); pt(612, 344, 'H'); pt(704, 344, 'J'); pt(130, 199, 'K');
 
     if (cat) txt(cat === 1 ? 442 : (cat === 2 ? 606 : 750), 134, Lt('IT energy', 'IT电量'), { s: 11.5, w: 700, c: '#9a3412' });
-    return '<div class="tblw"><svg class="diagram" style="min-width:760px" viewBox="0 0 926 416" role="img" aria-label="' + g.esc(Lt('Measuring points A to K at and inside the data center boundary', '数据中心边界及内部的测点A至K')) + '">' + s + '</svg></div>' +
-      '<div class="legend"><span><i style="background:' + PW + '"></i>' + L('Electricity', '电能') + '</span><span><i style="background:' + HT + '"></i>' + L('Heat', '热量') + '</span><span><i style="background:' + WT + '"></i>' + L('Water', '水') + '</span><span><i style="background:' + MUT + '"></i>' + L('Fuel', '燃油') + '</span></div>';
+    return '<svg viewBox="0 0 ' + DW + ' ' + DH + '" role="img" aria-label="' + g.esc(Lt('Measuring points A to K at and inside the data center boundary', '数据中心边界及内部的测点A至K')) + '">' + s + '</svg>';
   }
 
   /* designed PUE against IT load, one series with the target as a dashed line */
@@ -307,13 +313,94 @@
 
     var n = 0;
     html += '<div class="card">' + h.ptitle('KPI guarantees for the contract', '合同用指标保证表') + '<div class="tblw"><table class="t"><thead><tr><th>' + L('No.', '序号') + '</th><th>' + L('Description', '描述') + '</th><th>' + L('Unit', '单位') + '</th><th>' + L('Required', '要求值') + '</th><th>' + L('Guaranteed', '保证值') + '</th></tr></thead><tbody>' +
-      guarantees(R, k).map(function (r) { if (r.g) return '<tr class="grp"><td colspan="5">' + L(r.g[0], r.g[1]) + '</td></tr>'; n++; return '<tr><td>' + n + '</td><td>' + L(r[0], r[1]) + '</td><td class="nowrap">' + g.esc(r[2]) + '</td><td class="req-col">' + g.esc(r[3]) + '</td><td class="bid-col"></td></tr>'; }).join('') + '</tbody></table></div>' +
+      guarantees(R, k).map(function (r) { if (r.g) return '<tr class="grp"><td colspan="5">' + L(r.g[0], r.g[1]) + '</td></tr>'; n++; return '<tr><td>' + n + '</td><td>' + L(r[0], r[1]) + '</td><td class="nowrap">' + g.esc(unitText(r[2])) + '</td><td class="req-col">' + g.esc(r[3]) + '</td><td class="bid-col"></td></tr>'; }).join('') + '</tbody></table></div>' +
       '<div class="small muted" style="margin-top:6px">' + L('The standards set no limits, so the required values are the design values of this project. Agree the tolerance and the weather correction in the contract, and prove the part loads with load banks.', '标准不规定限值，要求值取自本项目设计值。允差及气象修正方法应在合同中约定，部分负荷性能通过假负载试验验证。') + '</div></div>';
 
     html += '<div class="card">' + h.ptitle('How to report the first full year', '首个完整年度的报告写法') + '<p class="mono" style="line-height:1.9">' +
       [['PUE' + SUBN[c], '–', F(k.pue, 2)], ['CER', '–', F(k.cer, 2)], ['WUE' + SUBN[1], 'm³/MWh', F(k.wue1, 2)], ['CUE' + SUBN[1], 'kg CO₂/kWh', F(k.cue1, 2)], ['REF', '–', F(k.ref, 2)], ['ERF', '–', F(k.erf, 2)]].map(function (q) { return g.esc(designation(q[0], k.year + '-12-31', q[2], q[1])); }).join('<br>') + '</p>' +
       '<div class="small muted">' + L('The date is the last day of the twelve months. Name the site and its boundary with the values. The numbers above are the design values.', '日期为12个月周期的最后一天，并须注明数据中心及其边界。以上数字为设计值。') + '</div></div>';
     return html + h.eqLinks(['MC-06', 'MC-02', 'MC-03', 'ME-23', 'EL-14', 'EL-13']);
+  }
+
+  /* ================================================================== section of the proposal report: pushes blocks of the report's document model.
+     sub: 1 marks blocks in which X_Y is printed with a subscript; a table row {g: text} is a group heading */
+  function report(x, B, wrap) {
+    var R = x.R, p = x.p, k = compute(R), c = k.cat, tg = num(p.targetPUE, 0), at = L0(CATN[c]);
+    function L0(q) { return Lt(q[0], q[1]); }
+    function add(b) { b.sub = 1; B.push(b); }
+    function h2(en, zh) { add({ t: 'h2', text: Lt(en, zh) }); }
+    function para(en, zh) { add({ t: 'p', text: Lt(en, zh) }); }
+    function table(head, rows, widths, nums) { add({ t: 'table', head: head.map(L0), rows: rows, widths: widths, num: nums || [] }); }
+    var st = statement(R, k);
+    para('Design values to ISO/IEC 30134 for an IT load of ' + k.load + ' %. IT energy is read at the ' + CATN[c][0] + ' (PUE category ' + c + '). The other sections give the PUE at full load, measured at the IT equipment.',
+      '按ISO/IEC 30134计算的设计值，IT负载' + k.load + '%，IT电量在' + CATN[c][1] + '计量（PUE类别' + c + '）。其他章节所示为满负荷且在IT设备输入端计量的PUE。');
+    table([['Symbol', '符号'], ['KPI', '指标'], ['Value', '数值'], ['Unit', '单位'], ['Calculation', '计算'], ['Standard', '标准']],
+      st.map(function (r) { return [r.sym, L0(r.name), valText(r), r.unit === '–' ? '–' : unitText(r.unit), L0(r.calc), 'ISO/IEC 30134-' + r.part]; }), [10, 26, 14, 13, 23, 14], [2]);
+    add({ t: 'bullets', items: st.filter(function (r) { return r.note && r.id !== 'PUE'; }).map(function (r) { return r.sym + Lt(': ', '：') + L0(r.note); }) });
+    h2('PUE by measuring category and IT load', '各计量类别及IT负载下的PUE');
+    table([['Category', '类别'], ['IT energy read at', 'IT电量计量位置'], ['25 %', '25%'], ['50 %', '50%'], ['75 %', '75%'], ['100 %', '100%'], [k.load + ' %', k.load + '%']],
+      [1, 2, 3].map(function (q) { return ['dPUE_' + q + (q === c ? Lt(' (chosen)', '（采用）') : ''), L0(CATN[q])].concat([0.25, 0.5, 0.75, 1].map(function (u) { return F(k.at(u, q), 3); })).concat([F(k.pueBy[q], 3)]); }), [18, 32, 10, 10, 10, 10, 10], [2, 3, 4, 5, 6]);
+    B.push({ t: 'chart', svg: wrap(loadChart(R, k)), w: 560, h: 236, cap: Lt('Designed PUE against IT load, ', '设计PUE随IT负载的变化，') + 'dPUE' + SUBN[c] + (tg > 0 ? Lt('; dashed: target ', '；虚线为目标值') + F(tg, 2) : '') });
+    h2('Energy in a year', '全年能耗');
+    var pp = { CO: k.pCool, LO: k.pLoss, OT: k.pMisc };
+    table([['Use', '用途'], ['MWh a year', 'MWh/年'], ['%', '%'], ['pPUE', 'pPUE']], parts(k).map(function (q) { return [L0(q[1]), en(q[2]), F(q[2] / k.edc * 100, 1), pp[q[0]] ? F(pp[q[0]], 3) : '–']; }).concat([[Lt('Total', '合计'), en(k.edc), '100', 'PUE ' + F(k.pue, 2)]]), [40, 22, 16, 22], [1, 2, 3]);
+    h2('Measuring points', '测点布置');
+    B.push({ t: 'chart', svg: wrap(diagramSVG(c)), w: DW, h: DH, cap: FLOWS.map(function (q, i) { return Lt(['blue', 'orange', 'turquoise', 'grey'][i] + ' = ' + q[1].toLowerCase(), ['蓝色', '橙色', '青色', '灰色'][i] + '为' + q[2]); }).join(Lt(', ', '，')) });
+    table([['Point', '测点'], ['Location', '位置'], ['Device', '装置'], ['Quantity', '数量'], ['KPI', '指标'], ['Use', '用途'], ['Specification', '技术规范']],
+      meters(R, k).map(function (m) { return [m.pt, L0(m.name), L0(m.dev), F(m.n), m.kpi, Lt(USE[m.use][0], USE[m.use][1]), m.ids.join(', ')]; }), [7, 28, 21, 9, 13, 11, 11], [3]);
+    h2('Checks against the standards', '标准符合性检查');
+    table([['Status', '状态'], ['Finding', '结论'], ['Reference', '依据']], checks(R, k).map(function (q) { return [Lt(ST[q.st][0], ST[q.st][1]), L0(q.t), q.ref]; }), [16, 60, 24]);
+    h2('KPI guarantees for the contract', '合同用指标保证表');
+    var n = 0;
+    table([['No.', '序号'], ['Description', '描述'], ['Unit', '单位'], ['Required', '要求值'], ['Guaranteed', '保证值']], guarantees(R, k).map(function (r) { if (r.g) return { g: L0(r.g) }; n++; return [String(n), Lt(r[0], r[1]), unitText(r[2]), r[3], '']; }), [7, 45, 14, 16, 18]);
+    para('The standards set no limits, so the required values are the design values of this project. Agree the tolerance and the weather correction in the contract, and prove the part loads with load banks. Follow the KPIs of this site over time and do not use them to rank data centers.',
+      '标准不规定限值，要求值取自本项目设计值。允差及气象修正方法应在合同中约定，部分负荷性能通过假负载试验验证。各项指标仅用于跟踪本数据中心的变化，不得用于数据中心排名。');
+  }
+
+  /* ================================================================== Excel sheet for the monthly meter readings: 36 months, KPIs over the last twelve months by formula */
+  function logSheet(wb, x, name) {
+    var R = x.R, k = compute(R), c = k.cat, ws = wb.addWorksheet(name, { views: [{ state: 'frozen', xSplit: 1, ySplit: 9 }] }), top = 10, N = 36;
+    var IN = [
+      ['A', ['Grid electricity, MWh', '电网电量，MWh'], k.gridMWh], ['B', ['Generators, MWh', '发电机电量，MWh'], 0], ['B', ['Solar, MWh', '光伏电量，MWh'], k.pv], ['A', ['Exported, MWh', '外送电量，MWh'], k.pv - k.pvUsed],
+      [['', 'C', 'D', 'E'][c], ['IT energy, MWh', 'IT电量，MWh'], k.eit], ['F', ['Cooling electricity, MWh', '制冷用电，MWh'], k.eCool], ['G', ['Heat removed, MWh', '散热量，MWh'], k.heat],
+      ['H', ['Water supplied, m³', '进水量，m³'], k.water], ['H', ['Water passed on for reuse, m³', '外送回用水，m³'], k.water * k.wrf], ['J', ['Heat used outside, MWh', '场外利用热量，MWh'], k.reuse],
+      ['–', ['Renewable energy, certificates retired, MWh', '绿证已注销的可再生能源，MWh'], k.pvUsed + k.cert], ['K', ['Diesel to supply the site, L', '供电用柴油，L'], 0],
+      ['K', ['Diesel for tests, L', '试验用柴油，L'], k.genT * 1000 / I.EF.diesel], ['K', ['Refrigerant leaks, t CO₂e', '冷媒泄漏，t CO₂e'], k.refT]];
+    var HEAD = '2A2785';
+    ws.columns = [{ width: 17 }].concat(IN.map(function () { return { width: 14 }; })).concat([{ width: 14 }, { width: 13 }], [1, 2, 3, 4, 5, 6, 7, 8].map(function () { return { width: 11 }; }));
+    function put(a, v, f) { var cl = ws.getCell(a); cl.value = v; if (f) Object.assign(cl, f); return cl; }
+    put('A1', Lt('KPI log: monthly meter readings to ISO/IEC 30134', '指标台账：ISO/IEC 30134月度表计读数')).font = { bold: true, size: 14, color: { argb: 'FF' + HEAD } };
+    put('A2', Lt('Fill in the light cells once a month. The KPIs on the right appear after twelve months and then always cover the last twelve months. The PUE of a single month is an interim value (iPUE).', '每月填写浅色单元格。右侧指标在满12个月后显示，并始终统计最近12个月。单月PUE为阶段性数值（iPUE）。'));
+    var par = [[Lt('First month', '首月'), new Date(Date.UTC(k.year, 0, 1)), 'yyyy-mm'], [Lt('Grid factor, kg CO₂e/kWh', '电网因子，kg CO₂e/kWh'), k.gef, '0.00'], [Lt('Diesel factor, kg CO₂e/L', '柴油因子，kg CO₂e/L'), I.EF.diesel, '0.000'], [Lt('PUE category', 'PUE类别'), c, '0']];
+    par.forEach(function (q, i) { var r = 3 + i; put('A' + r, q[0]).alignment = { wrapText: false }; ws.mergeCells('A' + r + ':B' + r); inCell(put('C' + r, q[1], { numFmt: q[2] })); });
+    put('D6', Lt(CATN[c][0], CATN[c][1]));
+    function inCell(cl) { cl.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF7E0' } }; cl.border = { bottom: { style: 'hair', color: { argb: 'FFC6CAE0' } }, right: { style: 'hair', color: { argb: 'FFC6CAE0' } } }; cl.protection = { locked: false }; return cl; }
+    function headCell(cl) { cl.font = { bold: true, color: { argb: 'FFFFFFFF' } }; cl.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + HEAD } }; cl.alignment = { wrapText: true, vertical: 'middle', horizontal: 'center' }; return cl; }
+    var OUT = [Lt('Total energy, MWh', '总能耗，MWh'), Lt('PUE of the month (interim)', '单月PUE（阶段性）'), 'PUE' + SUBN[c], 'CER', 'WUE' + SUBN[1] + ', m³/MWh', 'WUE' + SUBN[2] + ', m³/MWh', 'CUE' + SUBN[1] + ', kg/kWh', 'CUE' + SUBN[2] + ', kg/kWh', 'REF', 'ERF'];
+    var H = 7; ws.getRow(H).height = 78;
+    [Lt('Month', '月份')].concat(IN.map(function (q) { return Lt(q[1][0], q[1][1]); }), OUT).forEach(function (t, i) { headCell(ws.getRow(H).getCell(i + 1)).value = t; });
+    var pt = ws.getRow(H + 1); [Lt('Measuring point', '测点')].concat(IN.map(function (q) { return q[0]; }), ['', '']).forEach(function (t, i) { var cl = pt.getCell(i + 1); cl.value = t; cl.font = { italic: true, color: { argb: 'FF5D6280' } }; cl.alignment = { horizontal: i ? 'center' : 'left' }; });
+    pt.getCell(IN.length + 4).value = Lt('last 12 months', '最近12个月'); pt.getCell(IN.length + 4).font = { italic: true, color: { argb: 'FF5D6280' } };
+    /* column letters: B grid, C generators, D solar, E exported, F IT, G cooling, H heat, I water, J water out, K heat used, L renewable, M diesel, N test diesel, O refrigerant, P total, Q month, R… KPIs */
+    var res = [k.edc, k.pue, k.pue, k.cer, k.wue1, k.wue2, k.cue1, k.cue2, k.ref, k.erf];
+    function kpis(r, a) { /* sums from row a to row r */
+      function s(l) { return a === r ? l + r : 'SUM(' + l + a + ':' + l + r + ')'; }
+      return [s('P') + '/' + s('F'), s('H') + '/' + s('G'), s('I') + '/' + s('F'), '(' + s('I') + '-' + s('J') + ')/' + s('F'), '(' + s('B') + '*$C$4+' + s('M') + '*$C$5/1000)/' + s('F'),
+              '(' + s('B') + '*$C$4+(' + s('M') + '+' + s('N') + ')*$C$5/1000+' + s('O') + ')/' + s('F'), 'MIN(1,' + s('L') + '/' + s('P') + ')', s('K') + '/' + s('P')];
+    }
+    function fill(r, formulas, results) { formulas.forEach(function (f, i) { var cl = ws.getRow(r).getCell(IN.length + 2 + i); cl.value = results ? { formula: f, result: results[i] } : { formula: f, result: '' }; cl.numFmt = i ? '0.00' : '#,##0'; if (i > 1) cl.font = { bold: true }; }); }
+    var d = H + 2; put('A' + d, Lt('Design year', '设计年')).font = { bold: true };
+    IN.forEach(function (q, i) { var cl = ws.getRow(d).getCell(i + 2); cl.value = Math.round(q[2] * 10) / 10; cl.numFmt = '#,##0'; });
+    fill(d, ['B9+C9+D9-E9', 'P9/F9'].concat(kpis(9, 9)), res);
+    ws.getRow(d).eachCell(function (cl) { cl.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6E7FA' } }; });
+    for (var i = 0; i < N; i++) {
+      var r = top + i, a = r - 11;
+      var m = put('A' + r, { formula: i ? 'EDATE(A' + (r - 1) + ',1)' : '$C$3', result: new Date(Date.UTC(k.year, i, 1)) }); m.numFmt = 'yyyy-mm'; m.alignment = { horizontal: 'left' };
+      IN.forEach(function (q, j) { inCell(ws.getRow(r).getCell(j + 2)).numFmt = '#,##0'; });
+      fill(r, ['IF(F' + r + '="","",B' + r + '+C' + r + '+D' + r + '-E' + r + ')', 'IF(N(F' + r + ')>0,P' + r + '/F' + r + ',"")'].concat(i < 11 ? [] : kpis(r, a).map(function (f) { return 'IF(COUNT(F' + a + ':F' + r + ')<12,"",IFERROR(' + f + ',""))'; })));
+    }
+    ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 };
+    return ws;
   }
 
   /* ================================================================== calculator from meter readings (knowledge base) */
@@ -405,5 +492,5 @@
   }
 
   g.DCKPI = { A: A, CATN: CATN, sub: sub, plain: plain, S: S, compute: compute, statement: statement, valText: valText, unitText: unitText, designation: designation, meters: meters, USE: USE, checks: checks, ST: ST, guarantees: guarantees, csvRows: csvRows, parts: parts,
-              diagram: diagram, loadChart: loadChart, balance: balance, page: page, kb: kb, calc: calc, V0: V0 };
+              diagram: diagram, diagramSVG: diagramSVG, loadChart: loadChart, balance: balance, page: page, report: report, logSheet: logSheet, kb: kb, calc: calc, V0: V0 };
 })(window);
