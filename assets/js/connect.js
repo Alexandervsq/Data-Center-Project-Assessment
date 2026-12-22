@@ -25,7 +25,7 @@
   function usd(v) { return v >= 1e9 ? 'USD ' + F(v / 1e9, 2) + ' B' : (v >= 1e6 ? 'USD ' + F(v / 1e6, 1) + ' M' : 'USD ' + F(v / 1e3, 0) + ' k'); }
   var MG = { P: ['Power path', '供电路径'], W: ['White space & IT', '白区与IT'], C: ['Cooling', '制冷'], F: ['Fire | security | monitoring', '消防·安防·监控'], B: ['Building, cost & schedule', '建筑、投资与工期'] };
   function metrics(x) {
-    var R = x.R, p = x.p, el = R.el, hv = el.hv, me = R.me, sp = R.sp, c = R.cap, fs = R.fs, M = [];
+    var R = x.R, p = x.p, el = R.el, hv = el.hv, me = R.me, sp = R.sp, c = R.cap, fs = R.fs, M = [], kp = g.DCKPI ? g.DCKPI.compute(R) : null;   /* ISO/IEC 30134 (assets/js/kpi.js) */
     function m(g, id, l, v) { M.push({ g: g, id: id, l: l, v: v }); }
     m('P', 'md', ['Maximum demand', '最大需量'], F(el.mva, 1) + ' MVA | ' + F(el.demandKW) + ' kW');
     m('P', 'conn', ['PLN connection', 'PLN接入'], [hv.name + ' | ' + hv.circ + ' circuit(s)', hv.name + ' | ' + hv.circ + '回进线']);
@@ -50,6 +50,8 @@
     m('W', 'rpdu', ['Rack PDUs', '机柜PDU'], F(el.rpdus));
     m('W', 'ws', ['White space | halls', '白区 | 机房'], F(sp.ws) + ' m² | ' + sp.halls);
     m('C', 'pue', ['PUE annual / design day', 'PUE 年均/设计日'], F(R.eff.pue, 2) + ' / ' + F(R.eff.puePeak, 2));
+    if (kp) m('C', 'kpue', ['PUE as metered (ISO/IEC 30134-2)', '计量PUE（ISO/IEC 30134-2）'], [F(kp.pue, 2) + ' | category ' + kp.cat + ' | ' + kp.load + ' % load', F(kp.pue, 2) + ' | 类别' + kp.cat + ' | 负载' + kp.load + '%']);
+    if (kp) m('C', 'cer', ['Cooling efficiency ratio (CER)', '制冷效率比（CER）'], F(kp.cer, 2));
     m('C', 'cool', ['Cooling system', '制冷系统'], [R.cool.obj.en, R.cool.obj.zh]);
     m('C', 'cop', ['Chiller COP | free cooling', '冷机COP | 自然冷却'], me.model && me.model.cop ? F(me.model.cop, 2) + ' | ' + F(me.model.free * 100) + ' %' : '–');
     m('C', 'ch', ['Chillers', '冷水机组'], me.chN ? (me.chN + me.chR) + ' × ' + F(me.chSize) + ' kW | ' + F(me.chwLoad) + ' kW' : '–');
@@ -58,6 +60,7 @@
     m('C', 'term', ['Air terminals', '末端空调'], me.term ? (me.term.n + me.term.r) + ' × ' + (me.term.cap || me.term.size) + ' kW' : (me.cracN ? (me.cracN + me.cracR) + ' × ' + me.cracSize + ' kW' : (me.iecN ? (me.iecN + me.iecR) + ' × 400 kW' : '–')));
     m('C', 'cdu', ['CDUs | dry coolers', 'CDU | 干冷器'], me.cduN ? (me.cduN + me.cduR) + ' × ' + F(me.cduSize) + ' kW | ' + (me.dcN + me.dcR) : '–');
     m('C', 'water', ['WUE | make-up water', 'WUE | 补水量'], F(R.eff.wue, 2) + ' L/kWh | ' + F(me.waterDay) + ' m³/d');
+    if (kp) m('C', 'wuek', ['WUE₁ | WUE₂ | WUE₃ (ISO/IEC 30134-9)', 'WUE₁ | WUE₂ | WUE₃（ISO/IEC 30134-9）'], F(kp.wue1, 2) + ' | ' + F(kp.wue2, 2) + ' | ' + (kp.wue3 === null ? '–' : F(kp.wue3, 2)) + ' m³/MWh');
     m('F', 'gas', ['Gas zones | agent', '气体分区 | 灭火剂'], fs.gasZones ? fs.gasZones + ' | ' + F(fs.agentKg) + ' kg' : ['pre-action sprinklers', '预作用喷淋']);
     m('F', 'asd', ['Aspirating detectors', '吸气式探测器'], F(fs.asd));
     m('F', 'cams', ['Cameras | access doors', '摄像机 | 门禁'], F(fs.cams) + ' | ' + F(fs.readers));
@@ -67,11 +70,14 @@
     m('B', 'capex', ['CAPEX (facility, PLN connection, contingency)', '投资（设施、PLN接入、不可预见）'], usd(R.capex.facility + R.capex.utility + R.capex.cont));
     m('B', 'util', ['PLN connection cost', 'PLN接入投资'], usd(R.capex.utility));
     m('B', 'en', ['Energy cost per year', '年电费'], usd(R.opex.energy));
+    if (kp) m('B', 'cue', ['Carbon (CUE₁ | CUE₂)', '碳排放（CUE₁ | CUE₂）'], F(kp.cue1, 2) + ' | ' + F(kp.cue2, 2) + ' kg CO₂e/kWh');
+    if (kp) m('B', 'ref', ['Renewable | reused energy (REF | ERF)', '可再生 | 再利用能源（REF | ERF）'], F(kp.ref, 2) + ' | ' + F(kp.erf, 2));
     m('B', 'sch', ['Programme to ready-for-service', '至投产工期'], [R.sched.total + ' months', R.sched.total + '个月']);
     return M;
   }
   /* design parameters (each one is editable in a calculator of the simulation and listed in the knowledge documents): value now, rule value (AUTO), options or range */
-  var DG = { S: ['Site & load', '场地与负载'], W: ['IT & white space', 'IT与白区'], P: ['Power path', '供电路径'], C: ['Cooling', '制冷'], B: ['Building', '建筑'], $: ['Energy & commercial', '能源与商务'] };
+  var DG = { S: ['Site & load', '场地与负载'], W: ['IT & white space', 'IT与白区'], P: ['Power path', '供电路径'], C: ['Cooling', '制冷'], B: ['Building', '建筑'], $: ['Energy & commercial', '能源与商务'], K: ['Performance KPIs', '性能指标'] };
+  var CAT_O = [[1, ['1 | UPS output', '1 | UPS输出端']], [2, ['2 | PDU or busway output', '2 | PDU或母线输出端']], [3, ['3 | Rack PDU', '3 | 机架PDU']]];
   var VFD_O = [[35, ['6-pulse with DC choke ≈ 35 %', '6脉波+直流电抗器 约35%']], [10, ['18-pulse ≈ 10 %', '18脉波 约10%']], [5, ['Active front end ≈ 5 %', '有源前端 约5%']]];
   /* UPS / IT rectifier front end — THDi at full load (Deltamas study: ideal 12-pulse library model 14 % exceeds the limits; IGBT active front ends < 5 %) */
   var UPS_O = [[3, ['IGBT active front end ≈ 3 % (< 5 %)', 'IGBT有源前端约3%（<5%）']], [8, ['12-pulse with passive filter ≈ 8 %', '12脉波+无源滤波约8%']], [14, ['12-pulse ≈ 14 % (study library model)', '12脉波约14%（研究库模型）']], [30, ['6-pulse ≈ 30 %', '6脉波约30%']]];
@@ -132,7 +138,13 @@
       { g: 'B', k: 'kdb', l: ['Site coverage (KDB)', '建筑密度（KDB）'], u: '%', min: 20, max: 90, st: 5, v: p.kdb, r: pr.kdb },
       { g: '$', k: 'tariffIDR', l: ['PLN tariff', 'PLN电价'], u: 'Rp/kWh', min: 500, max: 3000, st: 0.01, v: p.tariffIDR, r: pr.tariffIDR },
       { g: '$', k: 'targetOcc', l: ['Average utilisation', '平均利用率'], u: '%', min: 10, max: 100, st: 5, v: p.targetOcc, r: pr.targetOcc },
-      { g: '$', k: 'renewable', l: ['Renewable energy share', '可再生能源占比'], u: '%', min: 0, max: 100, st: 5, v: p.renewable, r: pr.renewable }
+      { g: '$', k: 'renewable', l: ['Renewable energy share', '可再生能源占比'], u: '%', min: 0, max: 100, st: 5, v: p.renewable, r: pr.renewable },
+      { g: 'K', k: 'pueCat', l: ['IT energy is read at (PUE category)', 'IT电量计量位置（PUE类别）'], o: CAT_O, v: p.pueCat, r: pr.pueCat },
+      { g: 'K', k: 'gridEF', l: ['Grid emissions', '电网排放因子'], u: 'kg CO₂e/kWh', min: 0.05, max: 1.5, st: 0.01, v: p.gridEF, r: pr.gridEF },
+      { g: 'K', k: 'pvKWp', l: ['On-site solar', '现场光伏'], u: 'kWp', min: 0, max: 50000, st: 100, v: p.pvKWp, r: pr.pvKWp },
+      { g: 'K', k: 'erfPct', l: ['Heat reused off site', '场外再利用热量'], u: '%', min: 0, max: 60, st: 1, v: p.erfPct, r: pr.erfPct },
+      { g: 'K', k: 'waterReuse', l: ['Water reused off site', '外送回用水'], u: '%', min: 0, max: 95, st: 5, v: p.waterReuse, r: pr.waterReuse },
+      { g: 'K', k: 'ewif', l: ['Water used by the power plants', '发电用水系数'], u: 'm³/MWh', min: 0, max: 10, st: 0.1, v: p.ewif, r: pr.ewif }
     ];
   }
 
@@ -189,7 +201,13 @@
     kdb: ['Land needed', '所需用地'],
     tariffIDR: ['Energy cost, OPEX, IRR', '电费、运营成本、IRR'],
     targetOcc: ['Annual energy, water, OPEX, revenue', '年能耗、用水、运营成本、收入'],
-    renewable: ['REC cost, Scope-2 emissions', '绿证成本、范围二排放']
+    renewable: ['REC cost, Scope-2 emissions, REF', '绿证成本、范围二排放、REF'],
+    pueCat: ['PUE, CUE and WUE as metered, the IT energy meters and the guaranteed PUE', '计量PUE、CUE及WUE、IT电量表计及PUE保证值'],
+    gridEF: ['CUE, Scope-2 emissions', 'CUE、范围二排放'],
+    pvKWp: ['Grid electricity, certificates, REF, CUE, solar meters', '电网电量、绿证、REF、CUE、光伏电表'],
+    erfPct: ['ERF, ERE, heat meter at the boundary', 'ERF、ERE、边界处热量表'],
+    waterReuse: ['WUE₂, water meter at the boundary', 'WUE₂、边界处水表'],
+    ewif: ['WUE₃', 'WUE₃']
   };
 
   function resolve(input, chg) { return P.resolve(applyChg(JSON.parse(JSON.stringify(input)), chg || {})); }

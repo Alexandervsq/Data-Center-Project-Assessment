@@ -506,8 +506,8 @@
       '<div style="font-size:13px;color:#4A4F72;line-height:1.4">' + t(caption) + '</div></div>';
   }
   function chips(list) {
-    return '<div class="tc-panel tc-abs" style="left:1280px;top:' + ROW_Y + 'px;width:600px;height:290px;padding:14px"><div class="tc-chips tc-chips2' + (list.length > 4 ? ' tc-chips3' : '') + '">' +
-      list.map(function (c) { return '<div class="tc-chip tc-tile" data-tco="' + c[0] + '" tabindex="0" role="button">' + svgIcon(c[1]) + te(c[2]) + '</div>'; }).join('') + '</div></div>';
+    return '<div class="tc-panel tc-abs" style="left:1280px;top:' + ROW_Y + 'px;width:600px;height:290px;padding:14px"><div class="tc-chips tc-chips2' + (list.length > 6 ? ' tc-chips4' : (list.length > 4 ? ' tc-chips3' : '')) + '">' +
+      list.map(function (c) { return '<div class="tc-chip tc-tile" data-tco="' + c[0] + '" tabindex="0" role="button">' + svgIcon(c[1]) + te(c[2]) + '</div>'; }).join('') + '</div></div>';   /* 7 or 8 topics: two rows of four */
   }
   function kpis(list) {
     return list.map(function (k, i) {
@@ -573,6 +573,7 @@
     return '<div class="tc-rel"><span>' + te(UI.see) + '</span>' + items.map(function (r) {
       if (r.card) return '<button type="button" class="tc-ext" data-card="' + r.card + '">' + te(UI.openCard) + ': ' + te(r.label) + ' →</button>';
       if (r.eq) return '<a class="tc-ext" href="#equip/' + r.eq + '" target="_blank" rel="noopener">' + te(r.label) + ' ↗</a>';
+      if (r.go) return '<button type="button" class="tc-ext" data-go="' + r.go + '"' + (r.anchor ? ' data-anchor="' + r.anchor + '"' : '') + '>' + te(r.label) + ' →</button>';
       return '<button type="button" data-tco="' + r[0] + '">' + te(r[1]) + ' →</button>';
     }).join('') + '</div>';
   }
@@ -625,7 +626,7 @@
     body += '</div>' + (th.visual ? '<div class="tc-ill">' + th.visual(ctx) + '</div>' : '<div></div>') + '</div>';
     if (th.table) body += th.table(ctx);
     if (th.calc !== false) body += calcBox(th.id);
-    body += related(th.rel);
+    body += related(typeof th.rel === 'function' ? th.rel(ctx) : th.rel);
     return freePanel(th.id, no, th.title, UI.theory, body, 't');
   }
   function faqPanel(card) {

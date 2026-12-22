@@ -25,7 +25,7 @@
     U('wtreat', { id: 'wtreat', no: '11', rel: [['tower', ['Cooling towers', '冷却塔']]] }),
     U('vfd', { id: 'vfd', no: 'A' }), U('bms', { id: 'bms', no: 'B', rel: [{ card: 'FSM', label: ['Monitoring', '监控'] }] }), U('pipes', { id: 'pipes', no: 'C' })
   ];
-  var THEORY = [['air', 'air'], ['chw', 'chw'], ['pue', 'pue'], ['wue', 'wue'], ['tesT', 'tes'], ['ashrae', 'ashrae'], ['coolEff', 'coolEff'], ['instr', 'instr']];
+  var THEORY = [['air', 'air'], ['chw', 'chw'], ['pue', 'pue'], ['wue', 'wue'], ['tesT', 'tes'], ['ashrae', 'ashrae'], ['coolEff', 'coolEff'], ['instr', 'instr'], ['kpi', 'kpi']];
   var FAQ = [
     [['What does “chilled-water air cooling” mean — CRAC or CRAH?', '“冷冻水风冷”是什么意思——CRAC还是CRAH？'], ['The servers are cooled by air; the air is cooled by chilled-water coils in CRAH-type units (CRAH, fan walls, chilled-water in-row coolers, rear doors); the water is cooled by central chillers whose heat leaves through cooling towers or condenser fans. There is no compressor in the hall. A CRAC is the other family: a DX unit with its own compressor and an outdoor condenser, used for small rooms and edge sites.', '服务器由空气冷却；空气由CRAH类末端（CRAH、风墙、冷冻水列间空调、背板）中的冷冻水盘管冷却；冷冻水由集中冷机冷却，热量经冷却塔或冷凝风机排出。机房内没有压缩机。CRAC是另一类：自带压缩机及室外冷凝器的直膨机组，用于小机房及边缘站点。']],
     [['How do I compare chiller efficiency?', '如何比较冷机效率？'], ['COP is cooling output divided by input power. For the same measurement boundary, kW/RT ≈ 3.517 ÷ COP. Compare certified full-load and part-load results at the same water and outdoor conditions. Count pumps, fans and towers separately in the plant balance.', 'COP为制冷量与输入功率之比。同一计量边界下，kW/RT约为3.517除以COP。按相同水温和室外条件比较经认证的满负荷及部分负荷数据。全站能耗另计水泵、风机及冷却塔。']],
@@ -177,7 +177,7 @@
   function right(c) {
     var R = c.R;
     return L.principle('air', 'fan', ['Heat leaves by air', '热量随气流排出'], principleSvg(), ['Servers draw 24 °C air from the cold aisle and exhaust it ≈ 12 K warmer; containment keeps the streams apart so coils see warm, efficient return air.', '服务器从冷通道吸入24 °C空气，排出温升约12 K；通道封闭使两股气流分离，盘管获得高温高效的回风。']) +
-      L.chips([['vfd', 'gauge', ['VFDs', '变频器']], ['bms', 'monitor', ['BMS', '楼宇自控']], ['pipes', 'layers', ['Piping', '管路']], ['ashrae', 'therm', ['ASHRAE', '温湿度']]]) +
+      L.chips([['vfd', 'gauge', ['VFDs', '变频器']], ['bms', 'monitor', ['BMS', '楼宇自控']], ['pipes', 'layers', ['Piping', '管路']], ['ashrae', 'therm', ['ASHRAE', '温湿度']], ['kpi', 'gauge', ['Performance KPIs', '性能指标']]]) +
       L.kpis([['pue', F(R.eff.pue, 2), '', ['Annual PUE', '年均PUE'], ['cooling ' + F(R.eff.mech, 2) + ' × IT', '制冷 ' + F(R.eff.mech, 2) + ' × IT']],
         ['wue', F(R.eff.wue, 2), 'L/kWh', ['Water use (WUE)', '用水效率'], [F(R.me.waterDay) + ' m³/day', F(R.me.waterDay) + ' m³/日']],
         ['ashrae', '18–27', '°C', ['Server inlet', '服务器进风'], ['ASHRAE recommended', 'ASHRAE推荐']],

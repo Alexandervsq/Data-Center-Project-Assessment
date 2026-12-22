@@ -98,27 +98,27 @@
   function meters(R, k) {
     k = k || compute(R);
     var el = R.el, me = R.me, p = R.p, halls = R.sp.halls, hv = el.hv || {}, out = [];
-    function add(pt, name, dev, n, kpi, ids, use) { out.push({ pt: pt, name: name, dev: dev, n: n, kpi: kpi, ids: ids, use: use }); }
+    function add(pt, name, dev, n, kpi, ids, use, id) { out.push({ pt: pt, name: name, dev: dev, n: n, kpi: kpi, ids: ids, use: use, id: id }); }   /* id: place in the 3D model (sim3d-kpi.js) */
     var KWH = ['kWh meter, class 0.5S', '电能表，0.5S级'], KWH1 = ['kWh meter, class 1 or better', '电能表，1级或更高'], HEAT = ['heat meter, EN 1434 class 2', '热量表，EN 1434 2级'], WAT = ['pulse water meter, ISO 4064 class 2', '脉冲水表，ISO 4064 2级'];
-    add('A', ['Incoming supply', '市电进线'], KWH, hv.circ || el.feeds, 'PUE | CUE | REF', ['MC-02'], 'req');
-    add('B', ['Generator outputs', '发电机输出'], KWH, el.genTotal, 'PUE | CUE', ['EL-04'], 'req');
-    if (k.kwp > 0) add('B', ['Solar output', '光伏输出'], KWH, Math.max(1, Math.ceil(k.kwp / 1000)), 'PUE | REF', ['MC-02'], 'req');
-    if (el.bess) add('B', ['Battery storage, both directions', '储能（双向）'], KWH, Math.max(1, Math.ceil(el.bess.mw / 2.5)), 'PUE', ['EL-23'], 'req');
-    add('C', ['UPS outputs', 'UPS输出'], KWH1, el.upsTotal, 'PUE_1', ['EL-09'], k.cat === 1 ? 'it' : 'opt');
-    add('D', el.useBusway ? ['Busway end feeds', '母线始端箱'] : ['PDU outputs', 'PDU输出'], KWH1, el.useBusway ? el.busways : el.pdus, 'PUE_2', [el.useBusway ? 'EL-13' : 'EL-12'], k.cat === 2 ? 'it' : 'opt');
+    add('A', ['Incoming supply', '市电进线'], KWH, hv.circ || el.feeds, 'PUE | CUE | REF', ['MC-02'], 'req', 'grid');
+    add('B', ['Generator outputs', '发电机输出'], KWH, el.genTotal, 'PUE | CUE', ['EL-04'], 'req', 'gen');
+    if (k.kwp > 0) add('B', ['Solar output', '光伏输出'], KWH, Math.max(1, Math.ceil(k.kwp / 1000)), 'PUE | REF', ['MC-02'], 'req', 'pv');
+    if (el.bess) add('B', ['Battery storage, both directions', '储能（双向）'], KWH, Math.max(1, Math.ceil(el.bess.mw / 2.5)), 'PUE', ['EL-23'], 'req', 'bess');
+    add('C', ['UPS outputs', 'UPS输出'], KWH1, el.upsTotal, 'PUE_1', ['EL-09'], k.cat === 1 ? 'it' : 'opt', 'ups');
+    add('D', el.useBusway ? ['Busway end feeds', '母线始端箱'] : ['PDU outputs', 'PDU输出'], KWH1, el.useBusway ? el.busways : el.pdus, 'PUE_2', [el.useBusway ? 'EL-13' : 'EL-12'], k.cat === 2 ? 'it' : 'opt', 'dist');
     var shelves = (el.rStd && !el.rStd[2] ? R.cap.stdR : 0) + (el.rHd && !el.rHd[2] ? R.cap.hdR : 0);
-    add('E', shelves ? ['Rack PDUs and rack power shelves', '机架PDU及机架电源架'] : ['Rack PDUs', '机架PDU'], ['metered type, class 1', '计量型，1级'], el.rpdus + shelves, 'PUE_3', ['EL-14'], k.cat === 3 ? 'it' : 'opt');
+    add('E', shelves ? ['Rack PDUs and rack power shelves', '机架PDU及机架电源架'] : ['Rack PDUs', '机架PDU'], ['metered type, class 1', '计量型，1级'], el.rpdus + shelves, 'PUE_3', ['EL-14'], k.cat === 3 ? 'it' : 'opt', 'rpdu');
     var cold = (me.chN ? me.chN + me.chR : 0) + (me.iecN ? me.iecN + me.iecR : 0) + (me.cracN ? Math.ceil((me.cracN + me.cracR) / 10) : 0) + (me.pumps || me.dcN ? 2 : 0) + (me.term || me.cduN ? halls * 2 : 0);
-    add('F', ['Cooling supplies: chillers, pumps, towers, air units, CDUs', '制冷配电：冷机、水泵、冷却塔、空调末端、CDU'], KWH1, Math.max(1, cold), 'CER | pPUE', ['MC-02', 'ME-23'], 'req');
-    if (k.loop) add('G', ['Chilled-water and warm-water loops', '冷冻水及温水环路'], HEAT, (me.chN ? me.chN + me.chR : 0) + (me.cduN ? halls : 0) + (me.chN ? halls : 0), 'CER', ['ME-23'], 'req');
-    else add('G', ['Supply and return air of the cooling units', '制冷机组送回风'], ['air flow and temperature sensors', '风量及温度传感器'], Math.max(1, (me.cracN ? me.cracN + me.cracR : 0) + (me.iecN ? me.iecN + me.iecR : 0)), 'CER', ['MC-04'], 'opt');
-    add('H', ['Site water intake', '总进水'], WAT, R.p.tier >= 3 ? 2 : 1, 'WUE', ['ME-19'], 'req');
-    if (me.ctN || me.dcN || me.iecN) add('H', ['Make-up and blowdown of the heat rejection plant', '散热设备补水及排污'], WAT, 2 * Math.max(1, Math.ceil(((me.ctN || 0) + (me.ctR || 0) + (me.dcN || 0) + (me.iecN || 0)) / 6)), 'WUE', ['ME-23'], 'req');
-    if (k.wrf > 0) add('H', ['Water passed on for reuse', '外送回用水'], WAT, 1, 'WUE_2', ['ME-19'], 'req');
-    if (k.erf > 0) add('J', ['Heat handed over at the boundary', '边界处外送热量'], HEAT, 1, 'ERF', ['ME-23', 'ME-05'], 'req');
-    add('K', ['Generator fuel supply', '发电机供油'], ['fuel flow meter', '燃油流量计'], el.tanks, 'CUE_2', ['EL-06'], 'req');
-    add('K', ['Refrigerant log', '冷媒台账'], ['weights at each top-up', '每次加注称重记录'], 1, 'CUE_2', ['ME-23'], 'req');
-    add('L', ['Weather station: temperature and humidity', '气象站：温度及湿度'], ['± 0.2 K, ± 2 % RH', '±0.2 K，±2% RH'], 1, 'PUE | CER', ['MC-04'], 'req');
+    add('F', ['Cooling supplies: chillers, pumps, towers, air units, CDUs', '制冷配电：冷机、水泵、冷却塔、空调末端、CDU'], KWH1, Math.max(1, cold), 'CER | pPUE', ['MC-02', 'ME-23'], 'req', 'cool');
+    if (k.loop) add('G', ['Chilled-water and warm-water loops', '冷冻水及温水环路'], HEAT, (me.chN ? me.chN + me.chR : 0) + (me.cduN ? halls : 0) + (me.chN ? halls : 0), 'CER', ['ME-23'], 'req', 'heat');
+    else add('G', ['Supply and return air of the cooling units', '制冷机组送回风'], ['air flow and temperature sensors', '风量及温度传感器'], Math.max(1, (me.cracN ? me.cracN + me.cracR : 0) + (me.iecN ? me.iecN + me.iecR : 0)), 'CER', ['MC-04'], 'opt', 'heat');
+    add('H', ['Site water intake', '总进水'], WAT, R.p.tier >= 3 ? 2 : 1, 'WUE', ['ME-19'], 'req', 'water');
+    if (me.ctN || me.dcN || me.iecN) add('H', ['Make-up and blowdown of the heat rejection plant', '散热设备补水及排污'], WAT, 2 * Math.max(1, Math.ceil(((me.ctN || 0) + (me.ctR || 0) + (me.dcN || 0) + (me.iecN || 0)) / 6)), 'WUE', ['ME-23'], 'req', 'makeup');
+    if (k.wrf > 0) add('H', ['Water passed on for reuse', '外送回用水'], WAT, 1, 'WUE_2', ['ME-19'], 'req', 'reuse');
+    if (k.erf > 0) add('J', ['Heat handed over at the boundary', '边界处外送热量'], HEAT, 1, 'ERF', ['ME-23', 'ME-05'], 'req', 'erf');
+    add('K', ['Generator fuel supply', '发电机供油'], ['fuel flow meter', '燃油流量计'], el.tanks, 'CUE_2', ['EL-06'], 'req', 'fuel');
+    add('K', ['Refrigerant log', '冷媒台账'], ['weights at each top-up', '每次加注称重记录'], 1, 'CUE_2', ['ME-23'], 'req', 'refr');
+    add('L', ['Weather station: temperature and humidity', '气象站：温度及湿度'], ['± 0.2 K, ± 2 % RH', '±0.2 K，±2% RH'], 1, 'PUE | CER', ['MC-04'], 'req', 'wx');
     return out;
   }
   var USE = { req: ['Required', '必需', 'green'], it: ['IT energy point', 'IT电量测点', 'coral'], opt: ['Useful', '建议', ''] };

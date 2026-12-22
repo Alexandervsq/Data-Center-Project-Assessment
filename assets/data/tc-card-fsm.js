@@ -21,7 +21,7 @@
     U('firepump', { id: 'firepump', no: '12', rel: [['preact', ['Pre-action sprinklers', '预作用喷淋']]] }),
     U('bms', { id: 'bms', no: 'A' }), U('epms', { id: 'epms', no: 'B', rel: [PWR] }), U('dcim', { id: 'dcim', no: 'C' }), U('leak', { id: 'leak', no: 'D', rel: [{ card: 'DLC', label: ['Direct liquid cooling', '冷板液冷'] }] })
   ];
-  var THEORY = [['layers', 'layers'], ['asdT', 'asd'], ['agentT', 'agent'], ['cctvT', 'cctv'], ['pointsT', 'points'], ['liionT', 'liion']];
+  var THEORY = [['layers', 'layers'], ['asdT', 'asd'], ['agentT', 'agent'], ['cctvT', 'cctv'], ['pointsT', 'points'], ['liionT', 'liion'], ['kpi', 'kpi']];
   var FAQ = [
     [['Why not ordinary sprinklers in a data hall?', '为什么机房不用普通喷淋？'], ['Wet pipes can leak, and one damaged head would flood live IT. Pre-action systems only fill with water after a detector alarm and only discharge where a head opens; smaller rooms use clean-agent gas that leaves no residue.', '湿式管道可能泄漏，一个损坏的喷头就会淹没运行中的IT设备。预作用系统仅在探测器报警后充水，且只在开启的喷头处放水；较小房间采用不留残留的洁净气体。']],
     [['Is gas suppression safe for people?', '气体灭火对人员安全吗？'], ['Halocarbon agents at design concentration stay below their no-observed-adverse-effect level (NOAEL); inert gases lower oxygen to ≈ 12–14 %. Pre-discharge alarms, a time delay and abort switches still make sure people leave before release.', '设计浓度下的卤代烷灭火剂低于其无可见不良影响水平（NOAEL）；惰性气体将氧浓度降至约12–14%。仍通过预喷放报警、延时及中止按钮确保人员在释放前撤离。']],
@@ -159,7 +159,7 @@
   function right(c) {
     var R = c.R, fs = R.fs;
     return L.principle('asdT', 'fire', ['See smoke before fire', '起火前发现烟雾'], principleSvg(), ['Aspirating detection raises alert, action and fire levels while a component is still overheating — long before a point detector or a flame.', '在部件仍处于过热阶段时，吸气式探测即发出警告、行动及火警分级报警——远早于点型探测器或明火。']) +
-      L.chips([['bms', 'monitor', ['BMS', '楼宇自控']], ['epms', 'bolt', ['EPMS', '电力监控']], ['dcim', 'grid', ['DCIM', 'DCIM']], ['leak', 'drop', ['Leak detection', '漏水检测']]]) +
+      L.chips([['bms', 'monitor', ['BMS', '楼宇自控']], ['epms', 'bolt', ['EPMS', '电力监控']], ['dcim', 'grid', ['DCIM', 'DCIM']], ['leak', 'drop', ['Leak detection', '漏水检测']], ['kpi', 'gauge', ['Performance KPIs', '性能指标']]]) +
       L.kpis([['layers', String(fs.securityLayers), ['layers', '层'], ['Security layers', '安防层级'], ['fence → rack', '围栏→机柜']],
         ['agentT', '≤ 10', 's', ['Agent discharge', '气体喷放'], ['NFPA 2001 halocarbon', 'NFPA 2001卤代烷']],
         ['asdT', '≤ 120', 's', ['ASD transport', '吸气传输时间'], ['EN 54-20 | NFPA 72', 'EN 54-20 | NFPA 72']],

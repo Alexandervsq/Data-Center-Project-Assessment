@@ -189,7 +189,7 @@
 .tc-mh .tc-lang { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .3); height: 38px; align-items: center; }
 .tc-mh .tc-lang b { color: #fff; }
 .tc-mh .tc-lang b.on { background: #fff; color: var(--tc-deep); }
-.tc-mb { padding: clamp(16px, 3vw, 30px); display: grid; gap: 24px; }
+.tc-mb { padding: clamp(16px, 3vw, 30px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .tc-mb h3 { margin: 0 0 10px; font-size: 13px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: var(--tc-ind); }
 .tc-mb h4 { margin: 0 0 8px; font-size: 15px; font-weight: 800; color: var(--tc-deep); }
 .tc-mb p { margin: 0; line-height: 1.6; }
@@ -395,6 +395,12 @@ ol.tc-steps li.upd { border-color: #F2C66D; background: #FFFBF2; box-shadow: ins
 .tc-chips3 { grid-template-columns: repeat(3, 1fr); }
 .tc-chips3 .tc-chip { font-size: 15px; gap: 8px; }
 .tc-chips3 .tc-chip svg { width: 34px; height: 34px; }
+.tc-chips.tc-chips4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.tc-chips4 .tc-chip { font-size: 15px; gap: 8px; }
+.tc-chips4 .tc-chip svg { width: 34px; height: 34px; }
+/* measuring-point drawing of the KPI topic (tc-kpi.js): scrolls sideways on narrow screens instead of shrinking */
+.tc-kpid { overflow-x: auto; background: #fff; }
+.tc-kpid svg { min-width: 760px; }
 .tc-mb .tc-tbl .tc-btn { white-space: nowrap; padding: 5px 10px; }
 /* 3D: tags that name what flows in and out (shown with a process step), the open-rack data card */
 .tc3-tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
