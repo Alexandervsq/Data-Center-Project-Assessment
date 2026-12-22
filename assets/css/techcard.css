@@ -573,3 +573,57 @@ ol.tc-steps li.upd { border-color: #F2C66D; background: #FFFBF2; box-shadow: ins
 .tc3.sm .tc3-tb .tc3-inbtn,.tc3.tight .tc3-tb .tc3-inbtn{display:none}
 .tc3.sm .tc3-inmenu,.tc3.tight .tc3-inmenu{top:auto;bottom:3.6em;left:.4em;width:auto;right:.4em}
 .tc3.sm .tc3-proc,.tc3.tight .tc3-proc{top:6.9em}
+/* The chooser stays available through cabinet and floor inspections. */
+.tc3 .tc3-proc{right:.8em;flex-wrap:nowrap;overflow:auto;padding:.13em .06em .26em;scrollbar-width:thin;scrollbar-color:#bed7d7 transparent}
+.tc3 .tc3-proc>*{flex:none;white-space:nowrap}
+.tc3.inspecting .tc3-proc{right:25.6em;display:flex}
+.tc3-proc button[aria-pressed=true]{box-shadow:0 0 0 1px #0d2632,0 0 0 2px #ffffffb5}
+.tc3-layers [data-rack-trace]{background:#71e3cd;color:#0c3643}
+.tc3 .tc3-rack{max-height:calc(100% - 5.4em);overscroll-behavior:contain;scrollbar-width:thin;padding:.95em;gap:.68em;z-index:4}
+.tc3-rack .tc3-reading{display:grid;gap:.62em}
+.tc3-reading .tc3-tabs,.tc3-rack .tc3-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.36em}
+.tc3-rack .tc3-actions{justify-content:space-between}
+.tc3-rack .tc3-reading p{margin:0;color:#33485c;line-height:1.48}
+.tc3-rack .tc3-reading strong{font-size:1.14em;color:#073645}
+.tc3-rack .tc3-reading small{font-size:.93em;line-height:1.33;color:#496373}
+.tc3-rack .tc3-tabs button,.tc3-rack .tc3-actions [data-c3=rack]{border-radius:.44em;color:#153447;background:#e5edf4;padding:.59em .72em;box-shadow:none}
+.tc3-rack .tc3-tabs button:hover,.tc3-rack .tc3-tabs button[aria-pressed=true],.tc3-rack button[data-rack-flow],.tc3-rack button[data-jump]{background:#075660;color:white}
+.tc3-rack details{border-block:1px solid #ccd7e1;padding:.56em 0;line-height:1.45;color:#435770}
+.tc3-rack details>summary{color:#2d4463;font-weight:700;cursor:pointer}
+.tc3-rack details[open]>summary{margin-bottom:.41em}
+.tc3-rack details>span,.tc3-rack details>i{display:block;margin:.46em 0}
+.tc3-reading ol{list-style:none;padding:0;margin:.32em 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.56em .35em;font-weight:650;color:#0e3a45}
+.tc3-reading li{display:flex;gap:.42em;align-items:center}
+.tc3-pins{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.tc3-pins span,.tc3-reading i{display:inline-grid;place-items:center;flex:none;font:800 1em/1 var(--tc-f);border-radius:50%;width:1.62em;height:1.62em;color:#0d2730;background:var(--dot);box-shadow:0 0 0 1px #132733c7}
+.tc3-pins span{position:absolute;inset:0 auto auto 0;border:1.5px solid #132733;box-shadow:0 0 0 1.5px #fff,0 2px 8px #112d3b77}
+.tc3-pins span[hidden]{display:none}
+.tc3 .tc3-rack[hidden],.tc3:not(.inspecting) .tc3-pins{display:none}
+.tc3.sm .tc3-layers select,.tc3.tight .tc3-layers select{max-width:10.8em}
+.tc3.sm.inspecting .tc3-proc,.tc3.tight.inspecting .tc3-proc{display:none}
+.tc3.sm .tc3-layers,.tc3.tight .tc3-layers{max-width:calc(100% - 1.5em)}
+.tc3.tight .tc3-layers .tc3-inbtn2{display:none}
+.pocket .tc3 .tc3-rack,.tc3.tight .tc3-rack{top:auto;bottom:.42em;left:.6em;right:.6em;max-height:34%;width:auto;max-width:none;font-size:1em}
+.pocket .tc3.inspecting .tc3-layers,.tc3.tight.inspecting .tc3-layers{bottom:auto;top:calc(var(--dock,3.4em) + .38em)}
+.pocket .tc3.inspecting .tc3-proc{display:none}
+.tc3-layers [data-layer-preset]{min-width:0}
+.tc3 .tc3-inmenu button[data-rack-trace]{background:#085766;color:white}
+.tc3.inspecting .tc3-proc-h{display:none}
+.tc3.inspecting .tc3-proc button{font-size:.83em;padding:.43em .59em}
+.tc3-rack .tc3-tabs button{font-size:.95em;padding:.57em .58em}
+.tc3-pins span{visibility:visible;top:0;left:0}
+.tc3-pins span:not([style*="transform"]){visibility:hidden}
+.tc3 button.tc3-dismiss{display:none}
+.pocket .tc3 .tc3-pins{top:var(--tc-top);height:840px;bottom:auto}
+.pocket .tc3.inspecting .tc3-rack{top:calc(var(--dock) + 3.96em);max-height:none;bottom:.42em;margin:0;padding:.55em .68em 1em;gap:.42em}
+.pocket .tc3.inspecting .tc3-rack label{display:flex;margin-right:2em;align-items:center;font-size:.9em;white-space:nowrap}
+.pocket .tc3.inspecting .tc3-rack label select{margin-left:.36em;padding:.25em}
+.pocket .tc3 .tc3-pins span{font-size:.85em}
+.pocket .tc3 button.tc3-dismiss{display:block;position:absolute;top:.26em;right:.4em;width:1.52em;height:1.52em;font-size:1.35em;padding:0;border-radius:50%}
+.pocket .tc3 .tc3-rack .tc3-tabs{flex-wrap:nowrap;gap:.3em}
+.pocket .tc3 .tc3-rack .tc3-tabs button{font-size:.91em;padding:.5em .43em}
+.pocket .tc3 .tc3-proc{display:none}
+.pocket .tc3 .tc3-layers{gap:.17em;max-width:97%;padding:.26em}
+.pocket .tc3 .tc3-layers button{padding:.52em .55em}
+.pocket .tc3 .tc3-layers [data-rack-trace]{padding:.52em .5em}
+.pocket .tc3 .tc3-layers select{max-width:10.6em}

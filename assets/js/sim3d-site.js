@@ -37,6 +37,8 @@
     phe: { tags: ['phe'], kind: 'chws', spd: 1.6, per: 3 },
     mkp: { tags: ['makeup', 'wtreat', 'wue'], kind: 'mkp', spd: 1.2, per: 2.5 },
     air: { tags: ['hall', 'air', 'aisle', 'crah', 'crac', 'iec', 'resair', 'rdhx'], kind: 'air' },
+    returnAir: { tags:['hall','air','aisle','crah','crac','iec','resair','rdhx'],kind:'air' },
+    rdhx: {tags:['rdhx','hall','crah','pipes'],kind:'chws',spd:1.45,per:2},
     fw: { tags: ['dry', 'fws', 'cdu'], kind: 'fws', spd: 2, per: 4 },
     tcs: { tags: ['cdu', 'manifold', 'coolant', 'gpu', 'airack', 'leak', 'hall'], kind: 'tcs', spd: 1.4, per: 2 },
     fibre: { tags: ['mmr', 'dcim'], kind: 'data', spd: 8, per: 6 },
@@ -68,6 +70,31 @@
     /* halls fill from the top floor of the first building down (the busiest floor is the one in view) */
     var hc = 0, empty = 0, show = null;
     pl.mods.forEach(function (m) { m.hall = []; var left = m.halls; for (var f = nf - 1; f >= 0; f--) { m.hall[f] = []; for (var s = 0; s < hpf; s++) { m.hall[f][s] = left-- > 0 ? hc++ : -1; if (m.hall[f][s] < 0) empty++; } } });
+    // The planning model supplies counts, not a row-by-row tenant schedule. Balance
+    // the illustrative high-density rows over buildings and levels before filling
+    // the remaining spaces. Do not alter the assessment or the layout study.
+    var hallRows=[],hdRows=rows.filter(function(r){return r.hd;}),stdRows=rows.filter(function(r){return !r.hd;});
+    var roomOrder=[],hallHd=[],hdHalls=0;
+    for(var slot=0;slot<hpf;slot++)for(var floor=nf-1;floor>=0;floor--)pl.mods.forEach(function(m){
+      var h=m.hall[floor][slot];if(h>=0)roomOrder.push(h);
+    });
+    for(var i=0;i<G.halls;i++)hallRows[i]=[];
+    function limit(h){return Math.floor((h+1)*rows.length/G.halls)-Math.floor(h*rows.length/G.halls);}
+    var served=liq?Math.min(G.halls,Math.max(1,G.cduT)):G.halls;
+    function seat(batch,n){
+      var idx=0;
+      batch.forEach(function(row){
+        for(var c=0;c<G.halls;c++){
+          var h=roomOrder[idx++%n];if(hallRows[h].length<limit(h)){hallRows[h].push(row);return;}
+        }
+        // If cooling equipment is insufficient retain the inventory and expose
+        // this as an unserved row. Do not invent an extra CDU to balance it.
+        var h=roomOrder.find(function(id){return hallRows[id].length<limit(id);});
+        if(h!=null)hallRows[h].push(row);
+      });
+    }
+    seat(hdRows,served);seat(stdRows,G.halls);
+    hallRows.forEach(function(list,h){hallHd[h]=list.some(function(r){return r.hd;});if(hallHd[h])hdHalls++;});
     var m0 = pl.mods[0], fTop = nf - 1;
     var grpCache = {};
     function GR(name, extra) { if (grpCache[name] == null) grpCache[name] = grp(S, name, extra); return grpCache[name]; }
@@ -163,7 +190,7 @@
     /* one data hall: rows, containment, overhead services, air-side units, CDUs; air streams in the showcase hall */
     function hall(m, f, s, h, det) {
       var hx0 = m.x + CORE + s * (hallX + WT), hx1 = hx0 + hallX, hz0 = m.z + Dn + GAL, hz1 = hz0 + hallZ, y = f * H + .15, yC = f * H + H - (nf === 1 ? 1.6 : .9);
-      var raised = G.raised, list = h < 0 ? [] : rows.slice(Math.floor(h * rows.length / G.halls), Math.floor((h + 1) * rows.length / G.halls)), hd = list.some(function (r) { return r.hd; });
+      var raised = G.raised, list = h < 0 ? [] : hallRows[h], hd = list.some(function (r) { return r.hd; });
       S.box(hx0, y - .05, hz0, hx1, y, hz1, { c: h < 0 ? C.slab : C.hallF, L: 'int', k: 'hallfloor', f: f, m: h < 0 ? M.conc : (raised ? M.tiles : M.conc), pick: 1, s: 1, fg: NOEDGE });
       if (!list.length) { support(m, f, s, hx0, hx1, hz0 - GAL, hz1, y); return null; }
       S.anchor('hallfloor', [(hx0 + hx1) / 2, y, (hz0 + hz1) / 2], f, 'int', m.b ? 0 : 3);
@@ -234,12 +261,13 @@
         if (info.units.length) S.anchor('crah', [pods[0].px + rd / 2, y + rh, pods[0].za + 1], f, 'int', m.b ? 0 : 3);
         S.count('crah', info.units.length);
       }
-      if (liq && hd && G.cduT && G.hdHalls) {   /* CDUs at the far end of the rows */
-        var nC = part(G.cduT, G.hdHalls, G.hallHd.slice(0, h).filter(Boolean).length), per = Math.max(1, Math.floor((hallX - 1.2) / 1.5));
+      if (liq && hd && G.cduT && hdHalls) {   /* CDUs at the far end of the rows */
+        var nC = part(G.cduT, hdHalls, hallHd.slice(0, h).filter(Boolean).length), per = Math.max(1, Math.floor((hallX - 1.2) / 1.5));
         var cz0 = hz1 - G.PER - G.CDUZ + .5;
         for (a = 0; a < nC; a++) {
           var cx = hx0 + .8 + (a % per) * 1.5, cz = cz0 + Math.floor(a / per) * 1.4; if (cz + 1.2 > hz1 - .2) cz = hz1 - 1.4;
-          EQ.cdu(S, cx, y, cz, { f: f }); info.cdus.push([cx + .6, y + 2.2, cz + .6]);
+          if(a)EQ.cdu(S, cx, y, cz, { f: f });
+          info.cdus.push([cx + .6, y + 2.2, cz + .6]);
           if (!a) S.anchor('cdu', [cx + .6, y + 2.2, cz + .6], f, 'int', m.b ? 0 : 3);
         }
         S.count('cdu', nC);
@@ -578,7 +606,7 @@
     if (g.DC3DLife) g.DC3DLife.actors(X);
 
     var F0 = M0.fl[fTop], hiS = F0.halls[0];
-    S.meta = { nb: nb, nf: nf, halls: G.halls, empty: empty, H: H, BH: BH, plan: pl, kv: sub.kv, gis: gis, big: big, fTop: fTop, rooms: ROOMS.length, roomList:ROOMS, stops: S.stops,
+    S.meta = { nb: nb, nf: nf, halls: G.halls, empty: empty, H: H, BH: BH, plan: pl, kv: sub.kv, gis: gis, big: big, fTop: fTop, hdHalls:hdHalls, rooms: ROOMS.length, roomList:ROOMS, stops: S.stops,
       fence: [fx0, 0, fz0, fx1, Math.max(BH + 6, 12), fz1],
       core: [bb[0] - 6, 0, bb[2] - 6, bb[3] + 6, Math.max(BH + 4, 10), pz1],
       show: [m0.x - 2, 0, m0.z - pl.Dy, m0.x + BL + pl.eastW, BH + 4, m0.z + BW + 18],

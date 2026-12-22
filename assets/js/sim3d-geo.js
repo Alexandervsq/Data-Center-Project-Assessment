@@ -295,6 +295,7 @@
       for (j = 0; j <= seg; j++) {
         var a = j / seg * TAU, ca = Math.cos(a), sa = Math.sin(a), n = [rg.s1[0] * ca + rg.s2[0] * sa, rg.s1[1] * ca + rg.s2[1] * sa, rg.s1[2] * ca + rg.s2[2] * sa];
         row.push(B.t(rg.p[0] + n[0] * r, rg.p[1] + n[1] * r, rg.p[2] + n[2] * r, n, col, o.a == null ? 235 : o.a, rg.l, k, f, gr, j / seg));
+        if(o.rackFlow)B.u8[(B.n-1)*32+27]=o.rackFlow;
       }
       rows.push(row);
     });

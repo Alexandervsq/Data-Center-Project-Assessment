@@ -5,6 +5,8 @@
   var ink=rgb('#203042'), steel=rgb('#83959E'), zinc=rgb('#C3CFD4'), amber=rgb('#F3AB29'), green=rgb('#1CDCA8'), red=rgb('#CE3331');
   function build(X) {
     var S=X.S, st=X.site, G=X.G, FC=X.FC, sub=X.sub, GR=X.GR, H=X.H, floor=0, stops=S.stops=[];
+    var configured=(g.DCDB.platforms||[]).find(function(p){return p.id===X.p.hdPlat;});
+    var rearDoor=configured&&configured.cool==='RDHX';
     function stop(id,p,d,yaw,pit,cut) {
       stops.push({id:id,mod:S.mod,f:cut==null?-1:cut,t:p,d:d,yaw:yaw,pit:pit});
     }
@@ -189,7 +191,7 @@
             }
             if(!idx){
               tag('air',[pd.px-.9,y+.8,pd.za+2],'Cold aisle • server intake','冷通道 • 服务器进风');
-              tag('air',[pd.px+X.rd+.6,y+2.6,pd.za+2],'Hot air return ↑','热风回流 ↑');
+              tag('returnAir',[pd.px+X.rd+.6,y+2.6,pd.za+2],'Hot air return ↑','热风回流 ↑');
               tag('fireW',[xh,cy+.32,pd.za],'Heat-operated sprinkler','感温喷头');
               tag('vesda',[xh-.9,cy+.57,pd.za+2],'Smoke sampling • air only','感烟采样 • 仅空气');
             }
@@ -202,7 +204,7 @@
                 var sx=unit.x+unit.w*(side ? .7:.3), sy=unit.y+1.25, sz=unit.z+unit.d/2;
                 var route=[[sx,sy,sz],[sx,sy,dz],[ductX+side,sy,dz],[ductX+side,dy,dz],[ductX+side,dy,hi.hz0+1.1]];
                 if(side)route.reverse();
-                run(route,'crah',side?X.AIRH:X.AIRC,'air',.21,'span');
+                run(route,'crah',side?X.AIRH:X.AIRC,side?'returnAir':'air',.21,'span');
               });
               tag('air',[ductX,dy+.6,dz],'IEC • separated air streams','间接蒸发冷却 • 气流隔离');
             }
@@ -234,27 +236,37 @@
               run([A,[A[0],A[1]+.4,hi.hz1+.35],[B[0]+.35,A[1]+.4,hi.hz1+.35],[B[0]+.35,B[1],hi.hz1+.35],B],'crah',FC.chws,'refr',.075,'span');
             }
           });
+          if(rearDoor&&hi.units.length){
+            // Chilled water to an indirect rear-door coil. These racks have no chip loop.
+            var u=hi.units[0], xm=u[0]+.38, zm=u[2]-.26, ym=y+X.rh+.45;
+            hi.pods.forEach(function(pod){
+              [pod.px,pod.xh1].forEach(function(base,side){
+                if(!(side?pod.hdB:pod.hdA))return;
+                var mid=base+X.rd/2, start=pod.za, end=side?pod.zB:pod.zA;
+                var back=base+(side?.08:X.rd-.08);
+                [0,1].forEach(function(j){
+                  var col=j?FC.tcr:FC.tcs, px=mid+(j?.12:-.12), Y=ym+j*.055;
+                  var route=[[u[0]+j*.35,u[1],u[2]],[xm+j*.18,Y,zm+j*.18],[px,Y,zm+j*.18],[px,Y,end],[px,Y,start]];
+                  run(j?route.reverse():route,'manifold',col,'rdhx',.046);
+                  for(var k=0;k<(side?pod.nB:pod.nA);k++){
+                    var z1=start+(k+(j?.68:.32))*X.rw;
+                    var branch=[[px,Y,z1],[back,Y-.11,z1],[back,y+X.rh-.16,z1]];
+                    run(j?branch.reverse():branch,'manifold',col,'rdhx',.028);
+                  }
+                });
+              });
+            });
+            var pd0=hi.pods.filter(function(d){return d.hdA||d.hdB;})[0];
+            if(pd0){
+              var near=pd0.hdA?pd0.px+X.rd:pd0.xh1;
+              stop('manifold',[near,ym-.42,pd0.za+.7],6.4,2.53,.4,f);
+              tag('rdhx',[near,ym+.45,pd0.za+.6],'Rear door • water cools exhaust air','后门换热器 • 水冷却排风');
+            }
+          }
           hi.cdus.forEach(function(q,i){
             var cx=q[0],cy=q[1],cz=q[2],z0=hi.hz1-G.PER-.4, top=(f+1)*H-1.2;
-            // Exposed plate pack with opposing, isolated primary and secondary channels.
-            var low=cy+.18, high=cy+1.05;
-            if(!i)stop('exchange',[cx,cy+.55,cz],6.6,-2.44,.32,f);
-            box(cx-.53,low-.11,cz-.46,1.06,.1,.92,ink,'cdu',M.steel);
-            for(var n=0;n<9;n++)box(cx-.32,low,cz-.32+n*.08,.64,high-low,.023,n%2?steel:zinc,'cdu',M.fins);
-            for(var j=0;j<2;j++) {
-              var zz=cz+(j ? .38:-.38), dx=j ? .39:-.39;
-              run([[cx+dx,low,zz],[cx+dx,high,zz]],'cdu',steel,null,.047);
-              gauge(cx+dx,high+.17,zz,'cdu');
-            }
-            var middle=(high+low)/2;
-            run([[cx,top,z0],[cx,top,cz-.42],[cx-.47,top,cz-.42],[cx-.47,low,cz-.42],[cx-.18,low,cz-.42],[cx-.18,middle,cz-.42]],'cdu',FC.fws,'fw',.063);
-            run([[cx-.18,middle,cz-.42],[cx-.18,high,cz-.42],[cx+.3,high,cz-.42],[cx+.3,top+.45,cz-.42],[cx+.3,top+.45,z0-.45]],'cdu',FC.fwr,'fw',.063);
-            run([[cx+.3,cy,cz+.3],[cx+.48,cy+.05,cz+.45],[cx+.48,high,cz+.45],[cx+.16,high,cz+.45],[cx+.16,middle,cz+.45]],'cdu',FC.tcr,'tcs',.061);
-            run([[cx+.16,middle,cz+.45],[cx+.16,low,cz+.45],[cx,low,cz+.45],[cx,cy,cz]],'cdu',FC.tcs,'tcs',.061);
-            if(!i){
-              tag('fw',[cx-.48,high+.28,cz-.42],'Facility • 32 → 42 °C*','设施侧 • 32 → 42 °C*');
-              tag('tcs',[cx+.36,low,cz+.47],'IT • 45 → 35 °C*','设备侧 • 45 → 35 °C*');
-            }
+            if(!i)stop('exchange',[cx,cy-1.03,cz-.37],4.8,3.13,.11,f);
+            g.DC3DCooling.unit(X,q,f,z0,top,i===0,!ix&&!i);
           });
           hi.pods.forEach(function(pod,j){
             if(!hi.cdus.length)return;
@@ -262,14 +274,17 @@
             [pod.px,pod.xh1].forEach(function(base,side){
               if(!(side?pod.hdB:pod.hdA))return;
               var mid=base+X.rd/2, end=side?pod.zB:pod.zA, start=pod.za, back=base+(side ? .08:X.rd-.08);
-              if(side) {
+              if(!stops.some(function(q){return q.id==='manifold'&&q.mod===S.mod&&q.f===f;})){
+                stop('manifold',[back,ym-.25,start+.7],6.2,2.65,.46,f);
+              }
+              {
                 run([c,[c[0],ym+.4,c[2]],[mid-.12,ym+.4,c[2]],[mid-.12,ym,end],[mid-.12,ym,start]],'manifold',FC.tcs,'tcs',.074);
                 run([[mid+.12,ym+.02,start],[mid+.12,ym+.02,end],[mid+.12,ym+.6,c[2]+.3],[c[0]+.3,ym+.6,c[2]+.3],[c[0]+.3,c[1],c[2]+.3]],'manifold',FC.tcr,'tcs',.074);
               }
               for(var i=0;i<(side?pod.nB:pod.nA);i++){
                 var z1=start+(i+.32)*X.rw, z2=start+(i+.68)*X.rw;
-                run([[mid-.12,ym,z1],[back,ym-.13,z1],[back,y+X.rh-.16,z1]],'manifold',FC.tcs,i?null:'tcs',.036);
-                run([[back,y+X.rh-.16,z2],[back,ym-.13,z2],[mid+.12,ym+.02,z2]],'manifold',FC.tcr,i?null:'tcs',.036);
+                run([[mid-.12,ym,z1],[back,ym-.13,z1],[back,y+X.rh-.16,z1]],'manifold',FC.tcs,'tcs',.036);
+                run([[back,y+X.rh-.16,z2],[back,ym-.13,z2],[mid+.12,ym+.02,z2]],'manifold',FC.tcr,'tcs',.036);
               }
             });
           });

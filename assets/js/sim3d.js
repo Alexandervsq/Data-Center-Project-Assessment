@@ -53,7 +53,7 @@
 
   /* ================================================================ state */
   var CV = null, RD = null, HOST = null, OK = null, SCN = null, SIG = '', DSIG = '', STUDY = null, PREV = null, PLAN = null;
-  var FOV = 30 * PI / 180, AR = 1860 / 840, CAM = { t: [0, 0, 0], d: 200, yaw: .62, pit: .56 }, GOAL = null, HOMEV = null, DMIN = 1.25, DMAX = 5000;
+  var FOV = 30 * PI / 180, AR = 1860 / 840, CAM = { t: [0, 0, 0], d: 200, yaw: .62, pit: .56 }, GOAL = null, HOMEV = null, DMIN = .26, DMAX = 5000;
   var PANEL_OPEN=false;
   var MODE = 2, MODE_SET = false, EXP = 0, EXP_T = 0, EXP_FULL = 10, TIME = 0, FLOWS = true;
   var CARD = 'DC', CTX = null, AIRK = 'crah', PIDS = {}, HOTS = {}, CHG = {}, UNITNO = {}, FLOWK = null, STEP = null, HOVER = null;
@@ -85,7 +85,9 @@
   }
   function eye(cm) { var cp = Math.cos(cm.pit); return [cm.t[0] + cm.d * cp * Math.sin(cm.yaw), cm.t[1] + cm.d * Math.sin(cm.pit), cm.t[2] + cm.d * cp * Math.cos(cm.yaw)]; }
   function matVP(cm) {
-    var e = eye(cm), V = mm.lookAt(e, cm.t, [0, 1, 0]), n = Math.max(.25, cm.d * .015), fa = cm.d * 9 + 3000;
+    var e = eye(cm), V = mm.lookAt(e, cm.t, [0, 1, 0]), n = Math.max(cm.d<2?.025:.145, cm.d * .015), fa = cm.d * 9 + 3000;
+    if(TOUR==='exchange' && cm.d<5.8)n=Math.max(n,cm.d-1.37);
+    if(RACKOPEN&&SHELF==='back'&&cm.d<2.5)n=Math.max(n,cm.d-.6);
     return mm.mul4(mm.persp(cm.fov||FOV, AR, n, fa), V);
   }
   function fitView(b, yaw, pit, pad) {
@@ -119,6 +121,14 @@
     dock.innerHTML=(g.DC3DInside?'<button type="button" data-in3a="menu" class="tc3-inbtn2">'+te(['How it works','运行原理'])+' ▾</button>':'')+'<button type="button" data-layer-act="menu" aria-expanded="'+MENU+'">'+te(['Combine','组合'])+'</button>'+
       '<button type="button" data-layer-act="play" aria-pressed="'+!!PLAY+'"'+(off?' disabled':'')+'>'+
       (PLAY?'Ⅱ '+te(['Pause','暂停']):'▶ '+te(['Follow','跟随']))+'</button>';
+    if(!INSIDE){
+      var pick='<select data-layer-preset aria-label="'+te(['Show process','显示流程'])+'">'+opt+'</select>';
+      dock.insertAdjacentHTML('afterbegin',pick);
+      dock.querySelector('select').value=all?'all':off?'none':single?single.id:'custom';
+      if(!RACKOPEN&&single&&['network','liquid','power','air','heat','control'].indexOf(single.id)>=0&&SCN.meta.rack){
+        dock.insertAdjacentHTML('beforeend','<button type="button" data-rack-trace>'+te(single.id==='liquid'?(hasDoor()?['Rear coil','后门盘管']:['Inside rack','机柜内部']):['Rack','机柜'])+' →</button>');
+      }
+    }
     dock.style.setProperty('--mark',single?single.color:off?'#8f9fa9':'#89e4d2');
     /* site v4.3: the process chooser in plain sight. Click: only this process. Ctrl, ⌘ or Shift: add or remove it. */
     var proc=HOST.querySelector('.tc3-proc');
@@ -146,7 +156,7 @@
     }
     HOST.classList.toggle('at-night',!!NIGHT_T);
     var hint=HOST.querySelector('.tc3-layer-hint');
-    hint.textContent=single?t(single.hint):'';
+    hint.textContent=single?t(single.id==='liquid'&&hasDoor()?['Water cools server exhaust at the rear door. See the coil inside the rack.','水在机柜后门冷却服务器排风。打开机柜查看盘管。']:single.hint):'';
     hint.style.borderColor=single?single.color:'transparent';
   }
   function showLayers(id,toggle){
@@ -158,8 +168,8 @@
     }
     FLOWS=!!LAYERS.selected().length;
     TAGSIG=LAB_SIG='';
-    layerUI();kick();
-    if(!toggle && !MENU){var b=HOST.querySelector('[data-layer-preset]');if(b)b.focus({preventScroll:true});}
+    layerUI();if(RACKOPEN)rackGuide();kick();
+    if(!toggle&&!MENU){var b=HOST.querySelector('[data-proc="'+id+'"]');if(b&&b.offsetWidth)b.focus({preventScroll:true});}
     if(toggle){var focus=HOST.querySelector('[data-layer="'+id+'"]');if(focus)focus.focus({preventScroll:true});}
   }
   function stopPlay(){if(PLAY){PLAY=null;layerUI();}}
@@ -174,7 +184,7 @@
     if(PLAY){stopPlay();return;}
     var seq=[],sel=LAYERS.selected();
     sel.forEach(function(k){
-      g.DCFlowLayers.byId[k].route.forEach(function(id){
+      (k==='liquid'&&hasDoor()?['chiller','pumps','manifold','hall']:g.DCFlowLayers.byId[k].route).forEach(function(id){
         if(seq.indexOf(id)<0&&SCN.meta.stops.some(function(s){return s.id===id&&(s.mod===BUILD||s.mod<0||id==='noc')&&(s.f<0||s.f===LEVEL||id==='mmr'||id==='noc');}))seq.push(id);
       });
     });
@@ -442,6 +452,7 @@
     pumps:['Water pumps','水泵','chw cw','Evaporator → pump → supply header → air handlers','蒸发器 → 水泵 → 供水总管 → 空气处理机'],
     chiller:['Chiller plant','冷站','chw cw refr','Evaporator → refrigerant cycle → condenser • blue cool / coral warm','蒸发器 → 制冷剂循环 → 冷凝器 • 蓝冷 / 橙热'],
     reject:['Heat rejection','室外散热','cw plume fw warm chw refr air','Heat from the facility passes to outdoor air','设施热量传给室外空气'],
+    manifold:['Rack headers','机柜分集水器','tcs rdhx','Supply header → paired connections → cooling duty → return header','供液总管 → 成对接头 → 机柜冷却 → 回液总管'],
     exchange:['CDU plate exchanger','CDU板式换热器','fw tcs','* Example temperatures • heat crosses plates from IT coolant to facility water. Fluids stay separate.','* 示例温度 • 热量经板片从设备冷却液传至设施水，两侧流体隔离。'],
     mmr:['Fibre & MMR','光纤与互联室','fibre fibre2','Purple IN / pink OUT • carrier fibre ⇄ patch panel ⇄ core switch','紫色入 / 粉色出 • 运营商光纤 ⇄ 配线架 ⇄ 核心交换机'],
     switch:['Server network','服务器网络','fibre fibre2','Cable tray ⇄ hall switch ⇄ rack switch ⇄ server network port','线缆桥架 ⇄ 机房交换机 ⇄ 柜顶交换机 ⇄ 服务器网口'],
@@ -469,7 +480,7 @@
     Object.keys(STOPS).forEach(function(k){
       if(stops.some(function(o){return o.id===k && (o.mod<0 || o.mod===BUILD) && (o.f<0 || o.f===LEVEL || k==='mmr'||k==='noc');}))
         list.push([k,t(STOPS[k].slice(0,2))]);
-      else if(k==='exchange'){
+      else if(k==='exchange'||k==='manifold'){
         var at=stops.find(function(o){return o.id===k;});
         if(at)list.push([k,t(STOPS[k].slice(0,2))+' · B'+(at.mod+1)+' F'+(at.f+1)]);
       }
@@ -484,7 +495,7 @@
   }
   function clearTour(){
     stopPlay(); STEP_ORIGIN=null; GOAL=null; TOUR=null; CUT=255; SHV=null; FLOWK=null; LIT=null; LAB_SIG=''; TAGSIG='';
-    RACKOPEN=false;RETURN_VIEW=null;PULL=DOOR=0; HOST.classList.remove("inspecting"); HOST.querySelector('.tc3-rack').hidden=true; tourUI();
+    SHELF='front';TRAYOUT=false;RACKOPEN=false;RETURN_VIEW=null;PULL=DOOR=0; HOST.classList.remove("inspecting"); HOST.querySelector('.tc3-rack').hidden=true; tourUI();
   }
   function visit(id,overview) {
     if(!SCN)return;
@@ -492,7 +503,8 @@
     if(!id){setMode(MODE_SET?MODE:2);home();return;}
     var stops=SCN.meta.stops;
     function find(key){return stops.find(function(o){return o.id===key&&(o.mod<0||o.mod===BUILD)&&(o.f<0||o.f===LEVEL||key==='mmr'||key==='noc');});}
-    var p=find(id)||(id==='exchange'&&stops.find(function(o){return o.id===id;}))||find('hall')||stops.find(function(o){return o.mod===BUILD && o.f===LEVEL && /^(staging|store|control|workshop|office)$/.test(o.id);})||find('front');
+    if(!STOPS[id])return;
+    var p=find(id)||((id==='exchange'||id==='manifold')&&stops.find(function(o){return o.id===id;}))||find('hall')||stops.find(function(o){return o.mod===BUILD && o.f===LEVEL && /^(staging|store|control|workshop|office)$/.test(o.id);})||find('front');
     if(!p)return;
     TOUR=p.id; ROT=false; CUT=p.f<0?255:p.f;
     if(p.f>=0)LEVEL=p.f;
@@ -510,7 +522,7 @@
   }
   function build() {
     HOST = document.createElement('div'); HOST.className = 'tc3 tc-abs';
-    HOST.innerHTML = '<div class="tc3-tags"></div><div class="tc3-labs"></div><div class="tc3-rack" hidden></div><div class="tc3-tb"></div><div class="tc3-tr"></div><div class="tc3-step" hidden></div><div class="tc3-lay"></div><div class="tc3-cap"></div><div class="tc3-hint"></div><div class="tc3-layers"></div><div class="tc3-proc" role="group"></div><div class="tc3-layer-hint"></div><div class="tc3-in" hidden></div><div class="tc3-inmenu" hidden></div><div class="tc3-layer-list" role="group" hidden></div><div class="tc3-guide"></div><div class="tc3-route" aria-live="polite"></div><div class="tc3-msg" hidden></div>';
+    HOST.innerHTML = '<div class="tc3-pins" aria-hidden="true"></div><div class="tc3-tags"></div><div class="tc3-labs"></div><div class="tc3-rack" hidden></div><div class="tc3-tb"></div><div class="tc3-tr"></div><div class="tc3-step" hidden></div><div class="tc3-lay"></div><div class="tc3-cap"></div><div class="tc3-hint"></div><div class="tc3-layers"></div><div class="tc3-proc" role="group"></div><div class="tc3-layer-hint"></div><div class="tc3-in" hidden></div><div class="tc3-inmenu" hidden></div><div class="tc3-layer-list" role="group" hidden></div><div class="tc3-guide"></div><div class="tc3-route" aria-live="polite"></div><div class="tc3-msg" hidden></div>';
     HOST.insertBefore(CV, HOST.firstChild);
     CV.setAttribute('role', 'img');
     HOST.addEventListener('keydown',function(ev){
@@ -532,6 +544,16 @@
       } else if(k==='view') visit(ev.target.value);
     });
     HOST.addEventListener('click', function (ev) {
+      var rb=ev.target.closest('[data-rack-view],[data-rack-flow],[data-rack-trace]');
+      if(rb){
+        ev.stopPropagation();
+        if(rb.hasAttribute('data-rack-view'))rackView(rb.dataset.rackView);
+        else if(rb.hasAttribute('data-rack-flow')){
+          showLayers(rb.dataset.rackFlow);
+          rackView(g.DC3DRack.info.model.tech==='RDHX'?'back':g.DC3DRack.info.tray?'tray':'back');
+        }else rackTrace();
+        return;
+      }
       var jump=ev.target.closest('[data-jump]');if(jump){ev.stopPropagation();visit(jump.getAttribute('data-jump'));return;}
       var inb=ev.target.closest('[data-in3],[data-in3a],[data-in3s]');
       if(inb){
@@ -548,7 +570,7 @@
         ev.stopPropagation();var pid=pc.dataset.proc,cur=LAYERS.selected(),full=cur.length===LAYERS.list().length;
         if(pid==='all'||pid==='none')showLayers(pid);
         else if(ev.ctrlKey||ev.metaKey||ev.shiftKey){if(full)showLayers(pid);else showLayers(pid,true);}
-        else showLayers(!full&&cur.length===1&&cur[0]===pid?'all':pid);
+        else showLayers(pid);
         return;
       }
       var act=ev.target.closest('[data-layer-act],[data-layer-set]');
@@ -568,16 +590,7 @@
       if (b.hasAttribute('data-m3')) { setMode(+b.getAttribute('data-m3'), true); return; }
       var tg = b.getAttribute('data-t3'); if(tg==='night')NIGHT_T=1-NIGHT_T;else if (tg==='lab'){if(TOUR==='floor')SLABEL=!SLABEL;else LBL=!LBL;} else if(tg==='rot'){stopPlay();ROT=!ROT;} else if(tg==='flow'){MENU=!MENU;layerUI();if(MENU)HOST.querySelector('[data-layer]').focus({preventScroll:true});return;}
       var c3 = b.getAttribute('data-c3');
-      if(c3==='tray'){
-        var tray=g.DC3DRack.info.tray;
-        if(TRAYOUT)openRack(true);
-        else {
-          TRAYOUT=true;SHV=null;
-          var side=g.DC3DRack.info.side;
-          flyTo({t:[tray[0]-.33*side,tray[1]+.03+g.DC3DRack.info.f*EXP_T,tray[2]],d:1.68,yaw:-1.21+(side<0?PI:0),pit:.8});
-          b.textContent=t(['Return tray','收回托盘']);
-        }
-      }
+      if(c3==='tray'){rackView(TRAYOUT?'front':'tray');return;}
       if (c3 === 'reset') home(); else if (c3 === 'top') planView(); else if (c3 === 'in') zoomBy(-.4); else if (c3 === 'out') zoomBy(.4);
       else if (c3 === 'info') HOST.classList.toggle('cap-on');
       else if (c3 === 'rack') { if(RACKOPEN)openRack(false); else guideClick('rack'); }
@@ -768,12 +781,12 @@
       return out;
     }
     if(!FLOWK && (CARD==='DC'||LAYERS.filtered())){
-      var single=LAYERS.selected(), ids=single.length===1?g.DCFlowLayers.byId[single[0]].route:
+      var single=LAYERS.selected(), ids=single.length===1?(single[0]==='liquid'&&hasDoor()?['chiller','pumps','manifold','hall']:g.DCFlowLayers.byId[single[0]].route):
         (MODE===1?['gate','grid','front','gen','reject']:['grid','hall','noc','chiller','gen','exchange']);
       var guides=[];
       ids.forEach(function(id){
         var q=SCN.meta.stops.find(function(s){return s.id===id && (s.mod<0||s.mod===BUILD||s.id==='noc') && (s.f<0||s.f===LEVEL||s.id==='mmr'||s.id==='noc');});
-        if(!q)return;
+        if(!q||!STOPS[id])return;
         var label=id==='grid'?[SCN.meta.kv+' kV intake',SCN.meta.kv+' kV进线']:STOPS[id].slice(0,2);
         guides.push({key:'',kind:'room',nm:label,stop:id,a:{f:q.f,p:q.t}});
       });
@@ -859,7 +872,7 @@
     if (!want()) { RUN = false; return; }
     var dt = LASTT ? Math.min(.3, (ts - LASTT) / 1000) : .016; LASTT = ts;
     var moving = step(dt), busy = moving || !!DRAG || DIRTY, anim = !STILL, gap = busy ? 0 : (PANEL_OPEN?80:LITE ? 50 : 33);
-    if (ts - LASTDRAW >= gap) { if (resize()) { labels(); var VP = draw(); placeLabels(VP); tagsFrame(VP); } LASTDRAW = ts; DIRTY = false; }
+    if (ts - LASTDRAW >= gap) { if (resize()) { labels(); var VP = draw(); placeLabels(VP); tagsFrame(VP);pinFrame(VP); } LASTDRAW = ts; DIRTY = false; }
     if (!busy && !anim) { RUN = false; return; }
     g.requestAnimationFrame(frame);
   }
@@ -943,7 +956,7 @@
     var I=g.DC3DRack.info,b=I.box,off=I.f*EXP,east=I.side<0;
     var a=DOOR*DOOR*(3-2*DOOR);
     return {min:[b[0]-.034,b[1]+off-.002,b[2]-.0001],max:[b[3]+.034,b[4]+off+.002,b[5]+.0001],
-      hinge:[b[east?3:0],b[east?5:2],(1-a)*105*PI/180,0],pull:I.side*.704*(1-PULL*PULL*(3-2*PULL))};
+      hinge:[b[east?3:0],b[east?5:2],(1-a)*105*PI/180,PULL],show:PULL,pull:I.side*.704*(1-PULL*PULL*(3-2*PULL))};
   }
   function cabinetName(q){
     return 'B'+(q.mod+1)+' · '+t(['Floor ','楼层 '])+(q.f+1)+' · '+t(['Row ','列 '])+q.row+' · '+t(['Rack ','机柜 '])+q.number;
@@ -955,7 +968,7 @@
     if(!slot&&!list.length&&TOUR&&CUT!==255){
       msg(['No IT cabinets on this floor. Choose a data hall floor.','此楼层无机柜，请选择设有数据机房的楼层。']);return;
     }
-    slot=slot||list[0]||SCN.cabinets.find(function(q){return q.mod===BUILD;})||SCN.cabinets[0];
+    slot=slot||(onlyFlow()==='liquid'&&list.find(function(q){return q.hd;}))||list[0]||SCN.cabinets.find(function(q){return q.mod===BUILD;})||SCN.cabinets[0];
     if(!RACKOPEN){
       TC.stopFlow();
       var prev={tour:TOUR,mode:MODE,build:BUILD,level:LEVEL,cut:CUT,
@@ -977,9 +990,143 @@
       flyTo(prev.view);tourUI();
     }
   }
+  /* In-place cabinet inspection. The service position illustrates the internal path.
+     No actions are sent to equipment and the assessment is untouched. */
+  var SHELF='front',PINS=[];
+  function hasDoor(){return !!(SCN&&SCN.paths.some(function(p){return p.gr===SCN.gid.rdhx;}));}
+  function onlyFlow(){var s=LAYERS.selected();return s.length===1?s[0]:'';}
+  function rackTrace(){
+    INMENU=false;insideMenu();
+    var slot=sameFloor().find(function(q){return q.hd;})||SCN.cabinets.find(function(q){return q.mod===BUILD&&q.hd;})||SCN.cabinets.find(function(q){return q.hd;});
+    if(!RACKOPEN||onlyFlow()==='liquid'&&!g.DC3DRack.info.hd)chooseCabinet(onlyFlow()==='liquid'?slot:null);
+    if(!RACKOPEN)return;
+    var I=g.DC3DRack.info;
+    rackView(onlyFlow()==='liquid'&&I.model.tech==='RDHX'?'back':I.tray?'tray':'back');
+  }
+  function rackView(id){
+    var I=g.DC3DRack.info;
+    if(!RACKOPEN||!I)return;
+    if(id==='front'){openRack(true);return;}
+    if(!I.tray&&(id==='tray'||id==='plate'))return;
+    var b=I.box,s=I.side,d=I.model,m=d.marks,cs=id==='plate'?m.fin:id==='ports'?m.inQD||m.feedA:null;
+    SHELF=id;TRAYOUT=id==='tray'||id==='plate';
+    ROT=false;SHV=null;
+    if(STILL)PULL=TRAYOUT?1:0;
+    var p=cs?cs.p.slice():TRAYOUT?I.tray.slice():[b[s>0?3:0]-.02*s,(b[1]+b[4])*.5,(b[2]+b[5])*.5];
+    p[1]+=I.f*EXP_T;
+    var v={t:p,d:1.48,yaw:PI*.5*s-.055,pit:.032,fov:1.44};
+    if(id==='tray'){
+      p[0]-=.304*s;p[1]+=.048;
+      v.d=1.7;v.yaw=-1.34+(s<0?PI:0);v.pit=1.01;v.fov=.55;
+    }else if(id==='plate'){
+      v.d=.54;v.yaw=-1.31+(s<0?PI:0);v.pit=.98;v.fov=Math.max(.37,Math.min(.55,(d.focus[3]+.10)*1.92));
+    }else if(id==='ports'){
+      v.d=.69;v.yaw=PI*.5*s-.29;v.pit=.19;v.fov=.76;
+    }else if(id==='back'){v.d=1.06;v.fov=2*Math.atan((b[4]-b[1]+.73)/2.12);}
+    flyTo(v);rackGuide();kick();
+  }
+  function rackGuide(){
+    if(!RACKOPEN)return;
+    var I=g.DC3DRack.info,d=I.model,M=d.marks,sel=onlyFlow(),wet=d.tech==='DLC',hx=d.tech==='RDHX',imm=d.tech==='IMM';
+    var face=SHELF, tray=face==='tray'||face==='plate',title,copy,marks=[],card=HOST.querySelector('.tc3-rack'),panel=card.querySelector('.tc3-reading');
+    if(!panel)return;
+    function pin(id,en,zh,color){if(M[id])marks.push({id:id,t:[en,zh],c:color||'#b8e5ee'});}
+    var inC='#51e7ff',outC='#ff9a73',net='#ccadff',power='#ffd27b';
+    if(face==='front'){
+      title=['Installed cabinet','在用机柜'];
+      copy=wet?['Liquid enters at the rear. Each compute tray takes a branch. Inspect the connectors or pull out a tray to follow it to the chips.','冷却液由机柜背面进入，各计算托盘并联取液。查看接头或拉出托盘，沿管路追踪至芯片。']:
+        hx?['Fans cool the chips. A water coil behind the servers removes heat from the outgoing air. Choose Rear to see the coil.','风扇为芯片散热。机柜背面的水盘管从排风吸热。选择背面查看盘管。']:
+        imm?['Dielectric fluid surrounds compatible electronics and carries heat to an isolated exchanger.','绝缘液包围兼容电子元件，并将热量带至隔离式换热器。']:
+        ['Front intake → fans → heat sinks and memory → rear exhaust. Open a tray to inspect the board.','前部进风 → 风扇 → 散热片与内存 → 后部排风。拉出托盘查看主板。'];
+    }else if(!tray){
+      if(sel==='network'){
+        title=['Server link','服务器链路'];copy=['From the meet-me room the wired route passes the distribution switches and rack switch. A receive port accepts frames. A transmit port sends traffic back.','有线链路从互联室经汇聚交换机和机柜交换机连接服务器，接收端口接收帧，发送端口向上游回传。'];
+        pin('rx','Receive','接收',net);pin('tx','Transmit','发送','#ffacd0');
+      }else if(sel==='power'||!wet&&!hx&&!imm){
+        title=['Power distribution','配电'];
+        copy=d.gb?['A and B feed the power shelves. Rectifiers convert AC to DC. A vertical busbar supplies the compute and switch trays, then board regulators supply each chip.','A、B路向电源架供电。整流器将交流变成直流，经垂直母排送至计算与交换托盘，再由板上稳压器为芯片供电。']:
+          ['The A and B strips feed separate power supplies. The server converts AC to DC and regulates the board voltage. Network ports remain on separate wired links.','A、B配电条分别接入独立电源。电源将交流转为直流，主板再稳压。网口使用独立有线链路。'];
+        pin('feedA','Feed A','A路',power);pin('feedB','Feed B','B路','#82bcff');pin('dcbar','DC bus','直流母排',power);
+      }else if(hx){
+        title=['Rear-door heat exchanger','后门换热器'];
+        copy=['Chilled water feeds finned tubes. Server exhaust crosses the fins and transfers heat to the water. Cooler air leaves the door and warmer water returns to the plant.','冷水流入翅片管。热排风掠过翅片，将热量传给水。空气降温后从后门排出，升温后的水返回冷站。'];
+        pin('inlet','Water supply','冷水供水',inC);pin('coil','Finned coil','翅片盘管');pin('return','Warm return','温水回水',outC);
+      }else if(imm){
+        title=['Dielectric circuit','绝缘液回路'];copy=['The fluid absorbs heat directly from submerged parts. The exchanger transfers that heat to facility water across a solid boundary.','绝缘液直接吸收浸没部件的热量。通过换热器壁面将热量传给设施水。'];
+      }else if(face==='ports'){
+        title=['Dry-break couplings','自封式快接'];
+        copy=['Two couplings serve each branch. The supply connection feeds a tray distributor. The return fitting collects warmed liquid. Isolation valves close when disconnected.','每条支路设一对接头。供液接头连接托盘分配器，回液接头汇集温液。接头断开时自封阀关闭。'];
+        pin('inQD','Supply coupling','供液快接',inC);pin('outQD','Return coupling','回液快接',outC);
+      }else{
+        title=['Rack manifolds','机柜分集水器'];
+        copy=['The CDU pump supplies the cool header. Parallel branches feed the trays. The warm header collects the returns for the CDU plate exchanger. A sensor cable monitors for leaks.','CDU泵向分水器供液。多条支路并联进入托盘，经集水器返回CDU板式换热器。底部感测线监测漏液。'];
+        pin('inlet','Supply ↓','供液 ↓',inC);pin('inQD','Quick disconnect','快接');pin('return','Return ↑','回液 ↑',outC);pin('leak','Leak sensor','漏液检测','#b4e494');
+      }
+    }else if(face==='plate'){
+      title=wet?['Heat transfer at the chip','芯片换热']:imm?['Immersed processor','浸没式处理器']:['Air-cooled heat sink','风冷散热器'];
+      copy=wet?['Heat crosses the chip lid and thermal interface into the copper base. Coolant spreads into parallel channels, picks up heat from the fins and rejoins the outlet plenum. The electronics stay dry.','热量经芯片顶盖和导热界面传入铜底板。冷却液分流到并联微通道，从翅片吸热后汇入出口腔，电子元件保持干燥。']:
+        imm?['The dielectric fluid takes up heat from the processor heat spreader and returns through the primary exchanger.','绝缘液吸收处理器均热板的热量，返回一次侧换热器。']:
+        ['The processor transfers heat through a thermal interface to a metal base. Fins spread that heat over a larger area. Air between the fins carries it towards the rear.','处理器经导热界面将热量传至金属底座。翅片增加散热面积，流经翅片间的空气将热量带往机柜后部。'];
+      if(wet){pin('plenumIn','Inlet','入口',inC);pin('channels','Flow channels','流道');pin('plenumOut','Outlet','出口',outC);}else pin('fin',imm?'Fluid bath':'Cooling fins',imm?'浸没槽':'散热片');
+    }else if(sel==='power'){
+      title=['Power on the board','板上供电'];copy=['The tray connector feeds voltage regulators. The regulators supply the processor and memory rails. Pulses represent delivered energy, not AC waveform or electron motion.','托盘电源接口接入稳压器。稳压器为处理器及内存电源轨供电。脉冲表示能量传送，不能表示交流波形或电子运动。'];
+      pin('power','Voltage regulators','稳压器',power);pin('gpu','GPU','GPU');pin('cpu','CPU','CPU');
+    }else if(sel==='network'){
+      title=['Wired data path','有线数据通路'];copy=['Violet shows incoming data from the rack switch to the NIC and host. Pink traces the return. The internal bus carries data electrically. The external link may use fibre or copper.','紫色表示从机柜交换机经网卡进入主机的数据，粉色表示回程。板内总线使用电信号，外部链路可用光纤或铜缆。'];
+      pin('nic','NIC • RX / TX','网卡 • 收发',net);pin('cpu','Host','主机');
+    }else if(sel==='control'){
+      title=['Telemetry','设备监测'];copy=['Board sensors report temperature and health through the management controller. Monitoring software aggregates alarms for the control room.','板载传感器经管理控制器上报温度及运行状态。监控软件汇总报警并送至监控室。'];
+      pin('cpu','CPU sensor','CPU传感器','#b4e494');pin('nic','Management link','管理链路','#b4e494');
+    }else if(wet&&sel!=='air'&&sel!=='heat'){
+      title=['Direct-to-chip cooling','芯片冷板液冷'];
+      copy=['Cyan branches supply the CPU and GPU cold plates. Heat passes through metal to the liquid. Orange branches collect the warmer coolant and carry it back to the rack. Fans cool the remaining air-cooled parts.','青色支路向CPU和GPU冷板供液。热量经金属壁传给液体，橙色支路汇集温液并返回机柜。其余风冷部件由风扇散热。'];
+      pin('branchIn','Supply','供液',inC);pin('cpu','CPU','CPU');pin('gpu','GPU','GPU');pin('branchOut','Return','回液',outC);
+    }else{
+      title=imm?['Immersion cooling','浸没冷却']:['Air through the tray','托盘气流'];
+      copy=imm?['The circulating dielectric fluid surrounds the electronics and removes heat from their surfaces.','循环绝缘液包围电子元件并从其表面带走热量。']:
+        wet?['The fans move air past storage, networking and other air-cooled components. The CPUs and GPUs have a separate liquid circuit.','风扇推动空气流经存储、网络及其他风冷部件。CPU和GPU使用独立冷却液回路。']:
+        hx?['Air crosses the heat sinks and memory. The rear-door coil picks up exhaust heat. The water stays in the door.','空气流经散热片及内存，后门盘管吸收热排风的热量。水只在后门内流动。']:
+        ['Fans draw in cool air. It picks up heat at the fins and memory before leaving through the rear into the return aisle.','风扇吸入冷空气，从散热片和内存吸热，经机柜后部排入回风通道。'];
+      if(!imm)pin('fan','Fan bank','风扇组',inC);pin(wet?'nic':'cpu',wet?'Network card':'CPU',wet?'网卡':'CPU');pin('memory','Memory','内存',outC);
+    }
+    var list=[['front',['Rack','机柜']],['back',[hx?'Rear coil':'Rear',hx?'后门盘管':'背面']]];
+    if(wet)list.push(['ports',['Couplings','快接']]);
+    if(I.tray)list.push(['tray',['Tray','托盘']],['plate',[wet?'Cold plate':imm?'Bath':'Fins',wet?'冷板':imm?'浸没槽':'翅片']]);
+    var key=wet||hx||imm?'liquid':'air',off=!LAYERS.selected().length;
+    var local=g.DCFlowLayers.byId[sel],relevant=local&&local.groups.some(function(id){return d.circuits[id];});
+    panel.innerHTML='<div class="tc3-tabs">'+list.map(function(q){
+      return '<button type="button" data-rack-view="'+q[0]+'" aria-pressed="'+(face===q[0])+'">'+te(q[1])+'</button>';
+    }).join('')+'</div><strong>'+te(title)+'</strong><p>'+te(copy)+'</p>'+
+      (marks.length?'<ol>'+marks.map(function(q,i){return '<li><i style="--dot:'+q.c+'">'+(i+1)+'</i>'+te(q.t)+'</li>';}).join('')+'</ol>':'')+
+      ((off||local&&!relevant)?'<small>'+te(off?['Process overlays are off.','流程叠加已关闭。']:['This process is outside the selected rack.','所选流程位于此机柜之外。'])+'</small>':'')+
+      (sel!==key?'<button type="button" data-rack-flow="'+key+'">'+te(wet?['Trace coolant','追踪冷却液']:hx?['Trace coil water','追踪盘管水流']:imm?['Trace bath fluid','追踪绝缘液']:['Trace air','追踪气流'])+' →</button>':'')+
+      (wet&&sel==='liquid'&&SCN.meta.stops.some(function(o){return o.id==='exchange';})?'<button type="button" data-jump="exchange">'+te(['Follow return to CDU','跟随回液至CDU'])+' →</button>':'')+
+      (tray?'<small>'+te(['Explanatory tray position. Routing and channel sizes are illustrative. Disconnect services before removal.','托盘位置及流道尺寸用于原理展示。拆卸前须断开各连接。'])+'</small>':'');
+    var specs=card.querySelector('details');if(specs&&face!=='front')specs.open=false;
+    var btn=card.querySelector('[data-c3=tray]');if(btn)btn.textContent=te(tray?['Return tray','收回托盘']:['Pull out tray','拉出托盘']);
+    var pins=HOST.querySelector('.tc3-pins');
+    pins.innerHTML=marks.map(function(q,i){return '<span style="--dot:'+q.c+'" title="'+te(q.t)+'">'+(i+1)+'</span>';}).join('');
+    PINS=marks.map(function(q,i){return {a:M[q.id],el:pins.children[i]};});
+    card.scrollTop=0;
+  }
+  function pinFrame(VP){
+    if(!PINS.length)return;
+    var I=g.DC3DRack.info,placed=[],view=RACKOPEN&&cabinetFrame();
+    PINS.forEach(function(o){
+      var pt=o.a.p,e=o.el;
+      if(!view||GOAL||o.a.tray&&PULL<.9){e.hidden=true;return;}
+      var v=mm.xf(VP,[pt[0]+(o.a.tray?view.pull:0),pt[1]+I.f*EXP,pt[2]]);
+      var x=(v[0]/v[3]+1)*.5*SW3,y=(1-v[1]/v[3])*.5*SH3;
+      e.hidden=v[3]<.05||x<14||y<43||x>SW3-14||y>SH3-14;
+      if(e.hidden)return;
+      var dy=0;while(placed.some(function(p){return Math.hypot(x-p[0],y+dy-p[1])<23;}))dy-=24;
+      placed.push([x,y+dy]);
+      e.style.transform='translate('+x.toFixed(1)+'px,'+(y+dy).toFixed(1)+'px) translate(-50%,-50%)';
+    });
+  }
   function openRack(on) {
     if (!SCN || !SCN.meta.rack) return;
-    TRAYOUT=false; RACKOPEN = !!on; SHV=null; HOST.classList.toggle("inspecting",RACKOPEN); var card = HOST.querySelector('.tc3-rack');
+    SHELF='front';TRAYOUT=false; RACKOPEN = !!on;if(STILL)PULL=0; SHV=null; HOST.classList.toggle("inspecting",RACKOPEN); var card = HOST.querySelector('.tc3-rack');
     if (RACKOPEN) {
       var b = SCN.meta.rack, f = (g.DC3DRack && g.DC3DRack.info && g.DC3DRack.info.f) || 0;
       if (MODE === 1) setMode(2);
@@ -989,14 +1136,21 @@
       var I = g.DC3DRack && g.DC3DRack.info, P = I && I.plat, cb = I && I.cab;
       var rows=sameFloor();
       var picker='<label>'+te(['Cabinet location','机柜位置'])+'<select data-cabinet>'+rows.map(function(q){return '<option value="'+q.index+'"'+(I.slot===q?' selected':'')+'>'+esc(cabinetName(q)+(q.hd?' • HD':''))+'</option>';}).join('')+'</select></label>';
-      card.innerHTML = picker+'<b>' + esc(P ? t([P.en, P.zh]) : t(['Server rack', '服务器机柜'])) + '</b>' +
+      card.innerHTML = '<button class="tc3-dismiss" type="button" data-c3="rack" aria-label="'+te(['Close rack','关闭机柜'])+'">×</button>'+picker+'<b>' + esc(P ? t([P.en, P.zh]) : t(['Server rack', '服务器机柜'])) + '</b>' +
+        '<div class="tc3-reading" aria-live="polite"></div><details><summary>'+te(['Equipment & sources','设备与资料'])+'</summary>'+
         (P ? '<span>' + esc([P.vendor, F(P.kw) + ' kW ' + t(['design', '设计']) + (P.kwPeak ? ' | ' + F(P.kwPeak) + ' kW ' + t(['peak', '峰值']) : ''), P.kg ? F(P.kg) + ' kg' : '', P.u ? P.u + 'U' : '', P.gpu ? P.gpu + ' GPU' : '', { DLC: t(['direct liquid cooling', '冷板液冷']), AIR: t(['air cooled', '风冷']), RDHX: t(['air + rear-door cooling', '风冷+背板换热']), IMM: t(['immersion', '浸没']) }[P.cool] || ''].filter(Boolean).join(' · ')) + '</span>' : '') +
         '<ul>' + (I ? I.mods.map(function (m2) { return '<li><b>' + m2.n + ' ×</b> ' + esc(t(m2.t)) + (m2.u > 1 ? ' (' + m2.u + 'U)' : '') + '</li>'; }).join('') : '') + '</ul>' +
         (cb ? '<span>' + te(['Cabinet: ', '机柜：']) + esc(t([cb.en, cb.zh])) + '</span>' : '') + (P && P.note ? '<i>' + esc(t(P.note)) + '</i>' : '') +
         '<span class="src">' + te(['Illustrative fit-out • ', '示意配置 • ']) + (I ? I.u+'/'+I.uMax+'U' : '') + (P && /^https:\/\//.test(P.src)?' · <a target="_blank" rel="noopener" href="'+esc(P.src)+'">'+te(['Reference','资料来源'])+' ↗</a>':'') + '</span>' +
+        '</details><div class="tc3-actions">'+
         (I && I.tray?'<button type="button" data-c3="tray">'+te(['Pull out a tray • illustrative','拉出托盘 • 示意'])+'</button>':'') +
-        (P && /DLC|IMM/.test(P.cool) && g.DC3DInside ? '<button type="button" data-in3="rack">'+te(['How the liquid cooling works','液冷如何运行'])+' →</button>' : '') +
-        '<button type="button" data-c3="rack">' + te(['Close the rack', '关闭机柜']) + '</button>';
+        '<button type="button" data-c3="rack">' + te(['Close rack', '关闭机柜']) + '</button></div>';
+      var sources=card.querySelector('details');
+      if(I.model.tech==='DLC'||I.model.tech==='RDHX')sources.insertAdjacentHTML('beforeend',
+        '<span class="src">'+(I.model.gb?'<a href="https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html" target="_blank" rel="noopener">NVIDIA DGX GB ↗</a> · ':'')+
+        (I.model.tech==='RDHX'?'<a href="https://www.vertiv.com/4afad1/globalassets/shared/dcd-user-manual-sl-11522_dcd_passive.pdf" target="_blank" rel="noopener">Vertiv DCD ↗</a>':
+        '<a href="https://www.opencompute.org/documents/ocp-acs-liquid-cooling-cold-plate-requirements-pdf" target="_blank" rel="noopener">OCP ACS ↗</a> · <a href="https://www.vertiv.com/4aa4d5/globalassets/shared/vertiv-coolchip-cdu-600-operation-and-maintenance-guide-sl-07626.pdf#page=15" target="_blank" rel="noopener">Vertiv CDU ↗</a>')+'</span>');
+      rackGuide();
       card.hidden = false;
     } else {card.hidden=true;restoreCabinetView();}
     LAB_SIG = ''; toolbar(); kick();
@@ -1011,6 +1165,7 @@
     m.hidden = !INMENU; if (!INMENU) return;
     var mine = insideViews().filter(function (v) { return v.cards.indexOf(CARD) >= 0; });
     m.innerHTML = '<b>' + te(['How it works inside', '内部如何运行']) + '</b><small>' + te(['Step-by-step views at real scale', '按真实尺寸分步讲解']) + '</small>' +
+      (!INSIDE&&SCN.meta.rack?'<button type="button" data-rack-trace>'+te(['Inspect the installed rack','检查本项目机柜'])+' →</button>':'')+
       insideViews().map(function (v) { return '<button type="button" data-in3="' + v.id + '"' + (INSIDE && INSIDE.id === v.id ? ' class="on"' : '') + '>' + te(v.name) + (mine.indexOf(v) >= 0 ? ' <i>' + te(['this slide', '本页']) + '</i>' : '') + '</button>'; }).join('');
   }
   function enterInside(id) {
@@ -1201,5 +1356,5 @@
     inside: function (id, step) { if (id) { if (!INSIDE || INSIDE.id !== id) enterInside(id); if (step != null) insideStep(step, true); } else exitInside(true); return INSIDE ? { id: INSIDE.id, step: INSIDE.step, steps: INSIDE.info.steps.length, nv: SCN.nv } : null; },
     lit: function (keys) { var L2 = litFor(keys); return L2 ? SCN.groups.filter(function (gp, i) { return L2[i]; }).map(function (gp) { return gp.name; }) : []; },
     find: function (kind) { if (!SCN) return null; var l = []; SCN.picks.forEach(function (pk) { if (KIND[pk.k] === kind && pk.mod <= 0) l.push(pk.b); }); return boxOf(l); }, step: function (keys) { flow(keys, keys ? { t: ['Test', 'Test'], i: 0, n: 1 } : null); }, rack: function (on) { if(on)chooseCabinet();else openRack(false); },
-    state: function () { return { building:BUILD,level:LEVEL,particles:NP,time:TIME,cabinet:RACKOPEN&&g.DC3DRack.info?g.DC3DRack.info.slot:null,door:DOOR,pull:PULL,zone:TOUR||'campus',flowFilter:LAYERS.selected(),night:NIGHT,playing:!!PLAY, flying:!!(GOAL&&GOAL.legs),tour:TOUR, cut:CUT, cam: CAM, mode: MODE, card: CARD, meta: SCN && SCN.meta, counts: SCN && SCN.n, nv: SCN && SCN.nv, study: STUDY, plan: PLAN && { n: PLAN.n, b: PLAN.b, L: PLAN.L, W: PLAN.W }, groups: SCN && SCN.groups.map(function (gp, i) { return gp.name + ':' + GST[i * 4].toFixed(2); }), paths: SCN && SCN.paths.reduce(function (o, pa) {  var nm = SCN.groups[pa.gr] ? SCN.groups[pa.gr].name : pa.gr; o[nm] = o[nm] || {}; o[nm][pa.mod || 0] = (o[nm][pa.mod || 0] || 0) + 1; return o; }, {}) }; } };
+    state: function () { return { building:BUILD,level:LEVEL,particles:NP,time:TIME,rackView:RACKOPEN?SHELF:null,cabinet:RACKOPEN&&g.DC3DRack.info?g.DC3DRack.info.slot:null,door:DOOR,pull:PULL,zone:TOUR||'campus',flowFilter:LAYERS.selected(),night:NIGHT,playing:!!PLAY, flying:!!(GOAL&&GOAL.legs),tour:TOUR, cut:CUT, cam: CAM, mode: MODE, card: CARD, meta: SCN && SCN.meta, counts: SCN && SCN.n, nv: SCN && SCN.nv, study: STUDY, plan: PLAN && { n: PLAN.n, b: PLAN.b, L: PLAN.L, W: PLAN.W }, groups: SCN && SCN.groups.map(function (gp, i) { return gp.name + ':' + GST[i * 4].toFixed(2); }), paths: SCN && SCN.paths.reduce(function (o, pa) {  var nm = SCN.groups[pa.gr] ? SCN.groups[pa.gr].name : pa.gr; o[nm] = o[nm] || {}; o[nm][pa.mod || 0] = (o[nm][pa.mod || 0] || 0) + 1; return o; }, {}) }; } };
 })(window);

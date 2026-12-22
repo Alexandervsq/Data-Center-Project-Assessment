@@ -58,7 +58,37 @@ function check(r){
   assert.equal(exhibit.includes('chw'),['WCCH','ACCH'].includes(plan.G.air));
   assert.equal(exhibit.includes('tcs'),plan.G.liq);
   assert.equal(exhibit.includes('fw'),plan.G.liq);
+  if(r.id==='A05')assert.ok(exhibit.includes('rdhx')&&!exhibit.includes('tcs'));
+  assert.equal(s.emit.filter(e=>groups[e.gr]==='returnAir').length,plan.G.halls);
+  assert.ok(filter.list().some(l=>l.id==='heat'));
+  for(const face of ['w','e']){
+    const slot=s.cabinets.find(q=>q.hd&&q.face===face)||s.cabinets.find(q=>q.face===face);
+    if(!slot)continue;
+    const rack=DC3DRack.select(s,slot),model=rack.model;
+    for(const key of rack.buffers){
+      const b=s.ch[key];
+      for(let i=0;i<b.n;i++){
+        const v=i*b.s/4;
+        assert.ok(Number.isFinite(b.f[v]+b.f[v+1]+b.f[v+2]));
+      }
+    }
+    assert.ok(model.paths.every(p=>p.pts.every(q=>q.length===3&&q.every(Number.isFinite))));
+    assert.ok(model.circuits.bus&&model.circuits.fibre&&model.circuits.fibre2);
+    if(model.gb&&rack.tray)assert.deepEqual(model.counts,{cpu:2,gpu:4,cooled:6});
+    if(model.tech==='RDHX')assert.ok(model.circuits.rdhx&&!model.circuits.tcs);
+    if(model.tech==='DLC'&&rack.tray)assert.ok(model.circuits.tcs&&model.marks.channels);
+    if(model.tech==='AIR')assert.equal(model.counts.cooled,0);
+    if(rack.tray)assert.ok(model.marks.cpu.p[0]*(rack.side)<(rack.tray[0]-.1*rack.side)*rack.side);
+  }
   assert.ok(s.emit.filter(e=>e.type==='plume').every(e=>e.n>0));
+  if(r.id==='A07'){
+    for(const q of s.meta.stops.filter(q=>q.id==='hall')){
+      assert.ok(s.cabinets.some(c=>c.mod===q.mod&&c.f===q.f&&c.hd));
+      for(const nm of ['tcs','fw'])assert.ok(s.paths.some(p=>groups[p.gr]===nm&&p.mod===q.mod&&(p.f===q.f||p.L==='span')));
+    }
+  }
+  assert.equal(s.cabinets.filter(c=>c.hd).length,plan.G.hdR);
+  if(plan.G.liq&&plan.G.hdR)assert.equal(s.n.cdu,plan.G.cduT);
   if(r.id==='A12'){
     assert.equal(ctx.R.fs.gasZones,0);
     assert.equal(ctx.p.fuelH,48);assert.equal(ctx.R.cap.itMW,22);assert.equal(plan.G.air,'WCCH');

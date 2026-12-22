@@ -421,8 +421,8 @@
         var srcZ = ac0 ? ac0.z + ac0.d/2 : z0 + BW/2;
         var zr0 = wallU ? info.fl[0].zG - .6 : info.fl[0].zH - 1.7;
         /* risers: supply and return, insulated, the full height of the building */
-        S.pipe([[rX, .3, zr0], [rX, BH - .3, zr0]], .22, { c: C.pipeS, L: 'int', k: 'pipes', m: M.insul }); S.pipe([[rX - .6, .3, zr0 - .5], [rX - .6, BH - .3, zr0 - .5]], .22, { c: C.pipeR, L: 'int', k: 'pipes', m: M.insul });
-        if (A0.hx != null) { S.pipe([[srcX, srcY, zr0], [rX, srcY, zr0]], .22, { c: C.pipeS, L: 'int', k: 'pipes', m: M.insul }); S.pipe([[srcX + .9, srcY + .6, zr0 - .5], [rX - .6, srcY + .6, zr0 - .5]], .22, { c: C.pipeR, L: 'int', k: 'pipes', m: M.insul }); }
+        S.pipe([[rX, .3, zr0], [rX, BH - .3, zr0]], .22, { c: C.pipeS, L: 'span', k: 'pipes', m: M.insul }); S.pipe([[rX - .6, .3, zr0 - .5], [rX - .6, BH - .3, zr0 - .5]], .22, { c: C.pipeR, L: 'span', k: 'pipes', m: M.insul });
+        if (A0.hx != null) { S.pipe([[srcX, srcY, zr0], [rX, srcY, zr0]], .22, { c: C.pipeS, L: 'span', k: 'pipes', m: M.insul }); S.pipe([[srcX + .9, srcY + .6, zr0 - .5], [rX - .6, srcY + .6, zr0 - .5]], .22, { c: C.pipeR, L: 'span', k: 'pipes', m: M.insul }); }
         for (f = 0; f < nf; f++) {
           var FLc = info.fl[f], zr = wallU ? FLc.zG - .6 : FLc.zH - 1.7, yG = wallU ? f * H + Math.min(H - .8, 4.4) : f * H + H - 1.2, uu = [];
           FLc.halls.forEach(function (hi) { uu = uu.concat(hi.units); });
@@ -486,20 +486,15 @@
           var FLd = info.fl[f], cd = []; FLd.halls.forEach(function (hi) { cd = cd.concat(hi.cdus); });
           if (!cd.length) continue;
           var zc2 = FLd.halls[0].hz1 - (G.PER || 0) - .4, yF2 = f * H + H - 1.2, xmin = Math.min.apply(null, cd.map(function (q) { return q[0]; }));
-          S.pipe([[fx, yF2, zc2], [xmin, yF2, zc2]], .13, { c: C.pipeF, L: 'int', k: 'pipes', m: M.insul }); S.pipe([[fx - .6, yF2 + .45, zc2 - .45], [xmin, yF2 + .45, zc2 - .45]], .13, { c: C.pipeFR, L: 'int', k: 'pipes', m: M.insul });
+          S.pipe([[fx, yF2, zc2], [xmin, yF2, zc2]], .13, { c: C.pipeF, L: 'int', f:f, k: 'pipes', m: M.insul }); S.pipe([[fx - .6, yF2 + .45, zc2 - .45], [xmin, yF2 + .45, zc2 - .45]], .13, { c: C.pipeFR, L: 'int', f:f, k: 'pipes', m: M.insul });
           if (dc) {
             S.flow(gFW, [[dc.x + dc.w / 2, dc.y + .8, dc.z + dc.d / 2], [fx, dc.y + .8, dc.z + dc.d / 2], [fx, yF2, dc.z + dc.d / 2], [fx, yF2, zc2], [xmin, yF2, zc2]], .18, FC.fws, o2(SP, 'dry'));
             S.flow(gFW, [[xmin, yF2 + .45, zc2 - .45], [fx - .6, yF2 + .45, zc2 - .45], [fx - .6, dc.y + 1.3, zc2 - .45], [fx - .6, dc.y + 1.3, dc.z + dc.d / 2 + .6], [dc.x + dc.w / 2, dc.y + 1.3, dc.z + dc.d / 2 + .6]], .18, FC.fwr, o2(SP, 'dry'));
-            if (full && f === X.fTop) { S.tag(gFW, [xmin + 3, yF2 + 1.4, zc2], T('Facility water 32 °C → CDUs', '设施水32 °C → CDU')); S.tag(gFW, [dc.x + dc.w / 2, dc.y + 3.6, dc.z], T('Warm return • 42 °C example → heat to air', '温水回流 • 示例42 °C → 空气散热')); }
+            if (full && f === X.fTop) { S.tag(gFW, [xmin + 3, yF2 + 1.4, zc2], T('Facility water 32 °C* → CDUs', '设施水32 °C* → CDU')); S.tag(gFW, [dc.x + dc.w / 2, dc.y + 3.6, dc.z], T('Warm return • 42 °C example → heat to air', '温水回流 • 示例42 °C → 空气散热')); }
           }
           FLd.halls.forEach(function (hi, hix) {
-            hi.pods.forEach(function (pd, ix) {
-              if (!hi.cdus.length || !pd.hdA) return;
-              var c0 = hi.cdus[ix % hi.cdus.length], yM = hi.y + rh + .45, xm = pd.px + rd * .5;
-              S.flow(gTCS, [[c0[0], c0[1], c0[2]], [c0[0], yM + .4, c0[2]], [xm - .12, yM + .4, c0[2]], [xm - .12, yM, pd.zA], [xm - .12, yM, pd.za]], .07, FC.tcs, o2(IN(f), 'manifold'));
-              S.flow(gTCS, [[xm + .12, yM + .02, pd.za], [xm + .12, yM + .02, pd.zA], [xm + .12, yM + .6, c0[2] + .3], [c0[0] + .3, yM + .6, c0[2] + .3], [c0[0] + .3, c0[1], c0[2] + .3]], .07, FC.tcr, o2(IN(f), 'manifold'));
-            });
-            if (full && hix === 0 && f === X.fTop && hi.pods[0]) { S.tag(gTCS, [hi.pods[0].px, hi.y + rh + 1.4, hi.pods[0].za], T('Coolant 35 °C → cold plates → 45 °C back to the CDU', '冷却液35 °C → 冷板 → 45 °C回CDU')); }
+            // Both sides of every manifold are generated together by DCDetail.
+            if (full && hix === 0 && f === X.fTop && hi.pods[0]) { S.tag(gTCS, [hi.pods[0].px, hi.y + rh + 1.4, hi.pods[0].za], T('Coolant 35 °C* → cold plates → 45 °C* return', '冷却液35 °C* → 冷板 → 45 °C*回CDU')); }
           });
         }
         dcs.forEach(function (it) { (it.fans || []).slice(0, 2).forEach(function (fq) { S.emitter({ type: 'plume', gr: gWm, p: [fq[0], fq[1], fq[2]], r: fq[3], n: 5, rise: 3.2, life: 2.2, size: 1, c: [246, 160, 120], a: 90, L: it.y > 1 ? 'roof' : 'site', f: it.y > 1 ? nf : 0 }); }); });
@@ -558,7 +553,7 @@
   }
   /* air streams: supply → cold aisle → through the racks → contained hot aisle → ceiling → back to the units */
   function airStreams(X, hi, per, gAir) {
-    var S = X.S, G = X.G, rd = X.rd, unit = X.unit, paths = [], yLo = hi.y + .9, yC = hi.yC - .6, src = unit === 'fanwall' ? 'wall' : (unit === 'inrow' ? 'row' : (G.raised ? 'floor' : 'overhead'));
+    var S = X.S, G = X.G, rd = X.rd, unit = X.unit, paths = [], returns = [], yLo = hi.y + .9, yC = hi.yC - .6, src = unit === 'fanwall' ? 'wall' : (unit === 'inrow' ? 'row' : (G.raised ? 'floor' : 'overhead'));
     hi.pods.forEach(function (pd) {
       var xc = pd.px - G.COLD / 2, xhc = (pd.xh0 + pd.xh1) / 2;
       for (var k3 = 0; k3 < 3; k3++) {
@@ -570,11 +565,14 @@
           else if (src === 'overhead') pts = [[xa,yC-.7,hi.hz1-1],[xa,yC-.7,zf],[xa,yr,zf],[xr,yr,zf],[xhc,yr+.2,zf],[xhc,yC,zf],[xhc,yC,hi.hz1-1.2],[xhc,hi.y+2,hi.hz1-.9]];
           else if (src === 'floor') pts = [[xa, hi.y - .25, hi.hz1 - 1.5], [xa, hi.y - .25, zf], [xa, yr, zf], [xr, yr, zf], [xhc, yr + .2, zf], [xhc, yC, zf], [xhc, yC, hi.hz1 - 1.2], [xhc, hi.y + 2, hi.hz1 - .9]];
           else pts = [[xa, yr, zf - .8], [xr, yr, zf], [xhc, yr + .2, zf], [xhc, yr + .2, zf + .8], [xa, yr, zf + .8]];
-          paths.push({ pts: pts, hi: src === 'row' ? 1 : 3 });
+          var joint=src==='row'?1:3;
+          paths.push({pts:pts.slice(0,joint+1),hi:joint});
+          returns.push({pts:pts.slice(joint),hi:0});
         });
       }
     });
-    S.emitter({ type: 'stream', gr: gAir, f: hi.f, L: 'int', paths: paths, per: per, spd: X.liq ? 1.6 : 2.4, size: .32, c0: X.AIRC, c1: X.AIRH, a: 150 });
+    S.emitter({ type: 'stream', gr: gAir, f: hi.f, L: 'int', paths: paths, per: Math.max(2,Math.ceil(per*.55)), spd: X.liq ? 1.6 : 2.4, size: .32, c0: X.AIRC, c1: X.AIRC, a: 167 });
+    S.emitter({type:'stream',gr:X.GR('returnAir'),f:hi.f,L:'int',paths:returns,per:Math.max(2,Math.ceil(per*.66)),spd:X.liq?1.6:2.4,size:.34,c0:X.AIRH,c1:X.AIRH,a:167});
   }
   /* heat-exchanger cutaways and the fire sequence in the showcase hall; the visitor's route through the security layers */
   function showcase(X, o) {

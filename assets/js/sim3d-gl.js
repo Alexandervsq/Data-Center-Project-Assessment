@@ -22,14 +22,14 @@
     'void main(){vec3 p=aP;p.y+=(uSpan.x>0.?clamp(floor((aP.y+.08)/uSpan.x),0.,uSpan.y):float(aI.y))*uX;vec4 s=uS[aI.x];vN=aN.xyz;' +
     'if((aI.w&8u)!=0u){float angle=uHinge.z;mat2 rot=mat2(cos(angle),-sin(angle),sin(angle),cos(angle));p.xz=uHinge.xy+rot*(p.xz-uHinge.xy);vN.xz=rot*vN.xz;}' +
     'if((aI.w&16u)!=0u)p.x+=uPull;vP=p;vC=aC;vU=aU;vS=s.xyz;vM=aI.z;vF=aI.w;' +
-    'vL=uLVP*vec4(p+aN.xyz*.06,1.);gl_Position=uVP*vec4(p,1.);if(float(aI.y)>uCut||s.w>.5)gl_Position=vec4(2.,2.,2.,1.);}';
+    'vL=uLVP*vec4(p+aN.xyz*.06,1.);gl_Position=uVP*vec4(p,1.);if(float(aI.y)>uCut||s.w>.5||((aI.w&32u)!=0u&&uHinge.w>.001))gl_Position=vec4(2.,2.,2.,1.);}';
   /* materials (aI.z): 0 plain 1 precast wall 2 metal cladding 3 louvre 4 curtain glass 5 rack front 6 grille 7 fins 8 grass 9 asphalt 10 gravel roof
      11 floor tiles 12 perforated tiles 13 cable tray 14 paving 15 roof membrane 16 insulated pipe 17 screen 18 containment 19 cubicles 20 battery
      21 generator enclosure 22 container 23 foliage 24 tank 25 concrete 26 steel 27 glow 28 fence mesh 29 window band 30 road mark 31 tower casing 32 water
      33 brick-like block 34 coil (V-coil face) */
   var FS_MAIN = HEAD + 'precision highp sampler2DShadow;uniform vec3 uSpan;' +
     'in vec3 vP;in vec3 vN;in vec4 vC;in vec4 vU;in vec4 vL;in vec3 vS;flat in uint vM;flat in uint vF;' +
-    'uniform sampler2DShadow uSh;uniform float uShOn;uniform float uShTx;uniform float uShB;uniform vec3 uSun;uniform vec3 uE;uniform vec3 uFogC;uniform vec2 uFog;uniform float uA;uniform float uT;uniform float uLit;uniform vec3 uSky;uniform vec3 uGnd;uniform float uNight;uniform vec3 uRackMin,uRackMax;' +
+    'uniform sampler2D uAtlas;uniform sampler2DShadow uSh;uniform float uShOn;uniform float uShTx;uniform float uShB;uniform vec3 uSun;uniform vec3 uE;uniform vec3 uFogC;uniform vec2 uFog;uniform float uA;uniform float uT;uniform float uLit;uniform vec3 uSky;uniform vec3 uGnd;uniform float uNight;uniform vec3 uRackMin,uRackMax;' +
     'out vec4 o;' +
     'float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}' +
     'float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}' +
@@ -42,7 +42,8 @@
     'void main(){' +
     'vec3 c=vC.rgb*vC.rgb;float a=vC.a,u=vU.x,v=vU.y,U=vU.x+vU.z,V=vU.y+vU.w,spec=.05,gl=24.,em=0.;vec3 n=normalize(vN);if(dot(n,uE-vP)<0.)n=-n;' +
     'if(uSpan.x>0.&&vP.y>uSpan.z)discard;if((vF&4u)!=0u&&all(greaterThan(vP,uRackMin))&&all(lessThan(vP,uRackMax)))discard;uint m=vM;' +
-    'if(m==1u){c*=1.-.13*max(ln(u,3.,.035),ln(v,1.5,.035));c*=.95+.08*vn(vec2(u,v)*1.7);}' +
+    'if(m>=100u){float ix=float(m-100u);vec2 uv=vec2(u/max(U,.0001),1.-v/max(V,.0001));vec2 cell=vec2(mod(ix,8.),floor(ix/8.));vec4 ink=textureLod(uAtlas,(cell+uv*.976+.012)/8.,clamp(log2(max(.1,192.*max(fwidth(uv.x),fwidth(uv.y)))),0.,5.));if(ink.a<.48)discard;c=ink.rgb*ink.rgb;spec=.065;em=(m==102u||m==104u)?.38:.1;}' +
+    'else if(m==1u){c*=1.-.13*max(ln(u,3.,.035),ln(v,1.5,.035));c*=.95+.08*vn(vec2(u,v)*1.7);}' +
     'else if(m==2u){float rib=smoothstep(.13,.31,abs(fract(u/.19)-.5));c*=mix(.913,.71+.31*rib,1.-smoothstep(.012,.12,fwidth(u)));c*=1.-.13*max(ln(u,1.52,.029),ln(v,2.2,.024));spec=.157;gl=52.;}' +
     'else if(m==3u){float s=fract(v/.14);c*=mix(.58,1.04,smoothstep(.05,.55,s));c*=1.-.25*ln(u,1.2,.05);}' +
     'else if(m==4u){vec3 Vd=normalize(uE-vP);float fr=pow(1.-max(dot(n,Vd),0.),3.);vec3 sky=mix(vec3(.30,.42,.55),vec3(.80,.88,.95),clamp(.5+.5*reflect(-Vd,n).y,0.,1.));' +
@@ -205,11 +206,11 @@
 
   /* flows: tubes along a path; pulses move along the path length, a group uniform sets on/off, speed, period and pulse length */
   /* the pulses are chevrons (the stripe is skewed by the angle around the tube), so every flow shows its direction of travel */
-  var VS_TUBE = HEAD + 'uniform vec3 uSpan;layout(location=0) in vec3 aP;layout(location=1) in vec4 aN;layout(location=2) in vec4 aC;layout(location=3) in float aD;layout(location=4) in uvec4 aI;layout(location=5) in float aA;' +
+  var VS_TUBE = HEAD + 'uniform vec2 uRackFlow;uniform vec3 uSpan;layout(location=0) in vec3 aP;layout(location=1) in vec4 aN;layout(location=2) in vec4 aC;layout(location=3) in float aD;layout(location=4) in uvec4 aI;layout(location=5) in float aA;' +
     'uniform mat4 uVP;uniform float uX;uniform float uCut;uniform float uGrow;uniform vec4 uG[' + NG + '];out vec4 vC;out vec3 vN;out vec3 vP;out float vD;out float vA;flat out vec4 vG;' +
-    'void main(){vec3 p=aP+aN.xyz*uGrow;p.y+=(uSpan.x>0.?clamp(floor((aP.y+.08)/uSpan.x),0.,uSpan.y):float(aI.y))*uX;vC=aC;vN=aN.xyz;vP=p;vD=aD;vA=aA;vG=uG[aI.z];gl_Position=uVP*vec4(p,1.);if(float(aI.y)>uCut||vG.x<.003)gl_Position=vec4(2.,2.,2.,1.);}';
+    'void main(){bool local=aI.w>0u;vec3 p=aP+aN.xyz*(local?min(.0025,uGrow):uGrow);if(aI.w==2u)p.x+=uRackFlow.x;p.y+=(uSpan.x>0.?clamp(floor((aP.y+.08)/uSpan.x),0.,uSpan.y):float(aI.y))*uX;vC=aC;vN=aN.xyz;vP=p;vD=aD;vA=aA;vG=uG[aI.z];if(local){vG.x*=aI.w==2u?uRackFlow.y:1.;vG.y=aI.w==2u?.063:.46;vG.z=aI.w==2u?.087:.25;vG.w=.45;}gl_Position=uVP*vec4(p,1.);if(float(aI.y)>uCut||vG.x<.003)gl_Position=vec4(2.,2.,2.,1.);}';
   var FS_TUBE = HEAD + 'uniform vec3 uSpan;in vec4 vC;in vec3 vN;in vec3 vP;in float vD;in float vA;flat in vec4 vG;uniform vec3 uSun;uniform vec3 uE;uniform float uT;uniform float uGlow;uniform float uNight;out vec4 o;' +
-    'void main(){if(uSpan.x>0.&&vP.y>uSpan.z)discard;float per=max(vG.z,.5);float sk=1.-abs(dot(normalize(vN),normalize(uE-vP)));float s=vD+sk*min(.327,per*.091)*sign(vG.y);float ph=fract(s/per-uT*vG.y/per);float pu=smoothstep(0.,vG.w*.57,ph)*(1.-smoothstep(vG.w*.58,vG.w*.75,ph));pu+=.42*smoothstep(.835,.872,ph)*(1.-smoothstep(.878,.907,ph));' +
+    'void main(){if(uSpan.x>0.&&vP.y>uSpan.z)discard;float per=max(vG.z,.02);float sk=1.-abs(dot(normalize(vN),normalize(uE-vP)));float s=vD+sk*min(.327,per*.091)*sign(vG.y);float ph=fract(s/per-uT*vG.y/per);float pu=smoothstep(0.,vG.w*.57,ph)*(1.-smoothstep(vG.w*.58,vG.w*.75,ph));pu+=.42*smoothstep(.835,.872,ph)*(1.-smoothstep(.878,.907,ph));' +
     'vec3 n=normalize(vN);float l=.62+.38*max(dot(n,uSun),0.);vec3 Vd=normalize(uE-vP);float rim=pow(1.-abs(dot(n,Vd)),2.);' +
     'if(uGlow>.5){o=vec4(vC.rgb,vG.x*(.025+.218*pu)*(1.-rim*.75));return;}' +
     'vec3 c=vC.rgb*l*(1.-uNight*.16);c=mix(c,vec3(1.),pu*.79);c+=rim*.081;o=vec4(c,clamp(vG.x+.27*pu,0.,1.)*vC.a);}';
@@ -352,10 +353,11 @@
       return { p: p, u: u };
     }
     function setup() {
-      R.P.main = prog(VS_MAIN, FS_MAIN, ['uSpan','uVP', 'uLVP', 'uCut', 'uX', 'uS', 'uSh', 'uShOn', 'uShTx', 'uShB', 'uSun', 'uE', 'uFogC', 'uFog', 'uA', 'uT', 'uLit', 'uSky', 'uGnd','uNight','uRackMin','uRackMax','uHinge','uPull']);
+      R.atlas=g.DCPlant.atlas(gl);
+      R.P.main = prog(VS_MAIN, FS_MAIN, ['uAtlas','uSpan','uVP', 'uLVP', 'uCut', 'uX', 'uS', 'uSh', 'uShOn', 'uShTx', 'uShB', 'uSun', 'uE', 'uFogC', 'uFog', 'uA', 'uT', 'uLit', 'uSky', 'uGnd','uNight','uRackMin','uRackMax','uHinge','uPull']);
       R.P.depth = prog(VS_DEPTH, FS_DEPTH, ['uSpan','uLVP', 'uCut', 'uX', 'uS']);
       R.P.fan = prog(VS_FAN, FS_FAN, ['uVP', 'uCut', 'uX', 'uT', 'uS', 'uE', 'uFogC', 'uFog','uNight']);
-      R.P.tube = prog(VS_TUBE, FS_TUBE, ['uSpan','uVP', 'uCut', 'uX', 'uGrow', 'uG', 'uSun', 'uE', 'uT', 'uGlow','uNight']);
+      R.P.tube = prog(VS_TUBE, FS_TUBE, ['uRackFlow','uSpan','uVP', 'uCut', 'uX', 'uGrow', 'uG', 'uSun', 'uE', 'uT', 'uGlow','uNight']);
       R.P.pt = prog(VS_PT, FS_PT, ['uVP', 'uPx']);
       R.P.act = prog(VS_ACT, FS_ACT, ['uT','uVP', 'uSun', 'uE', 'uFogC', 'uFog','uNight']);
       R.act = {};
@@ -496,6 +498,7 @@
       P = R.P.main; gl.useProgram(P.p); common(P, F);
       gl.uniformMatrix4fv(P.u.uLVP, false, F.LVP || I4); gl.uniform1f(P.u.uShOn, F.shOn ? 1 : 0); gl.uniform1f(P.u.uShTx, 1 / R.shSize); gl.uniform1f(P.u.uShB, F.shB || .0006);
       gl.uniform1f(P.u.uA, 1); gl.uniform1f(P.u.uLit, 1); gl.uniform3fv(P.u.uSky, F.amb[0]); gl.uniform3fv(P.u.uGnd, F.amb[1]);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,R.atlas); gl.uniform1i(P.u.uAtlas,1);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R.shTex); gl.uniform1i(P.u.uSh, 0);
       gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
       R.buf.list.forEach(function (b) { if (b.t !== 'main' || b.tr || b.skip) return; batch(P,F,b); });
@@ -508,6 +511,7 @@
       /* flows: solid pass, then a soft halo */
       if (F.flows) {
         P = R.P.tube; gl.useProgram(P.p); common(P, F); gl.uniform4fv(P.u.uG, F.G);
+        gl.uniform2f(P.u.uRackFlow,F.cabinet?F.cabinet.pull:0,F.cabinet?F.cabinet.show:0);
         gl.depthMask(true); gl.uniform1f(P.u.uGrow, 0); gl.uniform1f(P.u.uGlow, 0);
         R.buf.list.forEach(function (b) { if (b.t !== 'tube' || b.skip) return; batch(P,F,b); });
         gl.depthMask(false); gl.uniform1f(P.u.uGlow, 1); gl.uniform1f(P.u.uGrow, F.glow || .18); gl.blendFunc(gl.SRC_ALPHA, gl.ONE);

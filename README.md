@@ -1,5 +1,21 @@
 # Data Center Project Assessment · 数据中心项目评估
 
+## 3D equipment inspection · 三维设备检查
+
+Open [the campus](https://alexandervsq.github.io/Data-Center-Project-Assessment/#sim/DC). Use the flow selector for one system, **Combine** to compare systems, or **Off** for a static equipment view. **Cold air** and **Hot air & heat** are independent. Flow selection is visual and has no effect on assessment results.
+
+* A08 and A07 use **Rack coolant → Inside rack → Cold plate**. Inspect the couplings at the rear, then follow the return to the CDU. The example shows counterflow in separate fluid circuits.
+* A05 uses **Rack coolant → Rear coil**. The coil takes heat out of the server exhaust. A12 illustrates conventional air cooling.
+* Rows are distributed across available halls for visual inspection. Equipment counts follow the study. Positions, cabinet fit-out, channel dimensions, fluid temperatures, instrument readings and pulse speeds illustrate operating principles. They are unsuitable for construction, switching or servicing instructions.
+
+在[园区模型](https://alexandervsq.github.io/Data-Center-Project-Assessment/#sim/DC)中，使用流程选择器单独显示某个系统，或通过**组合**叠加多个流程。冷风送风和热风散热可分别查看。显示选项不会改变项目评估结果。
+
+* A08和A07可选择**机柜冷却液 → 机柜内部 → 冷板**，查看背面快接、回液和CDU内互相隔离的逆流换热回路。
+* A05选择**机柜冷却液 → 后门盘管**，水通过盘管带走服务器排风的热量。A12展示常规风冷。
+* 机柜排在各机房内分布以便检查，数量取自方案。位置、机柜内部配置、流道尺寸、温度、仪表读数和动画速度仅用于原理说明，不可用作施工、倒闸或检修指引。
+
+## Project assessment · 项目评估
+
 An interactive planning & feasibility assessment tool for data center projects in **Indonesia**, with an English or Simplified Chinese interface.
 The owner enters only what they know — project name, province and location, facility type and design IT load (and, optionally, the PLN tariff). The tool **proposes every other parameter** from its reference database and engineering standards, explains each proposal, lets the owner override any of them, and produces a **project proposal report** exportable to Word, Excel and PDF. Several projects can be kept side by side in a browser workspace.
 

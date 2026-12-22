@@ -4,17 +4,19 @@
   'use strict';
   // Equipment that stays bright while its process is chosen; the rest of the plant is dimmed (site v4.3).
   var KINDS={power:'sub cable mvsg tx lv gen fuel ldb bess ups batt busway pdu earth',water:'chiller pump cwp tower tes pipes makeup wtreat phe crah',
-    liquid:'cdu manifold tcs dry gpurack leak rackopen',air:'crah aisle rack gpurack hallfloor rackopen',refrigerant:'chiller crah',
+    liquid:'cdu manifold tcs dry gpurack leak rackopen',air:'crah aisle rack gpurack hallfloor rackopen',heat:'crah aisle rack gpurack rackopen tower dry chiller',refrigerant:'chiller crah',
     network:'mmr fibre mda rack gpurack',fire:'fire agent vesda sprk fap hydrant',control:'noc access cctv gate fence mantrap fap'};
   var layers=[
     ['power','Electricity','电力','#f4ad34','pln mvring txlv lvups bess bus upsbat gen fuel exhaust',
      'grid gis primary mv tx ups ports','Utility → transformers → UPS → racks. Generator on standby.','市电 → 变压器 → UPS → 机柜。发电机待机。'],
     ['water','Circulating water','循环水','#23bbf1','chw cw tes phe mkp',
      'chiller pumps coil reject','Blue supply • coral return • heat leaves through the condenser.','蓝色供水，橙红色回水。热量由冷凝器排出。'],
-    ['liquid','Rack liquid cooling','机柜液冷','#00d8c0','fw tcs',
+    ['liquid','Rack coolant','机柜冷却液','#00d8c0','fw tcs rdhx',
      'reject exchange manifold hall','Facility water ⇄ CDU plates ⇄ IT loop. The two fluids remain separate.','设施水 ⇄ CDU板式换热器 ⇄ 设备回路。两种流体相互隔离。'],
-    ['air','Air & heat','气流与热量','#f5876b','air plume warm',
-     'coil aisle hall reject','Cool intake air → electronics → hot exhaust → heat exchanger.','低温进风 → 电子元件 → 热排风 → 换热器。'],
+    ['air','Cold air','冷风送风','#73c8ff','air',
+     'coil aisle hall','Supply fan → cold aisle → server intake → electronics.','送风机 → 冷通道 → 服务器进风口 → 电子元件。'],
+    ['heat','Hot air & heat','热风与散热','#f5876b','returnAir plume warm',
+     'hall aisle coil reject','Hot exhaust → return path → cooling coil. Outdoor equipment rejects the heat.','热排风 → 回风通道 → 冷却盘管，最终由室外设备散热。'],
     ['refrigerant','Refrigerant','制冷剂','#65b692','refr',
      'chiller reject coil','Evaporator → compressor → condenser → expansion device → evaporator.','蒸发器 → 压缩机 → 冷凝器 → 节流元件 → 蒸发器。'],
     ['network','Fibre & MMR','光纤与互联室','#ac80ff','fibre fibre2',
