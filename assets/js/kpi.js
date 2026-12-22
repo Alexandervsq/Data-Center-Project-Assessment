@@ -1,0 +1,409 @@
+/* KPIs to ISO/IEC 30134 (site v4.6): calculation, measuring points, checks, guarantees, the KPI result page, the knowledge-base
+   section and the meter calculator. The facts about the standards are in assets/data/kb-iso30134.js (DCISO).
+   "X_Y" in a text prints as X with the subscript Y. Energies are MWh a year at the stabilised IT load (targetOcc).
+   Public: window.DCKPI. */
+(function (g) {
+  'use strict';
+  var D = g.DCDB, I = g.DCISO, E = g.DCEngine;
+  function L(a, b) { return g.L(a, b); }
+  function Lt(a, b) { return g.Lt(a, b); }
+  function F(v, d) { return E.fmt(v, d); }
+  function num(v, d) { v = parseFloat(v); return isFinite(v) ? v : d; }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function sub(s) { return g.esc(s).replace(/([A-Za-z])_([A-Za-z0-9]+)/g, '$1<sub>$2</sub>'); }
+  function plain(s) { return String(s).replace(/([A-Za-z])_([A-Za-z0-9]+)/g, '$1$2'); }
+  function S(p) { return p ? sub(Lt(p[0], p[1])) : ''; }
+  function en(v) { return F(v, v > 0 && v < 100 ? 1 : 0); }   /* energy, water and mass figures */
+  var SUBN = ['', '₁', '₂', '₃'];
+
+  /* planning assumptions, all stated on the page */
+  var A = { pvYield: E.K.PV_YIELD || 1350,        /* kWh per kWp and year, Indonesian rooftop */
+            genHours: 8,                           /* full-load hours per generator and year for tests */
+            kgKW: 0.25, leakCh: 0.02, leakDx: 0.05, gwpCh: 630, gwpDx: 2088,   /* refrigerant: kg per kW installed, loss a year, GWP of R-513A and R-410A */
+            d2: 0.004, d1bus: 0.008, d1pdu: 0.015, d690: 0.012 };              /* losses between the measuring points, share of the IT energy */
+  var CATN = { 1: ['UPS output', 'UPS输出端'], 2: ['PDU or busway output', 'PDU或母线输出端'], 3: ['IT equipment input', 'IT设备输入端'] };
+
+  /* ================================================================== calculation from an assessment result */
+  function compute(R) {
+    var p = R.p, me = R.me, el = R.el, ef = R.eff, it = R.cap.itKW;
+    var occ = clamp(num(p.targetOcc, 90), 10, 100) / 100, k = 0.55 + 0.45 / occ;
+    var cat = Math.round(num(p.pueCat, 2)); if (cat < 1 || cat > 3) cat = 2;
+    var d2 = A.d2, d1 = (el.useBusway ? A.d1bus : A.d1pdu) + (el.lvV === 690 ? A.d690 : 0), dc = [0, d1 + d2, d2, 0];
+    var eit3 = it * occ * 8.76, edc = R.opex.energyMWh, eitBy = dc.map(function (d) { return eit3 * (1 + d); }), eit = eitBy[cat];
+    var eCool = eit3 * ef.mech * k, eLoss = eit3 * ef.elec * k, eMisc = eit3 * ef.misc * k;
+    var heat = eit3 + eLoss + 0.5 * eMisc;
+    var mechPk = num(p.pkPUE, 0) > 0 ? Math.max(0.02, p.pkPUE - 1 - ef.elec - ef.misc) : ef.mech * (E.K.PEAK[R.L.cls] || 1.2);
+    var kwp = Math.max(0, num(p.pvKWp, 0)), pv = kwp * A.pvYield / 1000, pvUsed = Math.min(pv, edc);
+    var ren = clamp(num(p.renewable, 0), 0, 100) / 100, cert = Math.max(0, ren * edc - pvUsed);
+    var gef = num(p.gridEF, 0) > 0 ? num(p.gridEF, 0) : (D.idGridEF || I.EF.nat), reg = I.regionEF(R.L.prov);
+    var genT = el.genTotal * el.genSize * A.genHours * el.fuelQ * I.EF.diesel / 1000;
+    var kwCh = me.chN ? (me.chN + me.chR) * me.chSize : 0, kwDx = me.cracN ? (me.cracN + me.cracR) * me.cracSize : 0;
+    var refT = (kwCh * A.kgKW * A.leakCh * A.gwpCh + kwDx * A.kgKW * A.leakDx * A.gwpDx) / 1000;
+    var erf = clamp(num(p.erfPct, 0), 0, 60) / 100, wrf = clamp(num(p.waterReuse, 0), 0, 95) / 100, ewif = Math.max(0, num(p.ewif, 0));
+    var water = me.waterDay * 365, pue = edc / eit, w1 = water / eit;
+    var o = {
+      cat: cat, occ: occ, load: Math.round(occ * 100), k: k, d: dc, eit: eit, eit3: eit3, eitBy: eitBy, edc: edc,
+      eCool: eCool, eLoss: Math.max(0, eLoss - (eit - eit3)), eLossAll: eLoss, eMisc: eMisc, heat: heat,
+      pue: pue, pueBy: eitBy.map(function (e) { return edc / e; }), dcie: 100 / pue,
+      at: function (u, c) { return ef.pueAt(u) / (1 + dc[c || cat]); }, pueFull: ef.pue / (1 + dc[cat]),
+      pCool: 1 + eCool / eit, pMisc: 1 + eMisc / eit,
+      kwp: kwp, pv: pv, pvUsed: pvUsed, cert: cert, ref: edc > 0 ? Math.min(1, (pvUsed + cert) / edc) : 0, ren: ren,
+      erf: erf, reuse: erf * edc, ere: (1 - erf) * pue,
+      cer: eCool > 0 ? heat / eCool : 0, cpr: (1 + ef.elec + 0.5 * ef.misc) / mechPk, cef: heat > 0 ? eCool / heat : 0,
+      gef: gef, reg: reg, gridMWh: Math.max(0, edc - pvUsed), genT: genT, refT: refT, kwCh: kwCh, kwDx: kwDx,
+      water: water, wrf: wrf, ewif: ewif, wue1: w1, wue2: w1 * (1 - wrf), wue3: ewif > 0 ? w1 * (1 - wrf) + pue * ewif : null,
+      iteu: num(p.iteuSv, 0), itee: num(p.iteeSv, 0),
+      year: (R.sched ? R.sched.rfsYear : 2030) + Math.max(1, Math.ceil(num(p.rampYears, 3)))
+    };
+    o.pLoss = 1 + o.eLoss / eit;
+    o.cue1 = o.gridMWh * gef / eit; o.cue1m = Math.max(0, o.gridMWh - cert) * gef / eit; o.cue1r = reg ? o.gridMWh * reg.ef / eit : null;
+    o.cue2 = o.cue1 + (genT + refT) / eit; o.cue2m = o.cue1m + (genT + refT) / eit;
+    o.aiKW = R.cap.hdR * R.cap.hd * (R.hdP && R.hdP.gpu ? 1 : 0) + R.cap.stdR * R.cap.sd * (R.stdP && R.stdP.gpu ? 1 : 0); o.ai = it > 0 ? o.aiKW / it : 0;
+    o.loop = !!(me.chN || me.cduN);                            /* a water loop exists, so heat can be metered in the fluid */
+    return o;
+  }
+
+  /* ================================================================== the KPI statement: one list for the page, the report, Excel and CSV */
+  function statement(R, k) {
+    k = k || compute(R);
+    var c = k.cat, full = F(R.eff.pue, 2), out = [];
+    function add(id, sym, part, name, v, d, unit, calc, note) { out.push({ id: id, sym: sym, part: part, name: name, v: v, d: d, unit: unit, calc: calc, note: note || null }); }
+    add('PUE', 'dPUE_' + c, 2, ['Power usage effectiveness at ' + k.load + ' % load', '电能使用效率（' + k.load + '%负载）'], k.pue, 2, '–',
+      ['E_DC ' + en(k.edc) + ' ÷ E_IT ' + en(k.eit) + ' MWh', 'E_DC ' + en(k.edc) + ' ÷ E_IT ' + en(k.eit) + ' MWh'],
+      ['The other pages show ' + full + '. That is the PUE at full load, measured at the IT equipment.', '其他页面所示' + full + '为满负荷且在IT设备输入端计量的PUE。']);
+    add('PUEF', 'dPUE_' + c, 2, ['Power usage effectiveness at full load', '电能使用效率（满负荷）'], k.pueFull, 2, '–', ['Same measuring point, 100 % IT load', '计量位置相同，IT负载100%']);
+    add('DCIE', 'DCiE', 2, ['Infrastructure efficiency', '基础设施效率'], k.dcie, 1, '%', ['1 ÷ PUE', '1 ÷ PUE']);
+    add('CER', 'CER', 7, ['Cooling efficiency ratio over a year', '全年制冷效率比'], k.cer, 2, 'kWh/kWh', ['Heat ' + en(k.heat) + ' ÷ cooling electricity ' + en(k.eCool) + ' MWh', '散热量 ' + en(k.heat) + ' ÷ 制冷用电 ' + en(k.eCool) + ' MWh']);
+    add('CPR', 'CPR', 7, ['Cooling performance on the design day', '设计日制冷性能比'], k.cpr, 2, 'kW/kW', ['Full load at the design outdoor conditions', '满负荷，室外设计工况']);
+    add('WUE1', 'WUE_1', 9, ['Water usage effectiveness', '水使用效率'], k.wue1, 2, 'm³/MWh', ['Water in ' + en(k.water) + ' m³ ÷ E_IT', '进水 ' + en(k.water) + ' m³ ÷ E_IT'], ['1 m³/MWh is 1 litre per kWh. Domestic water is added from the meter.', '1 m³/MWh即1 L/kWh；生活用水按水表读数另计。']);
+    if (k.wrf > 0) add('WUE2', 'WUE_2', 9, ['Water usage effectiveness after reuse', '计入回用后的水使用效率'], k.wue2, 2, 'm³/MWh', [F(k.wrf * 100) + ' % passed on for non-industrial reuse', F(k.wrf * 100) + '%外送作非工业回用']);
+    if (k.wue3 !== null) add('WUE3', 'WUE_3', 9, ['Water usage effectiveness with power generation', '计入发电用水的水使用效率'], k.wue3, 2, 'm³/MWh', ['WUE_2 + PUE × EWIF ' + F(k.ewif, 2), 'WUE_2 + PUE × EWIF ' + F(k.ewif, 2)], ['Report the local water stress and the land sealed by the site with it.', '须同时报告当地水资源压力及场地硬化面积。']);
+    add('CUE1', 'CUE_1', 8, ['Carbon usage effectiveness, electricity', '碳使用效率（电力）'], k.cue1, 2, 'kg CO₂/kWh', ['Grid electricity ' + en(k.gridMWh) + ' MWh × ' + F(k.gef, 2) + ' ÷ E_IT', '电网电量 ' + en(k.gridMWh) + ' MWh × ' + F(k.gef, 2) + ' ÷ E_IT'],
+      [F(k.cue1m, 2) + ' after certificates.' + (k.reg ? ' ' + F(k.cue1r, 2) + ' with the regional factor ' + F(k.reg.ef, 2) + ' (' + k.reg.sys + ').' : ''), '计入绿证后为' + F(k.cue1m, 2) + '。' + (k.reg ? '按区域因子' + F(k.reg.ef, 2) + '（' + k.reg.sys + '）计算为' + F(k.cue1r, 2) + '。' : '')]);
+    add('CUE2', 'CUE_2', 8, ['Carbon usage effectiveness, all sources', '碳使用效率（全部排放源）'], k.cue2, 2, 'kg CO₂e/kWh', ['Adds generator tests ' + en(k.genT) + ' t and refrigerant leaks ' + en(k.refT) + ' t CO₂e', '另计发电机试验 ' + en(k.genT) + ' t及冷媒泄漏 ' + en(k.refT) + ' t CO₂e']);
+    add('REF', 'REF', 3, ['Renewable energy factor', '可再生能源系数'], k.ref, 2, '–', ['(Solar ' + en(k.pvUsed) + ' + certificates ' + en(k.cert) + ') ÷ E_DC', '（光伏 ' + en(k.pvUsed) + ' + 绿证 ' + en(k.cert) + '）÷ E_DC']);
+    add('ERF', 'ERF', 6, ['Energy reuse factor', '能源再利用系数'], k.erf, 2, '–', ['Heat used outside ' + en(k.reuse) + ' MWh ÷ E_DC', '场外利用热量 ' + en(k.reuse) + ' MWh ÷ E_DC'], k.erf > 0 ? ['ERE = (1 − ERF) × PUE = ' + F(k.ere, 2) + '.', 'ERE = (1 − ERF) × PUE = ' + F(k.ere, 2) + '。'] : null);
+    add('ITEE', 'ITEE_sv', 4, ['Server energy efficiency', '服务器能效'], k.itee > 0 ? k.itee : null, 1, 'score/kW', ['Benchmark score ÷ kW of the chosen servers', '所选服务器的基准测试得分 ÷ kW']);
+    add('ITEU', 'ITEU_sv', 5, ['Server utilization', '服务器利用率'], k.iteu > 0 ? k.iteu : null, 0, '%', ['Average CPU use over a year', '全年平均CPU利用率'], k.ai >= 0.5 ? ['GPU and other accelerator servers are outside this KPI.', 'GPU等加速器服务器不在该指标范围内。'] : null);
+    return out;
+  }
+  function valText(r) { return r.v === null ? Lt('Not measured yet', '尚未测量') : F(r.v, r.d); }
+  function unitText(u) { return u === 'score/kW' ? Lt(u, '分/kW') : u; }
+
+  /* how a value is written once twelve months are measured */
+  function designation(sym, date, v, unit) { return sym + ' (' + date + ') = ' + v + (unit && unit !== '–' ? ' ' + unit : ''); }
+
+  /* ================================================================== measuring points with the quantities of this project */
+  function meters(R, k) {
+    k = k || compute(R);
+    var el = R.el, me = R.me, p = R.p, halls = R.sp.halls, hv = el.hv || {}, out = [];
+    function add(pt, name, dev, n, kpi, ids, use) { out.push({ pt: pt, name: name, dev: dev, n: n, kpi: kpi, ids: ids, use: use }); }
+    var KWH = ['kWh meter, class 0.5S', '电能表，0.5S级'], KWH1 = ['kWh meter, class 1 or better', '电能表，1级或更高'], HEAT = ['heat meter, EN 1434 class 2', '热量表，EN 1434 2级'], WAT = ['pulse water meter, ISO 4064 class 2', '脉冲水表，ISO 4064 2级'];
+    add('A', ['Incoming supply', '市电进线'], KWH, hv.circ || el.feeds, 'PUE | CUE | REF', ['MC-02'], 'req');
+    add('B', ['Generator outputs', '发电机输出'], KWH, el.genTotal, 'PUE | CUE', ['EL-04'], 'req');
+    if (k.kwp > 0) add('B', ['Solar output', '光伏输出'], KWH, Math.max(1, Math.ceil(k.kwp / 1000)), 'PUE | REF', ['MC-02'], 'req');
+    if (el.bess) add('B', ['Battery storage, both directions', '储能（双向）'], KWH, Math.max(1, Math.ceil(el.bess.mw / 2.5)), 'PUE', ['EL-23'], 'req');
+    add('C', ['UPS outputs', 'UPS输出'], KWH1, el.upsTotal, 'PUE_1', ['EL-09'], k.cat === 1 ? 'it' : 'opt');
+    add('D', el.useBusway ? ['Busway end feeds', '母线始端箱'] : ['PDU outputs', 'PDU输出'], KWH1, el.useBusway ? el.busways : el.pdus, 'PUE_2', [el.useBusway ? 'EL-13' : 'EL-12'], k.cat === 2 ? 'it' : 'opt');
+    var shelves = (el.rStd && !el.rStd[2] ? R.cap.stdR : 0) + (el.rHd && !el.rHd[2] ? R.cap.hdR : 0);
+    add('E', shelves ? ['Rack PDUs and rack power shelves', '机架PDU及机架电源架'] : ['Rack PDUs', '机架PDU'], ['metered type, class 1', '计量型，1级'], el.rpdus + shelves, 'PUE_3', ['EL-14'], k.cat === 3 ? 'it' : 'opt');
+    var cold = (me.chN ? me.chN + me.chR : 0) + (me.iecN ? me.iecN + me.iecR : 0) + (me.cracN ? Math.ceil((me.cracN + me.cracR) / 10) : 0) + (me.pumps || me.dcN ? 2 : 0) + (me.term || me.cduN ? halls * 2 : 0);
+    add('F', ['Cooling supplies: chillers, pumps, towers, air units, CDUs', '制冷配电：冷机、水泵、冷却塔、空调末端、CDU'], KWH1, Math.max(1, cold), 'CER | pPUE', ['MC-02', 'ME-23'], 'req');
+    if (k.loop) add('G', ['Chilled-water and warm-water loops', '冷冻水及温水环路'], HEAT, (me.chN ? me.chN + me.chR : 0) + (me.cduN ? halls : 0) + (me.chN ? halls : 0), 'CER', ['ME-23'], 'req');
+    else add('G', ['Supply and return air of the cooling units', '制冷机组送回风'], ['air flow and temperature sensors', '风量及温度传感器'], Math.max(1, (me.cracN ? me.cracN + me.cracR : 0) + (me.iecN ? me.iecN + me.iecR : 0)), 'CER', ['MC-04'], 'opt');
+    add('H', ['Site water intake', '总进水'], WAT, R.p.tier >= 3 ? 2 : 1, 'WUE', ['ME-19'], 'req');
+    if (me.ctN || me.dcN || me.iecN) add('H', ['Make-up and blowdown of the heat rejection plant', '散热设备补水及排污'], WAT, 2 * Math.max(1, Math.ceil(((me.ctN || 0) + (me.ctR || 0) + (me.dcN || 0) + (me.iecN || 0)) / 6)), 'WUE', ['ME-23'], 'req');
+    if (k.wrf > 0) add('H', ['Water passed on for reuse', '外送回用水'], WAT, 1, 'WUE_2', ['ME-19'], 'req');
+    if (k.erf > 0) add('J', ['Heat handed over at the boundary', '边界处外送热量'], HEAT, 1, 'ERF', ['ME-23', 'ME-05'], 'req');
+    add('K', ['Generator fuel supply', '发电机供油'], ['fuel flow meter', '燃油流量计'], el.tanks, 'CUE_2', ['EL-06'], 'req');
+    add('K', ['Refrigerant log', '冷媒台账'], ['weights at each top-up', '每次加注称重记录'], 1, 'CUE_2', ['ME-23'], 'req');
+    add('L', ['Weather station: temperature and humidity', '气象站：温度及湿度'], ['± 0.2 K, ± 2 % RH', '±0.2 K，±2% RH'], 1, 'PUE | CER', ['MC-04'], 'req');
+    return out;
+  }
+  var USE = { req: ['Required', '必需', 'green'], it: ['IT energy point', 'IT电量测点', 'coral'], opt: ['Useful', '建议', ''] };
+
+  /* ================================================================== checks of the design against the standards */
+  function checks(R, k) {
+    k = k || compute(R);
+    var p = R.p, own = ['COLO', 'WHOLE'].indexOf(p.type) < 0, out = [];
+    function add(st, en, zh, part, cl) { out.push({ st: st, t: [en, zh], ref: 'ISO/IEC 30134-' + part + (cl ? ', ' + cl : '') }); }
+    if (k.cat === 1) add('act', 'Category 1 is meant for existing sites. Select category 2 or 3 for a new one.', '类别1适用于既有数据中心，新建项目应选类别2或3。', 2, '8.2.1');
+    else add('ok', 'Category ' + k.cat + ' suits a new site. IT energy is read at the ' + (k.cat === 2 ? (R.el.useBusway ? 'busway output' : 'PDU output') : 'rack PDU') + '.', '类别' + k.cat + '适用于新建数据中心，IT电量在' + (k.cat === 2 ? (R.el.useBusway ? '母线输出端' : 'PDU输出端') : '机架PDU处') + '计量。', 2, '8.2.1');
+    if (k.cat === 2 && own) add('info', 'Category 3 is recommended if the operator controls the power up to the IT socket.', '若运营方管理至IT插座的供电，建议采用类别3。', 2, '8.2.1');
+    if (k.pueFull <= 1.15) add(k.cat >= 2 ? 'ok' : 'act', 'A PUE of 1.15 or lower should be measured at category 2 or 3.', 'PUE不高于1.15时应按类别2或3计量。', 2, '8.2.1');
+    add('ok', 'Electricity is read by kWh meters of class 1 or better. The standard accepts class 2.', '电量由1级或更高准确度的电能表计量，标准允许2级。', 2, '6.1.4');
+    add('ok', k.kwp > 0 ? 'Generator and solar output have their own kWh meters and count in E_DC.' : 'Generator output has its own kWh meters and counts in E_DC.', '发电机' + (k.kwp > 0 ? '及光伏' : '') + '输出单独装设电能表并计入E_DC。', 2, '6.1.2');
+    add('later', 'The first PUE needs twelve months of readings. Until then the value is an iPUE.', '首个PUE须有12个月读数，此前只能报告iPUE。', 2, '6.1.3');
+    if (k.cert > 0) add('later', 'Buy and retire certificates for ' + en(k.cert) + ' MWh a year in the name of the site. Keep the statements as proof.', '每年以本数据中心名义购买并注销' + en(k.cert) + ' MWh绿证，并保存注销证明。', 3, '5');
+    if (k.kwp > 0) add('later', 'Keep and retire the certificates of the on-site solar. Solar whose certificates are sold does not count.', '现场光伏的绿证须自持并注销，已出售绿证的光伏电量不得计入。', 3, '5');
+    if (k.pv > 0 && k.kwp * 0.8 > R.cap.itKW * k.occ * k.pue) add('act', 'At midday the solar output can exceed the site’s own need. Exported electricity does not count in REF.', '正午光伏出力可能超过自用需求，外送电量不得计入REF。', 3, '5');
+    if (k.loop) add('ok', 'Heat meters in the water loops give the CER.', '水环路装设热量表，可得出CER。', 7);
+    else add('act', 'There is no water loop to meter. Measure the air side, or report the pPUE of the cooling instead of the CER.', '无水环路可供计量，应在空气侧测量，或以制冷系统pPUE代替CER报告。', 7);
+    add('later', 'For CUE category 2, log the fuel of every generator run and every refrigerant top-up.', '按CUE类别2报告时，须记录每次发电机运行的油耗及每次冷媒加注量。', 8);
+    if (k.ewif > 0) add('later', 'WUE category 3 also needs the local water stress level and the land sealed by the site.', 'WUE类别3还须给出当地水资源压力等级及场地硬化面积。', 9, '6.2.2');
+    else add('info', 'WUE is given for category ' + (k.wrf > 0 ? '1 and 2' : '1') + '. Category 3 needs the water factor of the electricity supplier.', 'WUE按类别' + (k.wrf > 0 ? '1和2' : '1') + '给出；类别3须取得供电企业的发电用水系数。', 9);
+    if (k.erf > 0) add('ok', 'Reused heat is metered at the boundary, and ERF is reported beside PUE.', '再利用热量在边界处计量，ERF与PUE并列报告。', 6);
+    else add('info', 'No heat leaves the site for reuse, so ERF is 0.', '无热量外送利用，ERF为0。', 6);
+    add('info', 'Follow these values over time for this site only. The standard forbids ranking data centers by PUE.', '上述数值仅用于跟踪本数据中心的变化，标准禁止以PUE对数据中心排名。', 2, '4');
+    return out;
+  }
+  var ST = { ok: ['In the design', '设计已满足', 'green'], act: ['Change needed', '需调整', 'coral'], later: ['In operation', '运行阶段', 'cyan'], info: ['Note', '说明', ''] };
+
+  /* ================================================================== guarantee schedule for the contract */
+  function guarantees(R, k) {
+    k = k || compute(R);
+    var c = k.cat, r = [];
+    r.push({ g: ['Efficiency, IT energy read at the ' + CATN[c][0], '能效（IT电量在' + CATN[c][1] + '计量）'] });
+    [1, 0.75, 0.5, 0.25].forEach(function (u) { r.push(['dPUE' + SUBN[c] + ' at ' + u * 100 + ' % IT load', 'dPUE' + SUBN[c] + '，IT负载' + u * 100 + '%', '–', '≤ ' + F(k.at(u), 2)]); });
+    r.push(['Yearly CER at ' + k.load + ' % IT load', '全年CER，IT负载' + k.load + '%', 'kWh/kWh', '≥ ' + F(k.cer, 2)]);
+    r.push(['CPR on the design day at full load', '设计日满负荷CPR', 'kW/kW', '≥ ' + F(k.cpr, 2)]);
+    r.push({ g: ['Water and carbon', '用水与碳排放'] });
+    r.push(['WUE' + SUBN[1] + ' over a year', '全年WUE' + SUBN[1], 'm³/MWh', '≤ ' + F(k.wue1, 2)]);
+    r.push(['Refrigerant loss', '冷媒年泄漏率', '%/yr', '≤ ' + F((k.kwDx > k.kwCh ? A.leakDx : A.leakCh) * 100)]);
+    r.push(['Fuel use of the generators at full load', '发电机满负荷油耗', 'L/kWh', '≤ ' + F(R.el.fuelQ, 2)]);
+    r.push({ g: ['Metering and records', '计量与记录'] });
+    r.push(['Accuracy of the kWh meters at points A and B', 'A、B测点电能表准确度', 'class', '0.5S']);
+    r.push(['Accuracy of the kWh meters for IT energy', 'IT电量电能表准确度', 'class', '1']);
+    r.push(['Accuracy of the heat meters (EN 1434)', '热量表准确度（EN 1434）', 'class', '2']);
+    r.push(['Accuracy of the water meters (ISO 4064)', '水表准确度（ISO 4064）', 'class', '2']);
+    r.push(['Reading interval of all meters', '全部表计读数间隔', 'min', '≤ 15']);
+    r.push(['Data completeness over 12 months', '12个月数据完整率', '%', '≥ 99']);
+    r.push(['Monthly totals kept for', '月度累计值保存年限', 'years', '≥ 10']);
+    return r;
+  }
+
+  function csvRows(R) {
+    var k = compute(R), rows = [];
+    rows.push(['ISO/IEC 30134', Lt('KPI statement (design values)', '指标汇总（设计值）')]);
+    rows.push([Lt('Symbol', '符号'), Lt('KPI', '指标'), Lt('Value', '数值'), Lt('Unit', '单位'), Lt('Calculation', '计算'), Lt('Note', '说明'), Lt('Standard', '标准')]);
+    statement(R, k).forEach(function (r) { rows.push([plain(r.sym), Lt(r.name[0], r.name[1]), valText(r), unitText(r.unit), plain(Lt(r.calc[0], r.calc[1])), r.note ? plain(Lt(r.note[0], r.note[1])) : '', 'ISO/IEC 30134-' + r.part]); });
+    rows.push([]); rows.push([Lt('Measuring points', '测点')]);
+    rows.push([Lt('Point', '测点'), Lt('Location', '位置'), Lt('Device', '装置'), Lt('Quantity', '数量'), 'KPI', Lt('Use', '用途')]);
+    meters(R, k).forEach(function (m) { rows.push([m.pt, Lt(m.name[0], m.name[1]), Lt(m.dev[0], m.dev[1]), m.n, plain(m.kpi), Lt(USE[m.use][0], USE[m.use][1])]); });
+    rows.push([]); rows.push([Lt('KPI guarantees', '指标保证值')]);
+    rows.push([Lt('No.', '序号'), Lt('Description', '描述'), Lt('Unit', '单位'), Lt('Required', '要求值'), Lt('Guaranteed', '保证值'), Lt('Remarks', '备注')]);
+    var n = 0; guarantees(R, k).forEach(function (r) { rows.push(r.g ? ['', Lt(r.g[0], r.g[1])] : [++n, Lt(r[0], r[1]), r[2], r[3], '', '']); });
+    return rows;
+  }
+
+  /* ================================================================== drawing: boundary and measuring points */
+  function diagram(cat) {
+    var s = '', INK = '#161936', MUT = '#5d6280', PW = '#3f3cbb', HT = '#c2410c', WT = '#0b8fae';
+    function txt(x, y, t, o) { o = o || {}; s += '<text x="' + x + '" y="' + y + '" text-anchor="' + (o.a || 'middle') + '" font-size="' + (o.s || 12) + '" font-weight="' + (o.w || 600) + '" fill="' + (o.c || INK) + '">' + g.esc(t) + '</text>'; }
+    function box(x, y, w, h, lines, c, st) { s += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="9" fill="' + c + '" stroke="' + st + '" stroke-width="1.5"/>'; lines.forEach(function (t, i) { txt(x + w / 2, y + h / 2 + 4 + (i - (lines.length - 1) / 2) * 15, t); }); }
+    function ln(pts, c, end) {
+      s += '<polyline points="' + pts.map(function (q) { return q.join(','); }).join(' ') + '" fill="none" stroke="' + c + '" stroke-width="2"/>';
+      if (end) { var q = pts[pts.length - 1], dx = { r: -9, l: 9 }[end] || 0, dy = { d: -9, u: 9 }[end] || 0; s += '<polygon points="' + q.join(',') + ' ' + (q[0] + dx + (dy ? 5 : 0)) + ',' + (q[1] + dy + (dx ? 5 : 0)) + ' ' + (q[0] + dx - (dy ? 5 : 0)) + ',' + (q[1] + dy - (dx ? 5 : 0)) + '" fill="' + c + '"/>'; }
+    }
+    function pt(x, y, l, on) { s += '<circle cx="' + x + '" cy="' + y + '" r="' + (on ? 14 : 11) + '" fill="' + (on ? '#c2410c' : '#17153f') + '" stroke="#fff" stroke-width="2"/><text x="' + x + '" y="' + (y + 4.5) + '" text-anchor="middle" font-size="' + (on ? 14 : 12) + '" font-weight="800" fill="#fff">' + l + '</text>'; }
+    var P0 = ['#eef0ff', '#b9b8ef'], C0 = ['#e2f5fa', '#93d3e2'], G0 = ['#fdf1dc', '#e9c883'], N0 = ['#f5f6fc', '#c6cae0'];
+    s += '<rect x="130" y="22" width="784" height="322" rx="14" fill="#fff" stroke="#17153f" stroke-width="1.8" stroke-dasharray="7 5"/>';
+    txt(146, 42, Lt('Data center boundary', '数据中心边界'), { a: 'start', s: 12, w: 700, c: MUT });
+    /* power path */
+    ln([[104, 88], [160, 88]], PW, 'r'); ln([[280, 88], [320, 88]], PW, 'r'); ln([[420, 88], [464, 88]], PW, 'r'); ln([[584, 88], [628, 88]], PW, 'r'); ln([[728, 88], [772, 88]], PW, 'r');
+    ln([[300, 88], [300, 199], [464, 199]], PW, 'r'); ln([[300, 199], [300, 286], [330, 286]], PW, 'r');
+    ln([[220, 172], [220, 116]], PW, 'u'); ln([[104, 199], [160, 199]], MUT, 'r');
+    /* heat and water */
+    ln([[831, 116], [831, 199], [728, 199]], HT, 'l'); ln([[704, 226], [704, 372]], HT, 'd');
+    ln([[520, 372], [520, 226]], WT, 'u'); ln([[612, 226], [612, 372]], WT, 'd');
+    box(12, 62, 92, 52, [Lt('PLN grid', 'PLN电网')], G0[0], G0[1]); box(12, 173, 92, 52, [Lt('Fuel', '燃油')], N0[0], N0[1]);
+    box(160, 60, 120, 56, [Lt('Switchgear,', '开关设备'), Lt('transformers', '变压器')], P0[0], P0[1]);
+    box(320, 60, 100, 56, ['UPS'], P0[0], P0[1]); box(464, 60, 120, 56, [Lt('PDU or busway', 'PDU或母线')], P0[0], P0[1]); box(628, 60, 100, 56, [Lt('Rack PDU', '机架PDU')], P0[0], P0[1]);
+    box(772, 60, 118, 56, [Lt('IT equipment', 'IT设备')], '#dcdcfa', PW);
+    box(160, 172, 120, 54, [Lt('Generators,', '发电机'), Lt('solar, storage', '光伏、储能')], G0[0], G0[1]);
+    box(464, 172, 264, 54, [Lt('Cooling: chillers, pumps,', '制冷：冷机、水泵、'), Lt('towers, air units, CDUs', '冷却塔、空调末端、CDU')], C0[0], C0[1]);
+    box(330, 260, 150, 52, [Lt('Lighting, security,', '照明、安防、'), Lt('building systems', '楼宇系统')], N0[0], N0[1]);
+    box(464, 372, 104, 36, [Lt('Water supply', '供水')], C0[0], C0[1]); box(576, 372, 84, 36, [Lt('Water out', '排水')], C0[0], C0[1]); box(668, 372, 104, 36, [Lt('Heat user', '用热方')], '#fdeae0', '#efb694');
+    pt(130, 88, 'A'); pt(220, 144, 'B'); pt(442, 88, 'C', cat === 1); pt(606, 88, 'D', cat === 2); pt(750, 88, 'E', cat === 3); pt(382, 199, 'F'); pt(780, 199, 'G'); pt(520, 344, 'H'); pt(612, 344, 'H'); pt(704, 344, 'J'); pt(130, 199, 'K');
+
+    if (cat) txt(cat === 1 ? 442 : (cat === 2 ? 606 : 750), 134, Lt('IT energy', 'IT电量'), { s: 11.5, w: 700, c: '#9a3412' });
+    return '<div class="tblw"><svg class="diagram" style="min-width:760px" viewBox="0 0 926 416" role="img" aria-label="' + g.esc(Lt('Measuring points A to K at and inside the data center boundary', '数据中心边界及内部的测点A至K')) + '">' + s + '</svg></div>' +
+      '<div class="legend"><span><i style="background:' + PW + '"></i>' + L('Electricity', '电能') + '</span><span><i style="background:' + HT + '"></i>' + L('Heat', '热量') + '</span><span><i style="background:' + WT + '"></i>' + L('Water', '水') + '</span><span><i style="background:' + MUT + '"></i>' + L('Fuel', '燃油') + '</span></div>';
+  }
+
+  /* designed PUE against IT load, one series with the target as a dashed line */
+  function loadChart(R, k) {
+    var W = 560, H = 236, pl = 44, pr = 16, pt = 18, pb = 36, x0 = 20, x1 = 100;
+    var hi = Math.ceil((k.at(0.25) + 0.04) * 5) / 5, lo = 1, i, s = '';
+    function X(u) { return pl + (u - x0) / (x1 - x0) * (W - pl - pr); }
+    function Y(v) { return pt + (hi - v) / (hi - lo) * (H - pt - pb); }
+    var stp = hi - lo > 1.2 ? 0.4 : 0.2;
+    for (var v = lo; v <= hi + 1e-6; v += stp) s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#e3e5f2"/><text x="' + (pl - 7) + '" y="' + (Y(v) + 4) + '" text-anchor="end" font-size="11" fill="#5d6280">' + F(v, 1) + '</text>';
+    [25, 50, 75, 100].forEach(function (u) { s += '<text x="' + X(u) + '" y="' + (H - 17) + '" text-anchor="middle" font-size="11" fill="#5d6280">' + u + ' %</text>'; });
+    s += '<text x="' + (pl + (W - pl - pr) / 2) + '" y="' + (H - 2) + '" text-anchor="middle" font-size="11" fill="#5d6280">' + g.esc(Lt('IT load', 'IT负载')) + '</text>';
+    var tg = num(R.p.targetPUE, 0);
+    if (tg > lo && tg < hi) s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(tg) + '" y2="' + Y(tg) + '" stroke="#5d6280" stroke-width="1.5" stroke-dasharray="5 4"/><text x="' + (pl + 6) + '" y="' + (Y(tg) - 6) + '" font-size="11.5" fill="#161936">' + g.esc(Lt('Target at full load ', '满负荷目标 ') + F(tg, 2)) + '</text>';
+    var d = ''; for (i = 25; i <= 100; i += 2.5) d += (d ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(k.at(i / 100)).toFixed(1);
+    s += '<path d="' + d + '" fill="none" stroke="#3f3cbb" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+    [25, 50, 75, 100].forEach(function (u) { var val = k.at(u / 100), tip = Lt(u + ' % IT load: PUE ', 'IT负载' + u + '%：PUE ') + F(val, 2);
+      s += '<g><circle cx="' + X(u) + '" cy="' + Y(val) + '" r="14" fill="transparent"/><circle cx="' + X(u) + '" cy="' + Y(val) + '" r="4.5" fill="#3f3cbb" stroke="#fff" stroke-width="2"/><title>' + g.esc(tip) + '</title></g>';
+      s += '<text x="' + (X(u) + (u === 100 ? 2 : 0)) + '" y="' + (Y(val) - 11) + '" text-anchor="' + (u === 100 ? 'end' : 'middle') + '" font-size="12" font-weight="700" fill="#161936">' + F(val, 2) + '</text>'; });
+    return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + g.esc(Lt('Designed PUE against IT load', '设计PUE随IT负载的变化')) + '">' + s + '</svg>';
+  }
+
+  /* yearly energy balance: bar plus table */
+  function parts(k) {
+    return [['IT', ['IT equipment', 'IT设备'], k.eit, '#3f3cbb'], ['CO', ['Cooling', '制冷'], k.eCool, '#0b8fae'], ['LO', ['Power losses', '供电损耗'], k.eLoss, '#d98a12'], ['OT', ['Lighting and other', '照明及其他'], k.eMisc, '#c2410c']];
+  }
+  function balance(k) {
+    var ps = parts(k), pp = { CO: k.pCool, LO: k.pLoss, OT: k.pMisc };
+    return '<div style="display:flex;gap:2px;height:30px" role="img" aria-label="' + g.esc(ps.map(function (q) { return Lt(q[1][0], q[1][1]) + ' ' + F(q[2] / k.edc * 100) + ' %'; }).join(', ')) + '">' +
+      ps.map(function (q, i) { return '<div title="' + g.esc(Lt(q[1][0], q[1][1]) + ': ' + en(q[2]) + ' MWh, ' + F(q[2] / k.edc * 100, 1) + ' %') + '" style="flex:' + (q[2] / k.edc).toFixed(5) + ' 1 0;min-width:3px;background:' + q[3] + ';border-radius:' + (i === 0 ? '5px 0 0 5px' : (i === ps.length - 1 ? '0 5px 5px 0' : '0')) + '"></div>'; }).join('') + '</div>' +
+      '<div class="tblw" style="margin-top:10px"><table class="t"><thead><tr><th>' + L('Use', '用途') + '</th><th class="r">MWh/' + L('yr', '年') + '</th><th class="r">%</th><th class="r">pPUE</th></tr></thead><tbody>' +
+      ps.map(function (q) { return '<tr><td><i style="display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;background:' + q[3] + '"></i>' + L(q[1][0], q[1][1]) + '</td><td class="r">' + en(q[2]) + '</td><td class="r">' + F(q[2] / k.edc * 100, 1) + '</td><td class="r">' + (pp[q[0]] ? F(pp[q[0]], 3) : '–') + '</td></tr>'; }).join('') +
+      '<tr><td><b>' + L('Total', '合计') + '</b></td><td class="r"><b>' + en(k.edc) + '</b></td><td class="r"><b>100</b></td><td class="r"><b>PUE ' + F(k.pue, 2) + '</b></td></tr></tbody></table></div>';
+  }
+
+  /* ================================================================== KPI result page of the assessment */
+  function chip(t, c) { return '<span class="chip' + (c ? ' ' + c : '') + '">' + t + '</span>'; }
+  function part30134(n) { return '<button type="button" class="chip ind" style="cursor:pointer" data-go="know" data-anchor="kpi-p' + n + '">30134-' + n + '</button>'; }
+  function ids(list) { return list.filter(function (id) { return E.find(D.equipment, id); }).map(function (id) { return '<button type="button" class="chip" style="cursor:pointer" data-go="equip/' + id + '">' + id + '</button>'; }).join(' '); }
+
+  function page(x, h) {
+    var R = x.R, p = x.p, k = compute(R), st = statement(R, k), c = k.cat, tg = num(p.targetPUE, 0);
+    var html = '<div class="tiles">' +
+      h.tile(F(k.pue, 2), '', 'PUE, category ' + c, 'PUE，类别' + c, L('at ' + k.load + ' % load | full load ', k.load + '%负载 | 满负荷 ') + F(k.pueFull, 2), '#0ea5c6') +
+      h.tile(F(k.cer, 2), '', 'Cooling efficiency (CER)', '制冷效率比（CER）', L('design day ', '设计日 ') + F(k.cpr, 2), '#0b7f99') +
+      h.tile(F(k.wue1, 2), 'm³/MWh', 'Water (WUE)', '用水（WUE）', en(k.water) + ' m³/' + L('yr', '年'), '#0ea5c6') +
+      h.tile(F(k.cue1, 2), 'kg/kWh', 'Carbon (CUE)', '碳排放（CUE）', L('after certificates ', '计入绿证后 ') + F(k.cue1m, 2), '#f0544f') +
+      h.tile(F(k.ref, 2), '', 'Renewable factor (REF)', '可再生能源系数（REF）', L('solar ', '光伏 ') + F(k.edc > 0 ? k.pvUsed / k.edc * 100 : 0) + '% | ' + L('certificates ', '绿证 ') + F(k.edc > 0 ? k.cert / k.edc * 100 : 0) + '%', '#16a34a') +
+      h.tile(F(k.erf, 2), '', 'Energy reuse (ERF)', '能源再利用（ERF）', L('heat used outside the site', '场外利用热量'), '#7c3aed') + '</div>';
+
+    html += '<div class="card">' + h.ptitle('KPI statement', '指标汇总', '<button class="btn small ghost" data-act="kpicsv">CSV</button>') +
+      '<p class="small muted" style="margin-bottom:8px">' + L('Design values for a stabilised IT load of ' + k.load + ' %. Measured values replace them after the first twelve months.', '按稳定期IT负载' + k.load + '%计算的设计值，投运满12个月后由实测值取代。') + '</p>' +
+      '<div class="tblw"><table class="t"><thead><tr><th>' + L('Symbol', '符号') + '</th><th>' + L('KPI', '指标') + '</th><th class="r">' + L('Design value', '设计值') + '</th><th>' + L('Calculation', '计算') + '</th><th>ISO/IEC</th></tr></thead><tbody>' +
+      st.map(function (r) { return '<tr><td class="nowrap"><b>' + sub(r.sym) + '</b></td><td>' + L(r.name[0], r.name[1]) + (r.note ? '<div class="small muted">' + S(r.note) + '</div>' : '') + '</td><td class="r nowrap">' + (r.v === null ? '<span class="muted">' + g.esc(valText(r)) + '</span>' : '<b>' + F(r.v, r.d) + '</b>' + (r.unit !== '–' ? ' <span class="small muted">' + g.esc(unitText(r.unit)) + '</span>' : '')) + '</td><td class="small">' + S(r.calc) + '</td><td>' + part30134(r.part) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+
+    html += '<div class="card">' + h.ptitle('PUE by measuring category', '各计量类别的PUE') + h.why('pueCat') +
+      '<div class="tblw"><table class="t"><thead><tr><th>' + L('Category', '类别') + '</th><th>' + L('IT energy read at', 'IT电量计量位置') + '</th>' + [25, 50, 75, 100].map(function (u) { return '<th class="r">' + u + ' %</th>'; }).join('') + '<th class="r">' + k.load + ' %</th></tr></thead><tbody>' +
+      [1, 2, 3].map(function (q) { return '<tr' + (q === c ? ' class="cur"' : '') + '><td><b>' + sub('dPUE_' + q) + '</b></td><td>' + L(CATN[q][0], CATN[q][1]) + '</td>' + [0.25, 0.5, 0.75, 1].map(function (u) { return '<td class="r">' + F(k.at(u, q), 3) + '</td>'; }).join('') + '<td class="r"><b>' + F(k.pueBy[q], 3) + '</b></td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<div class="small muted" style="margin-top:6px">' + L('The building is the same in all three rows. A lower category reads the IT energy further upstream, counts cable and PDU losses as IT, and so shows a lower PUE.', '三行对应同一设施。类别越低，计量点越靠上游，会把线路及PDU损耗计入IT能耗，因此PUE数值更低。') + '</div></div>';
+
+    html += '<div class="grid g2"><div class="card">' + h.ptitle('PUE against IT load', 'PUE随IT负载的变化') + loadChart(R, k) +
+      '<div class="small muted">' + L('Fixed losses weigh more at low load. Fill the first halls before opening the next ones.', '低负载时固定损耗占比更高，宜先用满已开放机房再启用后续机房。') + (tg > 0 ? ' ' + (k.pueFull <= tg + 0.005 ? L('The design meets the target of ' + F(tg, 2) + ' at full load.', '满负荷时设计值满足目标' + F(tg, 2) + '。') : L('The design misses the target of ' + F(tg, 2) + ' at full load.', '满负荷时设计值未达到目标' + F(tg, 2) + '。')) : '') + '</div></div>' +
+      '<div class="card">' + h.ptitle('Where the energy goes in a year', '全年能耗去向') + balance(k) + '</div></div>';
+
+    html += '<div class="card">' + h.ptitle('Measuring points', '测点布置') + diagram(c) +
+      '<div class="tblw" style="margin-top:12px"><table class="t"><thead><tr><th>' + L('Point', '测点') + '</th><th>' + L('Location', '位置') + '</th><th>' + L('Device', '装置') + '</th><th class="r">' + L('Quantity', '数量') + '</th><th>KPI</th><th>' + L('Use', '用途') + '</th><th>' + L('Specification', '技术规范') + '</th></tr></thead><tbody>' +
+      meters(R, k).map(function (m) { return '<tr' + (m.use === 'it' ? ' class="cur"' : '') + '><td><b>' + m.pt + '</b></td><td>' + L(m.name[0], m.name[1]) + '</td><td class="small">' + L(m.dev[0], m.dev[1]) + '</td><td class="r">' + F(m.n) + '</td><td class="nowrap">' + sub(m.kpi) + '</td><td>' + chip(L(USE[m.use][0], USE[m.use][1]), USE[m.use][2]) + '</td><td>' + ids(m.ids) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+
+    html += '<div class="grid g2"><div class="card">' + h.ptitle('Carbon', '碳排放') + h.kv([
+      ['Emission factor used', '采用的排放因子', F(k.gef, 2) + ' kg CO₂e/kWh'],
+      ['Regional factor', '区域因子', k.reg ? g.esc(k.reg.sys) + ': ' + F(k.reg.ef, 2) : L('not listed for this province', '该省未列出')],
+      ['CO₂ from grid electricity', '电网用电排放', en(k.gridMWh * k.gef) + ' t/' + L('yr', '年') + (k.reg ? ' (' + L('regional ', '按区域因子 ') + en(k.gridMWh * k.reg.ef) + ')' : '')],
+      ['After certificates', '计入绿证后', en(Math.max(0, k.gridMWh - k.cert) * k.gef) + ' t/' + L('yr', '年')],
+      ['Generator tests', '发电机试验', en(k.genT) + ' t/' + L('yr', '年')], ['Refrigerant leaks', '冷媒泄漏', en(k.refT) + ' t CO₂e/' + L('yr', '年')],
+      ['Certificates to retire', '需注销绿证', en(k.cert) + ' MWh/' + L('yr', '年')]]) +
+      '<div class="small muted" style="margin-top:6px">' + L('Assumes ' + A.genHours + ' full-load hours of tests per generator, ' + (k.kwDx > k.kwCh ? '5' : '2') + ' % refrigerant loss a year and ' + F(A.pvYield) + ' kWh per kWp of solar.', '假设每台发电机每年满负荷试验' + A.genHours + ' h、冷媒年泄漏' + (k.kwDx > k.kwCh ? '5' : '2') + '%、光伏年发电' + F(A.pvYield) + ' kWh/kWp。') +
+      ' <a href="' + I.EF.src + '" target="_blank" rel="noopener">' + L('Emission factors: Bank Indonesia, 2026', '排放因子：印尼央行，2026') + '</a></div></div>' +
+      '<div class="card">' + h.ptitle('Water, heat reuse and servers', '用水、热回收与服务器') + h.kv([
+      ['Water in a year', '年用水量', en(k.water) + ' m³ | WUE' + SUBN[1] + ' ' + F(k.wue1, 2)],
+      ['Passed on for reuse', '外送回用', F(k.wrf * 100) + '% | WUE' + SUBN[2] + ' ' + F(k.wue2, 2)],
+      ['Water for power generation', '发电用水', k.wue3 === null ? L('supplier’s water factor not entered', '未输入供电企业的用水系数') : 'WUE' + SUBN[3] + ' ' + F(k.wue3, 2)],
+      ['Heat leaving the halls', '机房散热量', en(k.heat) + ' MWh/' + L('yr', '年')], ['Heat used outside', '场外利用热量', en(k.reuse) + ' MWh/' + L('yr', '年') + ' | ERF ' + F(k.erf, 2)],
+      ['Server utilization (ITEUsv)', '服务器利用率（ITEUsv）', k.iteu > 0 ? F(k.iteu) + '%' : L('not measured yet', '尚未测量')], ['Server efficiency (ITEEsv)', '服务器能效（ITEEsv）', k.itee > 0 ? F(k.itee, 1) + ' ' + L('score/kW', '分/kW') : L('not measured yet', '尚未测量')]]) + '</div></div>';
+
+    html += '<div class="card">' + h.ptitle('Checks against the standards', '标准符合性检查') + checks(R, k).map(function (q) { return '<div class="req"><span style="flex-shrink:0;min-width:108px">' + chip(L(ST[q.st][0], ST[q.st][1]), ST[q.st][2]) + '</span><div>' + S(q.t) + ' <span class="small muted nowrap">' + g.esc(q.ref) + '</span></div></div>'; }).join('') + '</div>';
+
+    var n = 0;
+    html += '<div class="card">' + h.ptitle('KPI guarantees for the contract', '合同用指标保证表') + '<div class="tblw"><table class="t"><thead><tr><th>' + L('No.', '序号') + '</th><th>' + L('Description', '描述') + '</th><th>' + L('Unit', '单位') + '</th><th>' + L('Required', '要求值') + '</th><th>' + L('Guaranteed', '保证值') + '</th></tr></thead><tbody>' +
+      guarantees(R, k).map(function (r) { if (r.g) return '<tr class="grp"><td colspan="5">' + L(r.g[0], r.g[1]) + '</td></tr>'; n++; return '<tr><td>' + n + '</td><td>' + L(r[0], r[1]) + '</td><td class="nowrap">' + g.esc(r[2]) + '</td><td class="req-col">' + g.esc(r[3]) + '</td><td class="bid-col"></td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<div class="small muted" style="margin-top:6px">' + L('The standards set no limits, so the required values are the design values of this project. Agree the tolerance and the weather correction in the contract, and prove the part loads with load banks.', '标准不规定限值，要求值取自本项目设计值。允差及气象修正方法应在合同中约定，部分负荷性能通过假负载试验验证。') + '</div></div>';
+
+    html += '<div class="card">' + h.ptitle('How to report the first full year', '首个完整年度的报告写法') + '<p class="mono" style="line-height:1.9">' +
+      [['PUE' + SUBN[c], '–', F(k.pue, 2)], ['CER', '–', F(k.cer, 2)], ['WUE' + SUBN[1], 'm³/MWh', F(k.wue1, 2)], ['CUE' + SUBN[1], 'kg CO₂/kWh', F(k.cue1, 2)], ['REF', '–', F(k.ref, 2)], ['ERF', '–', F(k.erf, 2)]].map(function (q) { return g.esc(designation(q[0], k.year + '-12-31', q[2], q[1])); }).join('<br>') + '</p>' +
+      '<div class="small muted">' + L('The date is the last day of the twelve months. Name the site and its boundary with the values. The numbers above are the design values.', '日期为12个月周期的最后一天，并须注明数据中心及其边界。以上数字为设计值。') + '</div></div>';
+    return html + h.eqLinks(['MC-06', 'MC-02', 'MC-03', 'ME-23', 'EL-14', 'EL-13']);
+  }
+
+  /* ================================================================== calculator from meter readings (knowledge base) */
+  var V0 = { from: '2030-01-01', to: '2030-12-31', cat: 2, grid: 19800000, gen: 60000, exp: 0, th: 0, x: 0.4, it: 14300000, ren: 9900000, reuse: 0, heat: 15900000, cool: 4400000, win: 26500, wout: 0, ef: 0.79, fuel: 16200, oth: 25 };
+  var V = Object.assign({}, V0);
+  var FLD = [
+    ['from', ['First day', '起始日期'], 'date'], ['to', ['Last day', '截止日期'], 'date'], ['cat', ['PUE category', 'PUE类别'], 'cat'],
+    ['grid', ['Electricity from the grid, kWh', '电网电量，kWh']], ['gen', ['Electricity generated on site, kWh', '现场发电量，kWh']], ['exp', ['Electricity exported, metered, kWh', '外送电量（已计量），kWh']],
+    ['th', ['Bought chilled water or heat, kWh', '外购冷量或热量，kWh']], ['x', ['Its electricity factor (0.4 if unknown)', '电力折算系数（未知取0.4）']], ['it', ['IT energy, kWh', 'IT电量，kWh']],
+    ['ren', ['Renewable energy with retired certificates, kWh', '绿证已注销的可再生能源，kWh']], ['reuse', ['Heat used outside the site, kWh', '场外利用热量，kWh']],
+    ['heat', ['Heat removed by the cooling, kWh', '制冷系统带走的热量，kWh']], ['cool', ['Electricity for cooling, kWh', '制冷用电量，kWh']],
+    ['win', ['Water supplied, m³', '进水量，m³']], ['wout', ['Water passed on for reuse, m³', '外送回用水量，m³']],
+    ['ef', ['Grid emission factor, kg CO₂/kWh', '电网排放因子，kg CO₂/kWh']], ['fuel', ['Diesel burned to supply the site, litres', '供电用柴油，L']], ['oth', ['Tests and refrigerant leaks, t CO₂e', '试验及冷媒泄漏，t CO₂e']]
+  ];
+  function calc(v) {
+    var t0 = Date.parse(v.from), t1 = Date.parse(v.to), days = isFinite(t0) && isFinite(t1) ? Math.round((t1 - t0) / 864e5) + 1 : 0;
+    var n = {}; FLD.forEach(function (f) { if (!f[2]) n[f[0]] = Math.max(0, num(v[f[0]], 0)); });
+    var edc = n.grid + n.gen - n.exp + n.th * n.x, it = n.it, o = { days: days, full: days >= 365, edc: edc, err: null };
+    if (days <= 0) o.err = ['The last day must come after the first day.', '截止日期须晚于起始日期。'];
+    else if (days > 366) o.err = ['Use one period of twelve months or less.', '周期不得超过12个月。'];
+    else if (it <= 0) o.err = ['Enter the IT energy.', '请输入IT电量。'];
+    else if (edc < it) o.err = ['The total energy is lower than the IT energy. Check the meters and the units.', '总能耗低于IT能耗，请检查表计及单位。'];
+    if (o.err) return o;
+    o.pue = edc / it; o.dcie = 100 / o.pue; o.ref = Math.min(1, n.ren / edc); o.erf = Math.min(1, n.reuse / edc); o.ere = (1 - o.erf) * o.pue;
+    o.cer = n.cool > 0 && n.heat > 0 ? n.heat / n.cool : null; o.cue1 = (n.grid * n.ef + n.fuel * I.EF.diesel) / it; o.cue2 = o.cue1 + n.oth * 1000 / it;
+    o.wue1 = n.win / (it / 1000); o.wue2 = Math.max(0, n.win - n.wout) / (it / 1000);
+    return o;
+  }
+  function calcOut() {
+    var o = calc(V), c = clamp(Math.round(num(V.cat, 2)), 1, 3);
+    if (o.err) return '<div class="whybox">' + L(o.err[0], o.err[1]) + '</div>';
+    var pre = o.full ? '' : 'i', date = o.full ? V.to : V.from + ':' + V.to;
+    var rows = [[pre + 'PUE' + SUBN[c], F(o.pue, 2), '', 2], ['DCiE', F(o.dcie, 1), '%', 2], ['REF', F(o.ref, 2), '', 3], ['ERF', F(o.erf, 2), '', 6], [pre + 'CER', o.cer === null ? null : F(o.cer, 2), '', 7],
+      [pre + 'CUE' + SUBN[1], F(o.cue1, 2), 'kg CO₂/kWh', 8], [pre + 'CUE' + SUBN[2], F(o.cue2, 2), 'kg CO₂e/kWh', 8], [pre + 'WUE' + SUBN[1], F(o.wue1, 2), 'm³/MWh', 9], [pre + 'WUE' + SUBN[2], F(o.wue2, 2), 'm³/MWh', 9]];
+    return '<div class="tblw"><table class="t"><thead><tr><th>KPI</th><th class="r">' + L('Result', '结果') + '</th><th>' + L('Write it like this', '报告写法') + '</th></tr></thead><tbody>' +
+      rows.map(function (r) { return '<tr><td><b>' + g.esc(r[0]) + '</b></td><td class="r nowrap">' + (r[1] === null ? '–' : '<b>' + r[1] + '</b> <span class="small muted">' + g.esc(r[2]) + '</span>') + '</td><td class="small mono">' + (r[1] === null ? L('Enter heat and cooling electricity', '请输入热量及制冷用电量') : g.esc(designation(r[0], date, r[1], r[2]))) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<div class="small muted" style="margin-top:6px">' + S(['E_DC = ' + F(o.edc) + ' kWh over ' + o.days + ' days. ' + (o.full ? 'The period covers twelve months.' : 'The period is shorter than twelve months, so the values are interim values (iPUE and so on).') + ' ERE = ' + F(o.ere, 2) + '.', 'E_DC = ' + F(o.edc) + ' kWh，周期' + o.days + '天。' + (o.full ? '周期满12个月。' : '周期不足12个月，结果为阶段性数值（iPUE等）。') + 'ERE = ' + F(o.ere, 2) + '。']) + '</div>';
+  }
+  function calcHTML() {
+    return '<div class="grid g2"><div><div class="fields" style="padding:0">' + FLD.map(function (f) {
+      var id = 'kp-' + f[0], inner;
+      if (f[2] === 'cat') inner = '<select id="' + id + '" data-kpi="cat">' + [1, 2, 3].map(function (c) { return '<option value="' + c + '"' + (+V.cat === c ? ' selected' : '') + '>' + c + ' | ' + g.esc(Lt(CATN[c][0], CATN[c][1])) + '</option>'; }).join('') + '</select>';
+      else if (f[2] === 'date') inner = '<input type="date" id="' + id + '" data-kpi="' + f[0] + '" value="' + g.esc(V[f[0]]) + '" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:.88rem">';
+      else inner = '<input type="number" min="0" step="any" id="' + id + '" data-kpi="' + f[0] + '" value="' + g.esc(V[f[0]]) + '">';
+      return '<div class="f"><label for="' + id + '" style="text-transform:none">' + L(f[1][0], f[1][1]) + '</label>' + inner + '</div>'; }).join('') + '</div>' +
+      '<div style="margin-top:10px"><button type="button" class="btn small ghost" data-kpireset="1">' + L('Restore the example', '恢复示例') + '</button></div></div><div id="kpiOut" aria-live="polite">' + calcOut() + '</div></div>';
+  }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('input', function (ev) { var t = ev.target; if (!t.dataset || !t.dataset.kpi) return; V[t.dataset.kpi] = t.value; var o = document.getElementById('kpiOut'); if (o) o.innerHTML = calcOut(); });
+    document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('[data-kpireset]'); if (!b) return; V = Object.assign({}, V0); FLD.forEach(function (f) { var e = document.getElementById('kp-' + f[0]); if (e) e.value = V[f[0]]; }); var o = document.getElementById('kpiOut'); if (o) o.innerHTML = calcOut(); });
+  }
+
+  /* ================================================================== knowledge-base section */
+  function ul(list) { return '<ul style="padding-left:20px">' + list.map(function (t) { return '<li>' + S(t) + '</li>'; }).join('') + '</ul>'; }
+  function edText(q) { return Lt(q.ed, q.edz || q.ed); }
+  function kb() {
+    var html = '<p>' + L('The ISO/IEC 30134 series defines how a data center measures its use of energy, water and carbon. Part 1 sets the common rules and Parts 2 to 9 define one KPI each. The series sets no limits, so the target values belong in the contract.', 'ISO/IEC 30134系列规定数据中心如何计量能源、水及碳的使用。第1部分为共同规则，第2至9部分各规定一项指标。该系列不设限值，目标值应在合同中约定。') + '</p>' +
+      '<div class="tblw" style="margin-top:10px"><table class="t"><thead><tr><th>' + L('Part', '部分') + '</th><th>KPI</th><th>' + L('Question it answers', '回答的问题') + '</th><th>' + L('Formula', '公式') + '</th><th>' + L('Unit', '单位') + '</th><th>' + L('Best value', '理想值') + '</th><th>' + L('Edition', '版本') + '</th></tr></thead><tbody>' +
+      I.parts.map(function (q) { return '<tr><td><b>' + q.n + '</b></td><td><b>' + (q.sym ? sub(q.sym) : '–') + '</b><div class="small muted">' + L(q.en, q.zh) + '</div></td><td class="small">' + S(q.ask) + '</td><td class="nowrap">' + S(q.f) + '</td><td class="nowrap small">' + g.esc(Array.isArray(q.unit) ? Lt(q.unit[0], q.unit[1]) : q.unit) + '</td><td class="small">' + S(q.ideal) + '</td><td class="small"><a href="' + q.url + '" target="_blank" rel="noopener">' + g.esc(edText(q)) + ' ↗</a>' + (q.st ? '<div class="muted">' + S(q.st) + '</div>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+
+    html += '<h4>' + L('Each part in detail', '各部分详解') + '</h4>' + I.parts.map(function (q) {
+      function sec(en, zh, list) { return list && list.length ? '<h4>' + L(en, zh) + '</h4>' + ul(list) : ''; }
+      return '<details class="stepbox" id="kpi-p' + q.n + '"><summary><span class="n">' + q.n + '</span><span>' + (q.sym ? sub(q.sym) + ' | ' : '') + L(q.en, q.zh) + '</span><span class="tw">›</span></summary><div style="padding:0 16px 14px">' +
+        (q.sym ? '<p><b>' + S(q.f) + '</b> <span class="muted">' + g.esc(Array.isArray(q.unit) ? Lt(q.unit[0], q.unit[1]) : (q.unit === '–' ? '' : q.unit)) + '</span></p>' : '') +
+        (q.cat ? '<h4>' + L('Categories', '类别') + '</h4><div class="tblw"><table class="t"><tbody>' + q.cat.map(function (c) { return '<tr><td class="nowrap"><b>' + c[0] + '</b> ' + S(c[1]) + '</td><td>' + S(c[2]) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '') +
+        sec('What counts', '统计范围', q.count) + sec('How to measure', '计量方法', q.meas) + sec('How to report', '报告要求', q.rep) + (q.ex ? '<p class="mono">' + S(q.ex) + '</p>' : '') +
+        (q.der ? '<h4>' + L('Variants', '派生指标') + '</h4><div class="tblw"><table class="t"><tbody>' + q.der.map(function (d) { return '<tr><td class="nowrap"><b>' + sub(d[0]) + '</b></td><td>' + S(d[1]) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '') +
+        sec('Limits of use', '使用限制', q.not) + sec('In this website', '本站应用', q.here ? [q.here] : null) +
+        '<p class="small muted">' + (q.b === 'f' ? L('Summarised from the full text.', '依据标准全文归纳。') : L('Summarised from the publisher’s preview pages and published guidance. Check the full text before a contract refers to it.', '依据出版方预览页及公开资料归纳，合同引用前请核对标准全文。')) +
+        ' <a href="' + q.url + '" target="_blank" rel="noopener">' + L('Standard', '标准') + ' ↗</a>' + (q.amd ? ' <a href="' + q.amd + '" target="_blank" rel="noopener">' + L('Amendment', '修改单') + ' ↗</a>' : '') + (q.old ? ' <a href="' + q.old + '" target="_blank" rel="noopener">' + L('Replaced 2016 edition', '被取代的2016年版') + ' ↗</a>' : '') + '</p></div></details>'; }).join('');
+
+    html += '<h4>' + L('Measuring points', '测点布置') + '</h4>' + diagram(0) +
+      '<div class="tblw" style="margin-top:10px"><table class="t"><thead><tr><th>KPI</th><th>' + L('Where', '位置') + '</th><th>' + L('Device', '装置') + '</th><th>' + L('Specification', '技术规范') + '</th></tr></thead><tbody>' +
+      I.install.map(function (r) { return '<tr><td class="nowrap"><b>' + sub(r[0]) + '</b></td><td>' + S(r[1]) + '</td><td>' + S(r[2]) + '</td><td>' + ids(r[3]) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+
+    html += '<h4>' + L('Rules at a glance', '规则速查') + '</h4><div class="tblw"><table class="t"><thead><tr><th>KPI</th><th>' + L('Rule', '规则') + '</th><th>' + L('Strength', '约束程度') + '</th><th>' + L('Part, clause', '部分、条款') + '</th></tr></thead><tbody>' +
+      I.rules.map(function (r) { return '<tr><td class="nowrap"><b>' + sub(r[0]) + '</b></td><td>' + S(r[2]) + '</td><td>' + chip(r[1] ? L('must', '必须') : L('should', '宜'), r[1] ? 'coral' : 'cyan') + '</td><td class="nowrap">30134-' + r[3] + (r[4] !== '–' ? ', ' + g.esc(r[4]) : '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+
+    html += '<h4>' + L('What changed in the 2026 edition of Part 2 (PUE)', '第2部分（PUE）2026年版的变化') + '</h4><div class="tblw"><table class="t"><thead><tr><th>' + L('Topic', '主题') + '</th><th>2016</th><th>2026</th></tr></thead><tbody>' +
+      I.changes.map(function (r) { return '<tr><td><b>' + S(r[0]) + '</b></td><td>' + S(r[1]) + '</td><td>' + S(r[2]) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+
+    html += '<h4 id="k-kpicalc">' + L('Calculate the KPIs from meter readings', '由表计读数计算指标') + '</h4><p class="small muted">' + L('The numbers are an example. Replace them with your own readings. Nothing is stored or sent.', '所示数字为示例，请替换为实际读数。数据不会保存或上传。') + '</p>' + calcHTML();
+
+    html += '<div class="grid g2" style="margin-top:16px"><div><h4 style="margin-top:0">' + L('Reference: reporting in the European Union', '参考：欧盟报告制度') + '</h4><p class="small">' + L(I.eu.en, I.eu.zh) + ' <a href="' + I.eu.url + '" target="_blank" rel="noopener">' + g.esc(I.eu.c) + ' ↗</a></p><div class="tblw"><table class="t"><tbody>' +
+      I.eu.rows.map(function (r) { return '<tr><td><b>' + S(r[0]) + '</b></td><td class="small">' + S(r[1]) + '</td></tr>'; }).join('') + '</tbody></table></div></div>' +
+      '<div><h4 style="margin-top:0">' + L('Related documents of the same committee', '同一委员会的相关文件') + '</h4><div class="tblw"><table class="t"><tbody>' + I.related.map(function (r) { return '<tr><td class="nowrap small"><a href="' + r.url + '" target="_blank" rel="noopener">' + g.esc(r.c) + ' ↗</a></td><td class="small">' + S(r.d) + '</td></tr>'; }).join('') + '</tbody></table></div></div></div>' +
+      '<p class="small muted" style="margin-top:12px">' + L('These are summaries in our own words. The standards are sold by ISO, IEC and the national bodies, in Indonesia by BSN.', '以上内容为本站自行归纳。标准原文由ISO、IEC及各国标准机构发售，印尼为BSN。') + '</p>';
+    return html;
+  }
+
+  g.DCKPI = { A: A, CATN: CATN, sub: sub, plain: plain, S: S, compute: compute, statement: statement, valText: valText, unitText: unitText, designation: designation, meters: meters, USE: USE, checks: checks, ST: ST, guarantees: guarantees, csvRows: csvRows, parts: parts,
+              diagram: diagram, loadChart: loadChart, balance: balance, page: page, kb: kb, calc: calc, V0: V0 };
+})(window);

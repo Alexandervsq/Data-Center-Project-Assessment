@@ -58,6 +58,7 @@
     AGENT_KG_M3: 0.592,    /* HFC-227ea at ≈ 7.5 % design concentration, 20 °C (NFPA 2001 flooding factor) */
     ASD_M2: 1500,          /* white space per aspirating detector */
     CDU_N_PER_R: 4,        /* one standby CDU per four duty units */
+    PV_YIELD: 1350,        /* rooftop solar in Indonesia, kWh per kWp and year (planning value) */
     DC_KW: 1500, CRAH_KW: 150, FANWALL_KW: 400, INROW_KW: 50, IEC_KW: 400, BESS_MWH_BOX: 5,
     MECH: MECH, LIQ: LIQ, WUE: WUE, PEAK: PEAK, ELEC: ELEC
   };
@@ -511,8 +512,12 @@
      'wacc', 'tax', 'rampYears', 'targetOcc', 'contingency', 'itCostKW', 'staffCost', 'kdb', 'exitMult', 'bessMW', 'bessH', 'rackW', 'rackD', 'rackU', 'phaseInterval', 'startYear',
      /* engineering overrides (0 = follow the design rule) */
      'pkPUE', 'mdKVA', 'hvKV', 'htMVA', 'htUk', 'lvV', 'txKVA', 'txLoad', 'txUk', 'genKW', 'upsKW', 'tankM3', 'fuelQ', 'battAge', 'rackRow', 'chKW', 'chwDT', 'tesS', 'cduKW', 'bessSh',
-     'chws', 'airDT', 'twAppr', 'ikPCC']
+     'chws', 'airDT', 'twAppr', 'ikPCC',
+     /* ISO/IEC 30134 KPIs (assets/js/kpi.js) */
+     'pueCat', 'gridEF', 'pvKWp', 'erfPct', 'waterReuse', 'ewif', 'iteuSv', 'iteeSv']
       .forEach(function (k) { p[k] = num(p[k], 0); });
+    if (!(p.gridEF > 0)) p.gridEF = DB.idGridEF || 0.79;
+    p.pueCat = p.pueCat ? clamp(Math.round(p.pueCat), 1, 3) : 2;
     if (!p.fx) p.fx = DB.idFx || 17900;
     if (!p.kdb) p.kdb = 60;
     var tariff = p.tariffIDR / p.fx;  /* USD/kWh */
@@ -781,7 +786,9 @@
     /* ------------------------------------------------ OPEX (stabilised) */
     var occ = clamp(num(p.targetOcc, 90), 10, 100) / 100;
     var energyMWh = itKW * occ * 8760 * pueAt(occ) / 1000;
-    var recUSD = energyMWh * clamp(p.renewable, 0, 100) / 100 * (DB.idRec || 35000) / p.fx;
+    /* the renewable share (REF, ISO/IEC 30134-3) counts on-site solar first; retired certificates cover the rest */
+    var pvMWh = Math.min(energyMWh, Math.max(0, p.pvKWp) * K.PV_YIELD / 1000), recMWh = Math.max(0, energyMWh * clamp(p.renewable, 0, 100) / 100 - pvMWh);
+    var recUSD = recMWh * (DB.idRec || 35000) / p.fx;
     // Daily time shifting. Price the charging energy including losses. A flat
     // or owner-entered blended price alone provides no defensible WBP spread.
     var bessSave = 0, rate = DB.tariffBasis(hv.kv,mva);
@@ -794,7 +801,8 @@
                  water: M.waterDay * 365 * p.waterPrice, other: 0.0025 * facility, rec: recUSD, bessSave: -bessSave };
     opex.total = opex.energy + opex.maint + opex.staff + opex.insurance + opex.water + opex.other + opex.rec + opex.bessSave;
     opex.energyMWh = energyMWh;
-    opex.co2t = energyMWh * (1 - clamp(p.renewable, 0, 100) / 100) * (DB.idGridEF || 0.79);
+    opex.pvMWh = pvMWh; opex.recMWh = recMWh; opex.ref = energyMWh > 0 ? Math.min(1, (pvMWh + recMWh) / energyMWh) : 0;
+    opex.co2t = Math.max(0, energyMWh - pvMWh - recMWh) * p.gridEF;
     R.opex = opex;
 
     R.gimp = gridImpact(p, R);
@@ -930,8 +938,10 @@
     add('FS', R.fs.suppression[0], R.fs.suppression[1]);
     add('SC', R.fs.securityLayers + '-layer physical security; ≈ ' + R.fs.cams + ' cameras (≥ 90-day retention), ≈ ' + R.fs.readers + ' access-controlled doors.',
         R.fs.securityLayers + '层物理安防；约' + R.fs.cams + '台摄像机（录像≥90天），约' + R.fs.readers + '个门禁门。');
-    add('MC', 'BMS (≈ ' + fmt(R.fs.bmsPts) + ' points), EPMS (≈ ' + R.fs.meters + ' meters), DCIM with PUE/WUE dashboards (ISO/IEC 30134).',
-        'BMS（约' + fmt(R.fs.bmsPts) + '点）、EPMS（约' + R.fs.meters + '块表计）、DCIM提供PUE/WUE仪表盘（ISO/IEC 30134）。');
+    add('MC', 'BMS (≈ ' + fmt(R.fs.bmsPts) + ' points), EPMS (≈ ' + R.fs.meters + ' meters), DCIM with PUE, CER, WUE, CUE, REF and ERF dashboards (ISO/IEC 30134).',
+        'BMS（约' + fmt(R.fs.bmsPts) + '点）、EPMS（约' + R.fs.meters + '块表计）、DCIM提供PUE、CER、WUE、CUE、REF及ERF仪表盘（ISO/IEC 30134）。');
+    add('MC', 'KPI metering for PUE category ' + p.pueCat + ' (ISO/IEC 30134-2:2026): IT energy read at the ' + ['UPS output', el.useBusway ? 'busway output' : 'PDU output', 'rack PDU'][p.pueCat - 1] + ', kWh meters on every incomer and generator, heat and water meters on the cooling plant, monthly totals on a rolling 12 months.',
+        '按PUE类别' + p.pueCat + '（ISO/IEC 30134-2:2026）配置指标计量：IT电量在' + ['UPS输出端', el.useBusway ? '母线输出端' : 'PDU输出端', '机架PDU处'][p.pueCat - 1] + '计量，各路进线及发电机装设电能表，制冷系统装设热量表及水表，按滚动12个月逐月累计。');
     add('OPS', 'Operations ≈ ' + R.staff.fte + ' FTE for 24/7 coverage; licensing via OSS-RBA (KBLI 63102), PSE registration, PBG/SLF and environmental approval.',
         '运营约' + R.staff.fte + '人实现7×24覆盖；通过OSS-RBA办理许可（KBLI 63102）、PSE登记、PBG/SLF及环境审批。');
     return L;
@@ -1112,6 +1122,7 @@
     add('MC-01', R.fs.bmsPts, 'points', 'BACnet/IP', '');
     add('MC-02', R.fs.meters, 'meters', 'Class A / 0.5S', '');
     add('MC-03', 1, 'system', '', '');
+    add('MC-06', 1, 'system', 'PUE cat. ' + p.pueCat, 'Heat, water and KPI meters with reporting software; quantities on the Performance KPIs page', '热量表、水表、指标用电能表及报告软件，数量见性能指标页', '套');
     add('CS-01', Math.round(sp.gfa), 'm² GFA', sp.floorLoad + ' kN/m²', p.floors + ' floor(s)');
     if (sp.raised) add('CS-02', Math.round(sp.ws), 'm²', '600 × 600', '');
     add('CS-07', p.floors > 1 ? 1 : 0, 'lift', '≥ 3,000 kg', '');

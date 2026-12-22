@@ -82,7 +82,7 @@
     { c: 'ANSI/BICSI 002', r: 'INT', a: 'DESIGN', en: 'Data Center Design and Implementation Best Practices — Class F0–F4.', zh: '数据中心设计与实施最佳实践——F0–F4级。' },
     { c: 'ASHRAE TC 9.9 Thermal Guidelines (5th ed.)', r: 'INT', a: 'MECH', en: 'Recommended inlet 18–27 °C; allowable classes A1–A4 and H1 (high density); liquid-cooling classes W17–W45+.', zh: '推荐进风18–27 °C；允许等级A1–A4及H1（高密度）；液冷等级W17–W45+。' },
     { c: 'ASHRAE 90.4', r: 'INT', a: 'MECH', en: 'Energy Standard for Data Centers (mechanical & electrical loss components).', zh: '数据中心能效标准（机械及电气损耗指标）。' },
-    { c: 'ISO/IEC 30134 series', r: 'INT', a: 'ENERGY', en: 'Data centre KPIs: PUE (-2), REF (-3), ITEEsv, WUE (-9), CUE (-8).', zh: '数据中心关键性能指标：PUE（-2）、REF（-3）、WUE（-9）、CUE（-8）等。' },
+    { c: 'ISO/IEC 30134 series', r: 'INT', a: 'ENERGY', kpi: true, en: 'Data centre KPIs in nine parts: overview (-1), PUE (-2), REF (-3), ITEEsv (-4), ITEUsv (-5), ERF (-6), CER (-7), CUE (-8) and WUE (-9). Each part is also listed on its own.', zh: '数据中心关键性能指标，共九个部分：概述（-1）、PUE（-2）、REF（-3）、ITEEsv（-4）、ITEUsv（-5）、ERF（-6）、CER（-7）、CUE（-8）及WUE（-9）；各部分另行单独列出。' },
     { c: 'IEC 62040 series', r: 'INT', a: 'ELEC', en: 'Uninterruptible power systems — safety, EMC, performance classification.', zh: '不间断电源系统——安全、EMC、性能分类。' },
     { c: 'IEC 62271 series', r: 'INT', a: 'ELEC', en: 'High-voltage switchgear and controlgear.', zh: '高压开关设备和控制设备。' },
     { c: 'IEC 61439 series', r: 'INT', a: 'ELEC', en: 'Low-voltage switchgear and controlgear assemblies (incl. busbar trunking -6).', zh: '低压成套开关设备和控制设备（含-6母线干线系统）。' },
@@ -104,7 +104,7 @@
     { c: 'UL 9540A', r: 'US', a: 'FIRE', en: 'Test method for thermal runaway fire propagation in battery energy storage.', zh: '电池储能热失控火灾蔓延测试方法。' },
     /* Europe */
     { c: 'EN 50600 series', r: 'EU', a: 'DESIGN', en: 'European data centre facilities & infrastructure standard (Availability Class 1–4).', zh: '欧洲数据中心设施与基础设施标准（可用性等级1–4）。' },
-    { c: 'EU Energy Efficiency Directive (2023/1791) & Delegated Reg. 2024/1364', r: 'EU', a: 'ENERGY', en: 'Mandatory annual KPI reporting (PUE, WUE, REF, etc.) for data centres ≥ 500 kW IT.', zh: 'IT功率≥500 kW的数据中心须年度报告PUE、WUE、REF等指标。' },
+    { c: 'EU Energy Efficiency Directive (2023/1791) & Delegated Reg. 2024/1364', r: 'EU', a: 'ENERGY', kpi: true, url: 'https://eur-lex.europa.eu/eli/reg_del/2024/1364/2024-05-17/eng', src: 'EUR-Lex', en: 'Annual reporting of PUE, WUE, ERF and REF for data centres in the EU with 500 kW or more of installed IT power. It does not apply in Indonesia.', zh: '欧盟境内IT装机功率≥500 kW的数据中心须每年报告PUE、WUE、ERF及REF；不适用于印尼。' },
     { c: 'EU Code of Conduct for Data Centre Energy Efficiency', r: 'EU', a: 'ENERGY', en: 'Voluntary best-practice framework for energy efficiency.', zh: '自愿性能效最佳实践框架。' },
     /* China */
     { c: 'GB 50174-2017', r: 'CN', a: 'DESIGN', en: 'Code for design of data centers — Class A / B / C.', zh: '《数据中心设计规范》——A/B/C级。' },
@@ -325,7 +325,8 @@
       ['SFP', ['Specific fan power of air handlers, CRAH units and fan walls', '空气处理机、CRAH及风墙的单位风量风机功率'], 'SFP = fan power ÷ airflow', 'W/(m³/s)', ['EC fan walls 400–800 at 300–400 Pa', 'EC风墙400–800（300–400 Pa）'], 'EN 16798-3, AMCA 210'],
       [['Pump efficiency | WTF', '水泵效率 | 输送系数'], ['Hydraulic ÷ electrical power; water transport factor = heat carried ÷ pump power', '水力功率÷电功率；输送系数=输送热量÷水泵功率'], 'P = flow × head ÷ η | WTF = Q ÷ P pump', '% | kW/kW', ['pumps ≥ 80 % at the duty point, IE4 / IE5 motors | chilled-water WTF ≥ 40', '工作点效率≥80%，IE4/IE5电机 | 冷冻水输送系数≥40'], 'ISO 9906, IEC 60034-30-1'],
       [['Approach | range', '逼近度 | 温差'], ['Approach = leaving water − entering-air wet-bulb (tower) or − the other fluid (heat exchanger); range = water temperature difference', '逼近度=出水温度−进风湿球（冷却塔）或−另一侧流体（换热器）；温差=水侧温差'], 'approach = T water, out − T wb', 'K', ['towers 3–4 K at 28 °C wet-bulb | plate HX and CDU 1–3 K | dry coolers 5–8 K above dry-bulb', '冷却塔3–4 K（湿球28 °C）| 板换及CDU 1–3 K | 干冷器高于干球5–8 K'], 'CTI ATC-105, AHRI 400'],
-      ['CLF | pPUE', ['Cooling load factor = cooling energy ÷ IT energy; partial PUE of the cooling system', '制冷负荷系数=制冷能耗÷IT能耗；制冷系统局部PUE'], 'CLF = E cooling ÷ E IT | pPUE = (E IT + E cooling) ÷ E IT', '–', ['tropical water-cooled 0.20–0.32 | liquid-cooled AI 0.08–0.15', '热带水冷0.20–0.32 | 液冷AI 0.08–0.15'], 'ISO/IEC 30134-2'],
+      ['CER | CPR', ['Cooling efficiency ratio = heat removed ÷ cooling electricity over a year; CPR is the value at one moment', '制冷效率比=全年带走热量÷制冷用电量；CPR为某一时刻的数值'], 'CER = Q removed ÷ E cooling | CPR = kW heat ÷ kW cooling', 'kWh/kWh | kW/kW', ['tropical water-cooled 3.3–4.5 | air-cooled 2.4–3.2 | liquid-cooled AI 7–10 (planning values)', '热带水冷3.3–4.5 | 风冷2.4–3.2 | 液冷AI 7–10（规划值）'], 'ISO/IEC 30134-7'],
+      ['CLF | pPUE', ['Cooling load factor = cooling energy ÷ IT energy; partial PUE of the cooling system', '制冷负荷系数=制冷能耗÷IT能耗；制冷系统局部PUE'], 'CLF = E cooling ÷ E IT | pPUE = (E IT + E cooling) ÷ E IT', '–', ['tropical water-cooled 0.20–0.32 | liquid-cooled AI 0.08–0.15', '热带水冷0.20–0.32 | 液冷AI 0.08–0.15'], 'ISO/IEC 30134-2:2026'],
       ['MLC', ['Mechanical load component: annual cooling energy ÷ annual IT energy, limited per climate zone (Jakarta = zone 0A)', '机械负荷分量：年制冷能耗÷年IT能耗，按气候区限值（雅加达为0A区）'], 'MLC = Σ E mechanical ÷ Σ E IT', '–', ['compliance check of the whole cooling design', '整体制冷设计的合规校核'], 'ASHRAE 90.4'],
       ['WUE | CoC', ['Water use effectiveness = site water ÷ IT energy; cycles of concentration = make-up ÷ blowdown', '用水效率=场地用水÷IT能耗；浓缩倍数=补水÷排污'], 'WUE = L ÷ kWh IT | CoC = C circulating ÷ C make-up', 'L/kWh | –', ['towers 1.8–2.0 L/kWh in the tropics, CoC 4–6 | air-cooled 0.05–0.35', '热带冷却塔1.8–2.0 L/kWh，浓缩4–6倍 | 风冷0.05–0.35'], 'ISO/IEC 30134-9, ASHRAE 188']
     ],
@@ -356,7 +357,7 @@
       [['Differential pressure', '压差'], ['DP transmitter at the index circuit', '最不利环路压差变送器'], ['± 0.25 % of span', '量程±0.25%'], ['variable-flow pump control', '变流量水泵控制']],
       [['Make-up and blowdown water, conductivity', '补水、排污水量及电导率'], ['pulse water meters + conductivity analyser', '脉冲水表+电导率分析仪'], ['± 1–2 %', '±1–2%'], ['WUE, cycles of concentration', 'WUE、浓缩倍数']],
       [['Refrigerant leak', '冷媒泄漏'], ['infrared or semiconductor detector in the plant room', '冷机房红外或半导体探测器'], ['alarm ≤ 25–50 % of the practical limit', '报警≤实用限值的25–50%'], ['safety (ASHRAE 15, EN 378)', '安全（ASHRAE 15、EN 378）']],
-      [['IT energy', 'IT能耗'], ['UPS output or rack PDU meters (PUE category 2–3)', 'UPS输出或机柜PDU计量（PUE第2–3类）'], ['± 1 %', '±1%'], ['PUE, CLF', 'PUE、CLF']],
+      [['IT energy', 'IT能耗'], ['UPS output (PUE category 1), PDU or busway output (2) or rack PDU (3)', 'UPS输出端（PUE类别1）、PDU或母线输出端（2）或机架PDU处（3）'], ['± 1 %', '±1%'], ['PUE, CLF', 'PUE、CLF']],
       [['Rack inlet air', '机柜进风'], ['sensors at three heights on the rack front', '机柜正面三个高度的传感器'], ['± 0.5 K', '±0.5 K'], ['ASHRAE envelope compliance, set-point reset', 'ASHRAE范围符合性、设定值重设']]
     ],
     /* Indonesian chiller plants (manufacturer references, clients not named): [site, year, chillers, kW/RT (≤), note] */
