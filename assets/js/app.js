@@ -105,6 +105,7 @@
               ['equip', 'cpu', 'Equipment & Racks', '设备与机柜'], ['know', 'book', 'Knowledge Base', '知识库'], ['std', 'scale', 'Standards & Regulations', '标准与法规'],
               ['gloss', 'list', 'Glossary', '术语表'], ['about', 'info', 'About', '关于']];
   function renderHeader() {
+    $('.credit').innerHTML = I18N.lang() === 'zh' ? '由 <b>乔书亚 Alexander</b> 荣誉呈献 — 都市环保印尼公司 | CCEPC Indonesia' : 'proudly presented by <b>乔书亚 Alexander</b> — CCEPC Indonesia | 都市环保印尼公司';
     $('#brandTitle').innerHTML = L('Data Center Project Assessment', '数据中心项目评估');
     $('#brandSub').innerHTML = L('Indonesia | Planning | Feasibility | Proposal report', '印度尼西亚·规划·可行性·建议书');
     $('#langs').innerHTML = I18N.switcher();

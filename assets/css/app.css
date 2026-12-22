@@ -460,7 +460,7 @@ ul.li { padding-left: 20px; display: grid; gap: 6px; font-size: .88rem; }
 
 /* ------------------------------------------------------------------ v4: CCEPC brand bar (light, logo colours) */
 :root { --ccepc-teal: #07A4AF; --ccepc-blue: #016EB1; --ccepc-ink: #2B2D35; }
-.credit { background: #1E2430; color: #CFEFF2; }
+.credit { background: #1E2430; color: #CFEFF2; font-size: .88rem; line-height: 1.4; padding: 7px 14px; }
 .credit b { color: #7FD9DF; }
 .head .bar { background: linear-gradient(90deg, #FFFFFF 0%, #FFFFFF 38%, #F1FAFB 70%, #E3F4F6 100%); border-bottom: 3px solid transparent; border-image: linear-gradient(90deg, var(--ccepc-teal), var(--ccepc-blue)) 1; padding-top: 10px; padding-bottom: 10px; }
 .brand { gap: 14px; }
