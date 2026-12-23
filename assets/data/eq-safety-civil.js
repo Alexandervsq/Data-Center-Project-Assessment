@@ -300,16 +300,16 @@
     ty: ['kWh meters class 0.5S at incomers and generators and class 1 at the IT points, heat meters EN 1434 class 2, water meters ISO 4064 class 2, weather station, reporting software with a protected archive.', '进线及发电机电能表0.5S级、IT测点电能表1级、热量表EN 1434 2级、水表ISO 4064 2级、气象站，以及带受保护存档的报告软件。'],
     s: [
       ['Show the data center boundary and every measuring point on a drawing. Give each meter a number and keep the list with the reports.', '以图纸标明数据中心边界及全部测点，每块表计编号，清单与报告一并保存。'],
-      ['Read the IT energy at one category: UPS output (1), PDU or busway output (2) or rack PDU (3). New sites use category 2 or 3.', 'IT电量按单一类别计量：UPS输出端（1）、PDU或母线输出端（2）或机架PDU处（3）。新建数据中心采用类别2或3。'],
+      ['Read the IT energy at one category: UPS output (1), PDU or busway (2), rack PDU (3). New sites: 2 or 3.', 'IT电量按单一类别计量：UPS输出端（1）、PDU或母线输出端（2）、机架PDU（3）；新建采用2或3。'],
       ['Use true-RMS kWh meters to IEC 62052 and IEC 62053. ISO/IEC 30134-2:2026 accepts class 2; this specification asks for class 1 or better.', '采用符合IEC 62052及IEC 62053的真有效值电能表。ISO/IEC 30134-2:2026允许2级，本规范要求1级或更高。'],
-      ['Meter the output of every generator, solar inverter and battery system. Exported electricity can be deducted only if it is metered.', '每台发电机、光伏逆变器及储能系统的输出均须计量。外送电量经计量后方可扣除。'],
-      ['Meter bought chilled water, hot water or steam with heat meters. Meter exported heat where it leaves the boundary.', '外购冷冻水、热水或蒸汽采用热量表计量；外送热量在离开边界处计量。'],
-      ['Measure the heat in the cooling loops and the electricity of all cooling equipment, so that the CER covers the whole cooling chain.', '实测制冷环路的热量及全部制冷设备的用电量，使CER涵盖整个制冷链。'],
+      ['Meter every generator, solar inverter and battery system, and any exported electricity that is deducted.', '每台发电机、光伏逆变器及储能系统的输出均须计量。外送电量经计量后方可扣除。'],
+      ['Use heat meters for bought chilled water, hot water or steam, and for heat exported at the boundary.', '外购冷冻水、热水或蒸汽采用热量表计量；外送热量在离开边界处计量。'],
+      ['Measure the heat in the cooling loops and the electricity of all cooling equipment for a complete CER.', '实测制冷环路的热量及全部制冷设备的用电量，使CER涵盖整个制冷链。'],
       ['Meter the water intake, tower make-up, blowdown and the water passed on for reuse.', '计量总进水、冷却塔补水、排污及外送回用水。'],
       ['Log the fuel of every generator run, every refrigerant top-up and every retired renewable energy certificate.', '记录每次发电机运行油耗、每次冷媒加注量及每笔绿证注销。'],
       ['Read all meters at intervals of 15 min or less from one time source. Mark every gap and every estimated value.', '全部表计以同一时钟源、不超过15 min的间隔读数；数据缺口及估算值均须标注。'],
       ['Label values that cover less than 12 months as interim (iPUE, iCER, iWUE, iCUE).', '周期不足12个月的数值须标注为阶段性数值（iPUE、iCER、iWUE、iCUE）。'],
-      ['Every report states the site, its boundary, the value, the category and the end date. Values are not used to rank data centers.', '每份报告须写明数据中心、边界、数值、类别及截止日期；数值不得用于数据中心排名。']
+      ['Every report states the site, boundary, value, category and end date. Values do not rank data centers.', '每份报告须写明数据中心、边界、数值、类别及截止日期；数值不得用于数据中心排名。']
     ],
     tpg: [
       { g: ['General', '总体'] },

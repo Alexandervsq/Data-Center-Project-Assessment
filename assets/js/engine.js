@@ -969,7 +969,7 @@
     else if(!hv.avail)add('H',hv.asm.en,hv.asm.zh,'Confirm the connection with the utility.','请与电网方核实接入条件。');
     else if(hv.avail===3)add('M',hv.name+' is an expansion scenario for '+gEn+'.',gZh+'的'+hv.name+'按扩建方案考虑。','Confirm the connection programme before committing to a schedule.','确定工期前核实接入进度。');
     else if (hv.avail === 2) add('L', hv.name + ' is limited / legacy in the ' + gEn + '.', gZh + '的' + hv.name + '为有限/存量网络。', 'Confirm available capacity and the nearest substation with PLN.', '与PLN确认可用容量及最近变电站。');
-    if (R.grid && R.grid.rel !== 'high') add('M', 'Grid reliability in ' + R.L.provEn + ' (' + R.grid.en + ') is lower than JAMALI.', R.L.provZh + '电网（' + R.grid.zh + '）可靠性低于JAMALI电网。', 'Longer fuel autonomy, generator run-hours budget and BESS for grid support.', '延长燃油自持、预留发电机运行小时并配置储能支撑电网。');
+    if (R.grid && R.grid.rel !== 'high') add('M', 'Grid reliability is lower than on JAMALI: ' + R.grid.en + '.', '电网可靠性低于JAMALI：' + R.grid.zh + '。', 'Longer fuel autonomy, generator run-hours budget and BESS for grid support.', '延长燃油自持、预留发电机运行小时并配置储能支撑电网。');
     if (c.itMW >= 5) add('M', 'Long-lead equipment (transformers, generators, MV switchgear) currently 12–24 months.', '长周期设备（变压器、发电机、中压开关柜）交期12–24个月。', 'Early procurement / reservation agreements and framework contracts.', '提前采购/产能预留及框架合同。');
     if (p.seismic === 'high') add('M', 'High seismic hazard at ' + R.L.en + '.', R.L.zh + '地震风险高。', 'Importance factor 1.5, seismic bracing of MEP and racks, base isolation option (SNI 1726:2019).', '重要性系数1.5，机电及机柜抗震支撑，可考虑隔震（SNI 1726:2019）。');
     if (p.flood !== 'low') add(p.flood === 'high' ? 'H' : 'M', 'Flood exposure at ' + R.L.en + '.', R.L.zh + '存在洪水风险。', 'Raise finished floor above the 100-year flood + freeboard, critical plant on upper levels, flood barriers.', '室内地坪高于百年一遇洪水位并留超高，关键设备上置，设防洪挡板。');
@@ -1025,29 +1025,32 @@
     return { feeders: F, nF: nF, spares: spares, ties: ties, incomers: inc, vt: mv.boards, panels: inc + mv.boards + 2 * ties + nF + spares, mvdb: db, ikC: ikC, dyn: dyn };
   }
   /* --------------------------------------------------------------- BOQ */
+  /* Chinese units of the equipment list; an entry can give its own */
+  var UNIT_ZH = { 'no.': '台', panels: '面', bays: '间隔', bay: '间隔', banks: '组', sets: '套', systems: '套', system: '套', lot: '项', tanks: '座', containers: '个', runs: '条', 'line-ups': '组', cells: '格', modules: '台', pods: '组',
+    rooms: '间', 'rooms / containers': '间/个', detectors: '台', zones: '区', doors: '道', cameras: '台', points: '点', meters: '块', lift: '台', 'm² GFA': 'm²' };
   function boq(p, R) {
     var B = [], el = R.el, me = R.me, sp = R.sp, c = R.cap;
-    function add(id, qty, unit, rating, note, noteZh, unitZh) { var e = find(DB.equipment, id); B.push({ id: id, sys: e ? e.sys : '', en: e ? e.en : id, zh: e ? e.zh : id, qty: qty, unit: unit, unitZh: unitZh || unit, rating: rating || '', note: note || '', noteZh: noteZh || note || '' }); }
+    function add(id, qty, unit, rating, note, noteZh, unitZh, ratingZh) { var e = find(DB.equipment, id); B.push({ id: id, sys: e ? e.sys : '', en: e ? e.en : id, zh: e ? e.zh : id, qty: qty, unit: unit, unitZh: unitZh || UNIT_ZH[unit] || unit, rating: rating || '', ratingZh: ratingZh || rating || '', note: note || '', noteZh: noteZh || note || '' }); }
     var fr = el.feedsPerRack, sp0 = R.stdP, hp0 = R.hdP, integ = function (pl) { return !!(pl && ((pl.cat === 'AI' && pl.kw >= 100) || pl.id === 'OCP-ORV3')); }, rpN = function (r) { return r ? fr * r[2] : 0; };
     var taps = c.stdR * fr * Math.max(1, el.rStd[2]) + (c.hdR ? c.hdR * fr * (el.rHd && el.rHd[2] ? el.rHd[2] : ceil(c.hd / 43)) : 0);
     var hv = el.hv, mvB = hv.mv.boards;
     var mp = mvPlan(R), fl = mp.feeders.filter(function (x) { return x.k !== 'sp'; });
     add('EL-01', mp.panels, 'panels', '24 kV | ' + fmt(hv.mv.busA) + ' A | ' + hv.mv.ik + ' kA' + (hv.kv > 20 ? ' (' + hv.name + ' substation)' : ''),
       mvB + ' section(s): ' + mp.incomers + ' incomers, ' + mp.vt + ' bus VT, ' + mp.ties + ' bus sections, ' + mp.nF + ' feeders (' + fl.map(function (x) { return x.n + ' ' + (x.k === 'db' ? 'to building boards' : x.l1 + ' ' + x.l2); }).join(', ') + '), ' + mp.spares + ' equipped spares',
-      mvB + '段：' + mp.incomers + '路进线、' + mp.vt + '面母线PT、' + mp.ties + '处分段、' + mp.nF + '回馈线（' + fl.map(function (x) { return x.n + '回' + x.zh; }).join('、') + '）、' + mp.spares + '面备用', '面');
+      mvB + '段：' + mp.incomers + '路进线、' + mp.vt + '面母线PT、' + mp.ties + '处分段、' + mp.nF + '回馈线（' + fl.map(function (x) { return x.n + '回' + x.zh; }).join('、') + '）、' + mp.spares + '面备用', '面', '24 kV | ' + fmt(hv.mv.busA) + ' A | ' + hv.mv.ik + ' kA' + (hv.kv > 20 ? '（' + hv.name + '变电站）' : ''));
     if (mp.mvdb) add('EL-01', mp.mvdb.n * mp.mvdb.panels, 'panels', '24 kV | ' + fmt(mp.mvdb.busA) + ' A | ' + mp.mvdb.ik + ' kA (building boards)',
       mp.mvdb.n + ' building 20 kV switchboards, main-tie-main: 2 incomers, bus section, 2 bus VT, ' + mp.mvdb.txPer + ' transformer feeders' + (mp.mvdb.genPer ? ', ' + mp.mvdb.genPer + ' generator incomers' : '') + ', 1 spare each (≤ ' + fmt(mp.mvdb.mva, 1) + ' MVA per board)',
-      mp.mvdb.n + '套楼宇20 kV开关柜（双进线+分段）：每套2路进线、分段、2面PT、' + mp.mvdb.txPer + '回变压器馈线' + (mp.mvdb.genPer ? '、' + mp.mvdb.genPer + '路发电机进线' : '') + '、1面备用', '面');
+      mp.mvdb.n + '套楼宇20 kV开关柜（双进线+分段）：每套2路进线、分段、2面PT、' + mp.mvdb.txPer + '回变压器馈线' + (mp.mvdb.genPer ? '、' + mp.mvdb.genPer + '路发电机进线' : '') + '、1面备用', '面', '24 kV | ' + fmt(mp.mvdb.busA) + ' A | ' + mp.mvdb.ik + ' kA（楼宇开关柜）');
     if (hv.kv > 20) {
       var bays = hv.bays.lineBays + hv.ht.total + (hv.ibt ? hv.ibt.total * 2 + hv.ugc.n * 2 + 1 : 0) + (hv.sect ? 4 : (p.tier >= 3 ? 2 : 1));
       add('EL-24', bays, 'bays', hv.name + ' (Ur ' + hv.ur + ' kV) | ' + hv.ik + ' kA | ' + fmt(hv.busA) + ' A', hv.circ + ' line + ' + (hv.ibt ? hv.ibt.total + ' interbus (EHV + GITET 150 kV) + 2 × ' + hv.ugc.n + ' cable-link (GITET feeders, campus incomers) + GITET coupler + ' : '') + hv.ht.total + ' transformer + coupler bays | ' + hv.scheme[0], hv.circ + '回线路+' + (hv.ibt ? hv.ibt.total + '个联络变间隔（超高压及GITET 150 kV）+2×' + hv.ugc.n + '个电缆联络间隔（GITET出线、园区进线）+GITET母联+' : '') + hv.ht.total + '个主变间隔+母联 | ' + hv.scheme[1], '个间隔');
       if (hv.ibt) add('EL-25', hv.ibt.total, 'no.', hv.ibt.mva + ' MVA ' + hv.ibt.ratio, 'Interbus transformers (single-phase banks)', '联络变压器（单相组）', '台');
       add('EL-25', hv.ht.total, 'no.', hv.ht.mva + ' MVA ' + hv.ht.ratio + ' (' + hv.ht.lab + ')' + ' | uk ' + hv.ht.uk + ' %', (hv.ht.split ? 'Split-winding, ' : '') + 'ONAN ' + hv.ht.onan + ' / ONAF ' + hv.ht.mva + ' MVA', (hv.ht.split ? '分裂绕组，' : '') + 'ONAN ' + hv.ht.onan + '/ONAF ' + hv.ht.mva + ' MVA', '台');
       add('EL-26', hv.ht.total * hv.ht.wind, 'no.', '40 Ω | 300 A | 10 s', hv.ht.wind > 1 ? 'One per 20 kV winding (two-winding LV units), with earthing transformer' : 'One per HV/MV transformer (20 kV neutral or earthing transformer)', hv.ht.wind > 1 ? '每个20 kV绕组一台（双低压绕组主变），配接地变' : '每台主变一台（20 kV中性点或接地变）', '台');
-      if (R.gimp && R.gimp.capPerTx > 0) add('EL-17', hv.ht.total, 'banks', fmt(R.gimp.capPerTx, 1) + ' Mvar 20 kV (' + R.gimp.capSteps + ')', (mp.dyn ? 'Dynamic compensation (SVG) per HV/MV transformer — follows the GPU load swings and keeps PF ≥ 0.95 at the connection point' : 'Capacitor bank per HV/MV transformer — compensates the transformer reactive consumption (PF ≥ 0.95 at the connection point)'), '每台主变一组20 kV电容器——补偿主变无功消耗（接入点功率因数≥0.95）', '组');
-      add('EL-27', 1, 'lot', 'IEC 61850 SAS | ' + bays + ' bays | 87L + 21 per circuit, 87T / 64REF per transformer, 87B + 50BF', 'Protection, control & automation; gateway IEC 60870-5-104 to PLN; DFR, revenue metering main + check', '保护、控制及自动化；IEC 60870-5-104网关接PLN；故障录波、主/校核关口计量', '套');
-      add('EL-28', 2, 'systems', '110 V DC (≥ 400 Ah class) + 48 V DC (≥ 200 Ah class), 8 h, duplicated', 'Batteries (NiCd or LFP), chargers and DC boards; capacity by IEEE 1115', '蓄电池（镍镉或磷酸铁锂）、充电器及直流屏；容量按IEEE 1115', '套');
-      if (R.gimp && R.gimp.reactor > 0) add('EL-24', 1, 'bay', 'Shunt reactor ≈ ' + fmt(Math.ceil(R.gimp.reactor)) + ' MVAr (150 kV bay or 20 kV bus)', 'Cable charging at light load: keeps the power factor within 0.9 leading (grid impact study)', '轻载时电缆充电：保持功率因数在超前0.9以内（电网影响研究）', '间隔');
+      if (R.gimp && R.gimp.capPerTx > 0) add('EL-17', hv.ht.total, 'banks', fmt(R.gimp.capPerTx, 1) + ' Mvar 20 kV (' + R.gimp.capSteps + ')', (mp.dyn ? 'Dynamic compensation (SVG) per HV/MV transformer — follows the GPU load swings and keeps PF ≥ 0.95 at the connection point' : 'Capacitor bank per HV/MV transformer — compensates the transformer reactive consumption (PF ≥ 0.95 at the connection point)'), mp.dyn ? '每台主变一套动态无功补偿（SVG）——跟随GPU负荷波动，保持接入点功率因数≥0.95' : '每台主变一组20 kV电容器——补偿主变无功消耗（接入点功率因数≥0.95）', '组');
+      add('EL-27', 1, 'lot', 'IEC 61850 SAS | ' + bays + ' bays | 87L + 21 per circuit, 87T / 64REF per transformer, 87B + 50BF', 'Protection, control & automation; gateway IEC 60870-5-104 to PLN; DFR, revenue metering main + check', '保护、控制及自动化；IEC 60870-5-104网关接PLN；故障录波、主/校核关口计量', '套', 'IEC 61850 SAS | ' + bays + '个间隔 | 每回线路87L+21，每台主变87T/64REF，母线87B+50BF');
+      add('EL-28', 2, 'systems', '110 V DC (≥ 400 Ah class) + 48 V DC (≥ 200 Ah class), 8 h, duplicated', 'Batteries (NiCd or LFP), chargers and DC boards; capacity by IEEE 1115', '蓄电池（镍镉或磷酸铁锂）、充电器及直流屏；容量按IEEE 1115', '套', '110 V DC（≥400 Ah级）+ 48 V DC（≥200 Ah级），8 h，双套配置');
+      if (R.gimp && R.gimp.reactor > 0) add('EL-24', 1, 'bay', 'Shunt reactor ≈ ' + fmt(Math.ceil(R.gimp.reactor)) + ' MVAr (150 kV bay or 20 kV bus)', 'Cable charging at light load: keeps the power factor within 0.9 leading (grid impact study)', '轻载时电缆充电：保持功率因数在超前0.9以内（电网影响研究）', '间隔', '并联电抗器约' + fmt(Math.ceil(R.gimp.reactor)) + ' MVAr（150 kV间隔或20 kV母线）');
     }
     add('EL-02', el.txTotal, 'no.', el.txSize + ' kVA', el.txLabel + ' | uk ' + el.lv.uk + ' %');
     if (el.chTx) {
@@ -1056,35 +1059,36 @@
     }
     add('EL-03', el.txTotal, 'line-ups', fmt(el.lv.acb) + ' A | ' + el.lv.icw + ' kA', 'One per transformer', '每台变压器一组', '组');
     add('EL-04', el.genTotal, 'no.', el.genSize + ' kWe', el.genLabel + ', COP/DCC | ' + (el.genV === 'MV' ? '20 kV paralleled plant' : '400 V'), el.genLabel + '，持续功率 | ' + (el.genV === 'MV' ? '20 kV并机' : '400 V'), '台');
-    if (el.genTotal > 1) add('EL-05', Math.max(1, ceil(el.genTotal / 10)), 'systems', '', 'Redundant controllers');
-    add('EL-06', el.tanks, 'tanks', el.tankSize + ' m³', fmt(el.fuelL / 1000, 0) + ' m³ total, ' + p.fuelH + ' h');
-    add('EL-07', Math.max(2, Math.round(el.txTotal / 2)), 'no.', '1,600–3,200 A', 'Mechanical boards');
+    if (el.genTotal > 1) add('EL-05', Math.max(1, ceil(el.genTotal / 10)), 'systems', '', 'Redundant controllers', '控制器冗余');
+    add('EL-06', el.tanks, 'tanks', el.tankSize + ' m³', fmt(el.fuelL / 1000, 0) + ' m³ total, ' + p.fuelH + ' h', '共' + fmt(el.fuelL / 1000, 0) + ' m³，' + p.fuelH + ' h');
+    add('EL-07', Math.max(2, Math.round(el.txTotal / 2)), 'no.', '1,600–3,200 A', 'Mechanical boards', '用于机械负荷配电柜');
     add('EL-09', el.upsTotal, 'systems', el.upsSize + ' kW', el.upsLabel);
-    add(p.battery === 'LI' ? 'EL-10' : 'EL-11', Math.round(el.battKWh), 'kWh', p.upsMin + ' min', 'EOL sizing');
-    if (el.bess) add('EL-23', el.bess.containers, 'containers', fmt(el.bess.mw, 1) + ' MW / ' + fmt(el.bess.mwh, 1) + ' MWh', 'LFP, ' + el.bess.h + ' h');
+    add(p.battery === 'LI' ? 'EL-10' : 'EL-11', Math.round(el.battKWh), 'kWh', p.upsMin + ' min', 'EOL sizing', '按寿命末期容量选型');
+    if (el.bess) add('EL-23', el.bess.containers, 'containers', fmt(el.bess.mw, 1) + ' MW / ' + fmt(el.bess.mwh, 1) + ' MWh', 'LFP, ' + el.bess.h + ' h', 'LFP，' + el.bess.h + ' h');
     if (el.useBusway) add('EL-13', el.busways, 'runs', el.bwA + ' A' + (el.bwHdA && el.bwHdA !== el.bwA ? ' / HD ' + el.bwHdA + ' A' : ''), el.rows + ' rows × ' + fr + ' (A/B) | ≈ ' + fmt(taps, 0) + ' tap-off units (1 per rack per feed, more for HD racks)', el.rows + '排 × ' + fr + '（A/B）· 约' + fmt(taps, 0) + '个插接箱（每柜每路1个，高密度机柜更多）', '条');
     else add('EL-12', el.pdus, 'no.', '150 kVA', 'A/B pairs', 'A/B成对', '台');
     if (el.rpdus) add('EL-14', el.rpdus, 'no.', el.rStd[0] + (el.rHd && el.rHd[2] && el.rHd[0] !== el.rStd[0] ? ' | HD: ' + el.rHd[0] : ''),
       fmt(c.stdR, 0) + ' standard racks × ' + rpN(el.rStd) + (el.rStd[2] ? '' : ' (power shelves)') + (c.hdR ? ' + ' + fmt(c.hdR, 0) + ' HD racks × ' + rpN(el.rHd) + (el.rHd && !el.rHd[2] ? ' (OEM power shelves fed by busway tap-offs)' : '') : '') + ' — A + B feeds',
-      fmt(c.stdR, 0) + '个标准机柜 × ' + rpN(el.rStd) + (el.rStd[2] ? '' : '（电源架）') + (c.hdR ? ' + ' + fmt(c.hdR, 0) + '个高密度机柜 × ' + rpN(el.rHd) + (el.rHd && !el.rHd[2] ? '（OEM电源架，由母线插接箱供电）' : '') : '') + '——A+B双路', '条');
+      fmt(c.stdR, 0) + '个标准机柜 × ' + rpN(el.rStd) + (el.rStd[2] ? '' : '（电源架）') + (c.hdR ? ' + ' + fmt(c.hdR, 0) + '个高密度机柜 × ' + rpN(el.rHd) + (el.rHd && !el.rHd[2] ? '（OEM电源架，由母线插接箱供电）' : '') : '') + '——A+B双路', '条',
+      el.rStd[1] + (el.rHd && el.rHd[2] && el.rHd[0] !== el.rStd[0] ? ' | 高密度：' + el.rHd[1] : ''));
     if (R.gimp && R.gimp.ahf) add('EL-17', Math.max(1, Math.round(el.txTotal / 2)), 'no.', '300 A', 'TDD est. ' + fmt(R.gimp.tddNo, 1) + ' % without filters vs Grid Code limit ' + fmt(R.gimp.tddLimit, 1) + ' %', '无滤波估算TDD ' + fmt(R.gimp.tddNo, 1) + '%，电网规范限值' + fmt(R.gimp.tddLimit, 1) + '%');
-    add('EL-18', 1, 'lot', '≤ 1 Ω', 'Mesh-BN + TMGB/TGB');
-    add('EL-19', 1, 'lot', 'LPL I/II', 'SPD Type 1+2/2/3');
-    add('EL-21', Math.round(c.itKW), 'kW', 'Rack + portable', 'Rental for L4/L5');
+    add('EL-18', 1, 'lot', '≤ 1 Ω', 'Mesh-BN + TMGB/TGB', '网状联结（Mesh-BN）+ TMGB/TGB');
+    add('EL-19', 1, 'lot', 'LPL I/II', 'SPD Type 1+2/2/3', 'SPD：T1+T2/T2/T3', '', '防雷等级LPL I/II');
+    add('EL-21', Math.round(c.itKW), 'kW', 'Rack + portable', 'Rental for L4/L5', 'L4/L5测试期间租用', '', '机架式+移动式');
     if (me.cracN) add('ME-09', me.cracN + me.cracR, 'no.', me.cracSize + ' kW', redLabel(me.cracN, me.cracR));
     if (me.chN && R.cool.airTech === 'WCCH') add('ME-01', me.chN + me.chR, 'no.', fmt(me.chSize, 0) + ' kW | ' + (el.chV === 'MV' ? '6.6 kV' : (el.lvV || 400) + ' V'), me.chLabel);
     if (me.chN && R.cool.airTech === 'ACCH') add('ME-02', me.chN + me.chR, 'no.', fmt(me.chSize, 0) + ' kW', me.chLabel);
     if (me.ctN) add('ME-03', me.ctN + me.ctR, 'cells', fmt(me.rejKW / me.ctN, 0) + ' kW', redLabel(me.ctN, me.ctR));
-    if (me.pumps) add('ME-04', me.pumps, 'no.', '', 'CHW' + (R.cool.airTech === 'WCCH' ? ' + CW' : ''));
-    if (me.tesM3) add('ME-06', Math.max(1, ceil(me.tesM3 / 400)), 'tanks', fmt(me.tesM3, 0) + ' m³ total', fmt(me.tesS / 60, 1) + ' min');
+    if (me.pumps) add('ME-04', me.pumps, 'no.', '', 'CHW' + (R.cool.airTech === 'WCCH' ? ' + CW' : ''), '冷冻水' + (R.cool.airTech === 'WCCH' ? '+冷却水' : ''));
+    if (me.tesM3) add('ME-06', Math.max(1, ceil(me.tesM3 / 400)), 'tanks', fmt(me.tesM3, 0) + ' m³ total', fmt(me.tesS / 60, 1) + ' min', '', '', '共' + fmt(me.tesM3, 0) + ' m³');
     if (me.term) add(me.term.id, me.term.n + me.term.r, 'no.', (me.term.cap || me.term.size) + ' kW', redLabel(me.term.n, me.term.r, 'term') + (me.term.cap && me.term.cap !== me.term.size ? ' | server ΔT ' + fmt(me.cp.airDT, 0) + ' K' : ''), redLabel(me.term.n, me.term.r) + (me.term.cap && me.term.cap !== me.term.size ? ' | 服务器温差' + fmt(me.cp.airDT, 0) + ' K' : ''));
-    if (me.rdhx) add('ME-11', me.rdhx, 'no.', '≈ ' + fmt(c.hd, 0) + ' kW racks', 'Rear-door HX on high-density racks');
+    if (me.rdhx) add('ME-11', me.rdhx, 'no.', '≈ ' + fmt(c.hd, 0) + ' kW racks', 'Rear-door HX on high-density racks', '高密度机柜用背板换热器', '', '约' + fmt(c.hd, 0) + ' kW机柜');
     if (me.iecN) add('ME-14', me.iecN + me.iecR, 'modules', '400 kW', redLabel(me.iecN, me.iecR));
     if (me.cduN) add('ME-12', me.cduN + me.cduR, 'no.', me.cduSize + ' kW', redLabel(me.cduN, me.cduR));
     if (me.dcN) add('ME-15', me.dcN + me.dcR, 'no.', '1,500 kW', redLabel(me.dcN, me.dcR));
     if (me.tanks) add('ME-13', me.tanks, 'tanks', '100 kW', '');
-    add('ME-16', 1, 'lot', '', 'Dual headers / ring');
-    if (R.cool.airTech === 'WCCH') add('ME-17', 1, 'lot', '', 'CoC 4–6');
+    add('ME-16', 1, 'lot', '', 'Dual headers / ring', '双母管/环形管网');
+    if (R.cool.airTech === 'WCCH') add('ME-17', 1, 'lot', '', 'CoC 4–6', '浓缩倍数4–6');
     add('ME-18', 1, 'lot', '+5–15 Pa', '');
     if (integ(sp0)) add('IT-01', c.stdR, 'positions', sp0.u + 'U ' + sp0.w + '×' + sp0.d + ' mm', 'Standard rack positions: ' + sp0.en + ', ' + fmt(c.sd, 1) + ' kW — racks arrive integrated with the IT (rack-level integration)', '标准机柜位：' + sp0.zh + '，' + fmt(c.sd, 1) + ' kW——机柜随IT整柜集成到货', '个机柜位');
     else add('IT-01', c.stdR, 'cabinets', p.rackU + 'U ' + p.rackW + '×' + p.rackD + ' mm', 'Standard racks: ' + sp0.en + ', ' + fmt(c.sd, 1) + ' kW — facility supply', '标准机柜：' + sp0.zh + '，' + fmt(c.sd, 1) + ' kW——设施供货', '个机柜');
@@ -1093,25 +1097,25 @@
       integ(hp0) ? '高密度机柜位：集成机柜随IT系统到货（' + fmt(c.hd, 0) + ' kW）' : '高密度机柜：' + fmt(c.hd, 0) + ' kW——设施供货', integ(hp0) ? '个机柜位' : '个机柜');
     if (c.hdR && hp0.gpu) { var spr = hp0.spr || 1, nsys = Math.max(1, ceil(c.hdR * spr - 1e-9)), gps = Math.round(hp0.gpu / spr);
       add('IT-08', nsys, 'systems', hp0.en, gps + ' GPUs per system | ' + fmt(c.hdR * hp0.gpu, 0) + ' GPUs inside the ' + fmt(c.hdR, 0) + ' HD racks above — IT scope, reference (not additional racks)',
-        '每系统' + gps + '颗GPU | 位于上述' + fmt(c.hdR, 0) + '个高密度机柜内，共' + fmt(c.hdR * hp0.gpu, 0) + '颗GPU——IT范围，仅供参考（非额外机柜）', '套'); }
-    add('IT-02', Math.max(1, ceil(el.rows / 2)), 'pods', R.cool.tech === 'DLC' ? 'HAC' : 'HAC/CAC', '');
-    add('IT-03', 1, 'lot', 'OS2 + OM4/OM5', 'MPO trunks');
-    add('IT-10', p.tier >= 3 ? 2 : 1, 'rooms', '', p.tier >= 3 ? 'Diverse entries' : '');
-    add('FP-01', 1, 'system', 'Addressable', '');
-    add('FP-02', R.fs.asd, 'detectors', 'Class A', '');
-    if (R.fs.gasZones) add('FP-03', R.fs.gasZones, 'zones', fmt(R.fs.agentKg, 0) + ' kg HFC-227ea eq.', '≤ 800 m² per zone');
-    add('FP-05', Math.max(1, sp.halls), 'zones', 'Double interlock', '');
+        '每系统' + gps + '颗GPU | 位于上述' + fmt(c.hdR, 0) + '个高密度机柜内，共' + fmt(c.hdR * hp0.gpu, 0) + '颗GPU——IT范围，仅供参考（非额外机柜）', '套', hp0.zh); }
+    add('IT-02', Math.max(1, ceil(el.rows / 2)), 'pods', R.cool.tech === 'DLC' ? 'HAC' : 'HAC/CAC', '', '', '', R.cool.tech === 'DLC' ? '热通道封闭' : '热通道或冷通道封闭');
+    add('IT-03', 1, 'lot', 'OS2 + OM4/OM5', 'MPO trunks', 'MPO主干光缆');
+    add('IT-10', p.tier >= 3 ? 2 : 1, 'rooms', '', p.tier >= 3 ? 'Diverse entries' : '', p.tier >= 3 ? '双路由引入' : '');
+    add('FP-01', 1, 'system', 'Addressable', '', '', '', '可寻址');
+    add('FP-02', R.fs.asd, 'detectors', 'Class A', '', '', '', 'A级');
+    if (R.fs.gasZones) add('FP-03', R.fs.gasZones, 'zones', fmt(R.fs.agentKg, 0) + ' kg HFC-227ea eq.', '≤ 800 m² per zone', '每区≤800 m²', '', fmt(R.fs.agentKg, 0) + ' kg（HFC-227ea当量）');
+    add('FP-05', Math.max(1, sp.halls), 'zones', 'Double interlock', '', '', '', '双连锁');
     add('FP-07', 1, 'lot', '± 1 m', '');
-    if (p.battery === 'LI' || el.bess) add('FP-08', el.upsTotal + (el.bess ? el.bess.containers : 0), 'rooms/containers', '', 'NFPA 855');
-    add('SC-01', R.fs.readers, 'doors', 'Card + biometric', '');
-    add('SC-02', R.fs.cams, 'cameras', '4–8 MP', '90 days');
+    if (p.battery === 'LI' || el.bess) add('FP-08', el.upsTotal + (el.bess ? el.bess.containers : 0), 'rooms / containers', '', 'NFPA 855');
+    add('SC-01', R.fs.readers, 'doors', 'Card + biometric', '', '', '', '刷卡+生物识别');
+    add('SC-02', R.fs.cams, 'cameras', '4–8 MP', '90 days', '录像保存90天', '', '400万–800万像素');
     add('SC-03', 1, 'lot', '≥ 2.4 m', '');
-    add('SC-04', Math.max(1, sp.halls > 2 ? 2 : 1), 'no.', '', '');
+    add('SC-04', Math.max(1, sp.halls > 2 ? 2 : 1), 'no.', '', '', '', '套');
     add('MC-01', R.fs.bmsPts, 'points', 'BACnet/IP', '');
-    add('MC-02', R.fs.meters, 'meters', 'Class A / 0.5S', '');
+    add('MC-02', R.fs.meters, 'meters', 'Class A / 0.5S', '', '', '', 'A级/0.5S级');
     add('MC-03', 1, 'system', '', '');
-    add('MC-06', 1, 'system', 'PUE cat. ' + p.pueCat, 'Heat, water and KPI meters with reporting software; quantities on the Performance KPIs page', '热量表、水表、指标用电能表及报告软件，数量见性能指标页', '套');
-    add('CS-01', Math.round(sp.gfa), 'm² GFA', sp.floorLoad + ' kN/m²', p.floors + ' floor(s)');
+    add('MC-06', 1, 'system', 'PUE cat. ' + p.pueCat, 'Heat, water and KPI meters with reporting software; quantities on the Performance KPIs page', '热量表、水表、指标用电能表及报告软件，数量见性能指标页', '套', 'PUE类别' + p.pueCat);
+    add('CS-01', Math.round(sp.gfa), 'm² GFA', sp.floorLoad + ' kN/m²', p.floors + ' floor(s)', '建筑面积，' + p.floors + '层');
     if (sp.raised) add('CS-02', Math.round(sp.ws), 'm²', '600 × 600', '');
     add('CS-07', p.floors > 1 ? 1 : 0, 'lift', '≥ 3,000 kg', '');
     return B.filter(function (b) { return b.qty > 0; });

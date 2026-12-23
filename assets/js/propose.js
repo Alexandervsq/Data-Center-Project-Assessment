@@ -60,7 +60,9 @@
     var wOpt = cab.w.indexOf(sp.w) >= 0 ? sp.w : cab.w[0];
     var dOpt = cab.d.filter(function (d) { return d >= sp.d; })[0] || cab.d[cab.d.length - 1];
     var uOpt = cab.u.indexOf(sp.u) >= 0 ? sp.u : cab.u[cab.u.length - 1];
-    set('rackW', wOpt, 'Width from ' + cab.brand + ' range ' + cab.w.join('/') + ' mm matching ' + sp.en + '.', '按' + cab.brand + '系列' + cab.w.join('/') + ' mm匹配' + sp.zh + '。');
+    var whole = cab.id === 'INTEGRATED';   /* the rack comes with the IT system, there is no cabinet range to choose from */
+    set('rackW', wOpt, (whole ? 'Width of the rack delivered with the IT system: ' : 'Width from ' + cab.brand + ' range ') + cab.w.join('/') + ' mm' + (whole ? ', ' : ' matching ') + sp.en + '.',
+        (whole ? '随IT系统整柜供货，机柜宽度' : '按' + cab.brand + '系列') + cab.w.join('/') + ' mm' + (whole ? '：' : '匹配') + sp.zh + '。');
     set('rackD', dOpt, 'Depth ≥ platform requirement (' + sp.d + ' mm) for modern servers and cable management.', '深度≥平台要求（' + sp.d + ' mm），满足现代服务器及理线。');
     set('rackU', uOpt, 'Height ' + uOpt + 'U — maximises IT per rack within lift / door clearances (≈ 2.3–2.5 m).', '高度' + uOpt + 'U——在货梯/门洞净高（约2.3–2.5 m）限制内最大化每柜IT容量。');
     var cap = E.capacity(p);
@@ -195,15 +197,15 @@
     R = E.assess(p);
 
     /* ---------------------------------------------- standards view of the resilience choice */
-    var tr = DB.tiers[p.tier - 1];
+    var tr = DB.tiers[p.tier - 1];   /* rows: name, level, requirement en, zh, then name and level in Chinese */
     var tierStd = [
       ['Uptime Institute', tr.en, p.tier >= 3 ? 'Fuel ≥ 12 h at N load; continuous-rated generators; ' + (p.tier === 4 ? 'fault tolerance, compartmentalisation, continuous cooling.' : 'concurrent maintainability of every component and path.') : 'Fuel ≥ 12 h at N load.',
-       p.tier >= 3 ? '燃油≥12 h（N负荷）；持续功率发电机；' + (p.tier === 4 ? '容错、分区隔离、连续制冷。' : '每个组件及路径可同时维护。') : '燃油≥12 h（N负荷）。'],
-      ['ANSI/TIA-942-C', tr.tia, p.tier >= 3 ? 'Rated-' + p.tier + ': fuel guidance ' + (p.tier === 4 ? '96' : '72') + ' h; diverse entrance rooms & pathways.' : 'Single entrance room permitted.', p.tier >= 3 ? 'Rated-' + p.tier + '：燃油参考' + (p.tier === 4 ? '96' : '72') + ' h；分离进线间及路由。' : '允许单一进线间。'],
+       p.tier >= 3 ? '燃油≥12 h（N负荷）；持续功率发电机；' + (p.tier === 4 ? '容错、分区隔离、连续制冷。' : '每个组件及路径可同时维护。') : '燃油≥12 h（N负荷）。', 'Uptime Institute', tr.zh],
+      ['ANSI/TIA-942-C', tr.tia, p.tier >= 3 ? 'Rated-' + p.tier + ': fuel guidance ' + (p.tier === 4 ? '96' : '72') + ' h; diverse entrance rooms & pathways.' : 'Single entrance room permitted.', p.tier >= 3 ? 'Rated-' + p.tier + '：燃油参考' + (p.tier === 4 ? '96' : '72') + ' h；分离进线间及路由。' : '允许单一进线间。', 'ANSI/TIA-942-C', tr.tia],
       ['SNI 8799 (Indonesia)', tr.sni, p.tier === 4 ? 'Dedicated facility, full 2N redundancy with automatic failover.' : (p.tier === 3 ? 'Dedicated building, N+1 core systems (recommended minimum for government data).' : 'Multi-use building permitted.'),
-       p.tier === 4 ? '专用设施，完全2N冗余并自动切换。' : (p.tier === 3 ? '专用建筑，核心系统N+1（政府数据建议最低等级）。' : '允许多功能建筑。')],
-      ['GB 50174 (China)', tr.gb, p.tier >= 3 ? 'Class A: generators run continuously without time limit; dual utility supply.' : 'Class B: generators may be rated for 500 h/year.', p.tier >= 3 ? 'A级：发电机组连续不限时运行；双重电源。' : 'B级：发电机组可按500 h/年选择。'],
-      ['EN 50600 / ISO/IEC 22237', tr.en50600, 'Availability class ' + p.tier + '.', '可用性等级' + p.tier + '。']
+       p.tier === 4 ? '专用设施，完全2N冗余并自动切换。' : (p.tier === 3 ? '专用建筑，核心系统N+1（政府数据建议最低等级）。' : '允许多功能建筑。'), 'SNI 8799（印度尼西亚）', tr.sni],
+      ['GB 50174 (China)', tr.gb, p.tier >= 3 ? 'Class A: generators run continuously without time limit; dual utility supply.' : 'Class B: generators may be rated for 500 h/year.', p.tier >= 3 ? 'A级：发电机组连续不限时运行；双重电源。' : 'B级：发电机组可按500 h/年选择。', 'GB 50174（中国）', tr.gb.replace(' (partial)', '（部分满足）')],
+      ['EN 50600 / ISO/IEC 22237', tr.en50600, 'Availability class ' + p.tier + '.', '可用性等级' + p.tier + '。', 'EN 50600 / ISO/IEC 22237', '等级' + p.tier]
     ];
     return { p: p, prop: prop, why: why, matrix: matrix, tierStd: tierStd, R: R, crit: CRIT };
   }

@@ -507,6 +507,11 @@ ol.tc-steps li.upd { border-color: #F2C66D; background: #FFFBF2; box-shadow: ins
 .pocket .tc3 .tc3-tb:after{content:"";width:8.7em}
 .pocket .tc3 .tc3-tr{top:calc(var(--tc-top) - 2.69em);right:calc(50% - 10.42em);gap:.49em}
 .pocket .tc3 .tc3-tr button{width:2.27em;height:2.27em}
+/* tablets: one row of buttons, the zoom buttons at its end */
+.pocket .tc3.tight:not(.sm) .tc3-tb{box-sizing:border-box;flex-wrap:nowrap;padding:0 9em 0 .45em}
+.pocket .tc3.tight:not(.sm) .tc3-tb:after{display:none}
+.pocket .tc3.tight:not(.sm) .tc3-seg{flex:1 1 0;width:auto;min-width:0}
+.pocket .tc3.tight:not(.sm) .tc3-tr{top:calc(var(--tc-top) / 2 - 1.135em);right:.6em}
 .pocket .tc3 .tc3-tr :is([data-c3=rack],[data-c3=top],[data-c3=info]),.pocket .tc3 [data-t3=lab]{display:none}
 .pocket .tc3 .tc3-layers{left:50%;transform:translateX(-50%);top:calc(var(--dock) + .35em);bottom:auto;font-size:1em;max-width:98%;width:max-content}
 .pocket .tc3 .tc3-layers select{min-width:0;max-width:14.5em;flex:1}
@@ -667,7 +672,8 @@ ol.tc-steps li.upd { border-color: #F2C66D; background: #FFFBF2; box-shadow: ins
 .tc3-ks .tc3-in-t{margin:.25em 0 .35em}.tc3-ks .tc3-in-t small{color:#c9cdf0;font-size:.92em}
 .tc3-in-s button:focus-visible,.tc3-kv button:focus-visible,.tc3-in-b:focus-visible{outline:.16em solid #0ea5c6;outline-offset:.1em}
 .tc3.kpiview .tc3-guide,.tc3.kpiview .tc3-lay,.tc3.kpiview .tc3-layer-hint,.tc3.kpiview .tc3-cap{display:none}
-.tc3.sm .tc3-in.tc3-kpi,.tc3.narrow .tc3-in.tc3-kpi,.pocket .tc3 .tc3-in.tc3-kpi{top:auto;width:auto;max-width:none;height:46%}
+.tc3.narrow .tc3-in.tc3-kpi{left:auto;right:.7em;top:6.1em;bottom:.7em;width:27%;min-width:19em;max-width:25em;height:auto}
+.tc3.sm .tc3-in.tc3-kpi,.tc3.tight .tc3-in.tc3-kpi,.pocket .tc3 .tc3-in.tc3-kpi{left:.4em;right:.4em;top:auto;width:auto;min-width:0;max-width:none;height:46%}
 .tc3.sm.kpiview .tc3-layers,.tc3.narrow.kpiview .tc3-layers,.pocket .tc3.kpiview .tc3-layers{display:none}
 
 /* The two coolant circuits can be followed independently in the installed equipment. */

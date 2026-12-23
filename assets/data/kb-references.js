@@ -61,7 +61,7 @@
     { id: 'R31', kind: 'real', type: 'COLO', en: 'Princeton Digital Group — JC2 Jakarta', zh: '普林斯顿数字集团——雅加达JC2', mw: 22, country: 'ID',
       loc: ['Bekasi, West Java', '西爪哇勿加泗'], status: ['Existing facility • PDG factsheet', '现有设施 • PDG资料'],
       facts: [['22 MW IT, 26,826 m² gross floor area, 6.4 m between slabs and a design PUE below 1.4.', 'IT容量22 MW，总建筑面积26,826 m²，层高6.4 m，设计PUE低于1.4。'], ['Four fibre entrances serve two meet-me rooms. The halls have aspirating smoke detection and pre-action sprinklers. Gas protection covers meet-me and utility rooms.', '四个光纤入口服务两间互联室。机房设吸气式感烟探测和预作用喷淋，互联室和公用设备间设气体灭火。']],
-      spec: { itMW: 22, cool: 'WCCH', coolTxt: ['N+1 water-cooled chilled-water plant with more than five minutes of cold storage at full load', 'N+1水冷冷站，满载蓄冷超过五分钟'], power: ['Two utility substations, distributed redundant UPS and 48 hours of fuel', '两座公用变电站，分布式冗余UPS及48小时储油'] },
+      spec: { itMW: 22, cool: 'CHW', coolTxt: ['N+1 water-cooled chilled-water plant with more than five minutes of cold storage at full load', 'N+1水冷冷站，满载蓄冷超过五分钟'], power: ['Two utility substations, distributed redundant UPS and 48 hours of fuel', '两座公用变电站，分布式冗余UPS及48小时储油'] },
       src: 'https://princetondg.com/wp-content/uploads/2024/07/JC2_Factsheet.pdf' },
 
     /* ========================= REAL PROJECTS — INDONESIA ========================= */

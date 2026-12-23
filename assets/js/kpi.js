@@ -229,14 +229,14 @@
 
   /* designed PUE against IT load, one series with the target as a dashed line */
   function loadChart(R, k) {
-    var W = 560, H = 236, pl = 44, pr = 16, pt = 18, pb = 36, x0 = 20, x1 = 100;
+    var W = 560, H = 244, pl = 44, pr = 16, pt = 18, pb = 44, x0 = 20, x1 = 100;
     var hi = Math.ceil((k.at(0.25) + 0.04) * 5) / 5, lo = 1, i, s = '';
     function X(u) { return pl + (u - x0) / (x1 - x0) * (W - pl - pr); }
     function Y(v) { return pt + (hi - v) / (hi - lo) * (H - pt - pb); }
     var stp = hi - lo > 1.2 ? 0.4 : 0.2;
     for (var v = lo; v <= hi + 1e-6; v += stp) s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#e3e5f2"/><text x="' + (pl - 7) + '" y="' + (Y(v) + 4) + '" text-anchor="end" font-size="11" fill="#5d6280">' + F(v, 1) + '</text>';
-    [25, 50, 75, 100].forEach(function (u) { s += '<text x="' + X(u) + '" y="' + (H - 17) + '" text-anchor="middle" font-size="11" fill="#5d6280">' + u + ' %</text>'; });
-    s += '<text x="' + (pl + (W - pl - pr) / 2) + '" y="' + (H - 2) + '" text-anchor="middle" font-size="11" fill="#5d6280">' + g.esc(Lt('IT load', 'IT负载')) + '</text>';
+    [25, 50, 75, 100].forEach(function (u) { s += '<text x="' + X(u) + '" y="' + (H - 25) + '" text-anchor="middle" font-size="11" fill="#5d6280">' + u + ' %</text>'; });
+    s += '<text x="' + (pl + (W - pl - pr) / 2) + '" y="' + (H - 9) + '" text-anchor="middle" font-size="11" fill="#5d6280">' + g.esc(Lt('IT load', 'IT负载')) + '</text>';
     var tg = num(R.p.targetPUE, 0);
     if (tg > lo && tg < hi) s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(tg) + '" y2="' + Y(tg) + '" stroke="#5d6280" stroke-width="1.5" stroke-dasharray="5 4"/><text x="' + (pl + 6) + '" y="' + (Y(tg) - 6) + '" font-size="11.5" fill="#161936">' + g.esc(Lt('Target at full load ', '满负荷目标 ') + F(tg, 2)) + '</text>';
     var d = ''; for (i = 25; i <= 100; i += 2.5) d += (d ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(k.at(i / 100)).toFixed(1);
@@ -262,7 +262,7 @@
 
   /* ================================================================== KPI result page of the assessment */
   function chip(t, c) { return '<span class="chip' + (c ? ' ' + c : '') + '">' + t + '</span>'; }
-  function part30134(n) { return '<button type="button" class="chip ind" style="cursor:pointer" data-go="know" data-anchor="kpi-p' + n + '">30134-' + n + '</button>'; }
+  function part30134(n) { return '<button type="button" class="chip ind" style="cursor:pointer;white-space:nowrap" data-go="know" data-anchor="kpi-p' + n + '">30134-' + n + '</button>'; }
   function ids(list) { return list.filter(function (id) { return E.find(D.equipment, id); }).map(function (id) { return '<button type="button" class="chip" style="cursor:pointer" data-go="equip/' + id + '">' + id + '</button>'; }).join(' '); }
 
   function page(x, h) {
@@ -335,19 +335,19 @@
     para('Design values to ISO/IEC 30134 for an IT load of ' + k.load + ' %. IT energy is read at the ' + CATN[c][0] + ' (PUE category ' + c + '). The other sections give the PUE at full load, measured at the IT equipment.',
       '按ISO/IEC 30134计算的设计值，IT负载' + k.load + '%，IT电量在' + CATN[c][1] + '计量（PUE类别' + c + '）。其他章节所示为满负荷且在IT设备输入端计量的PUE。');
     table([['Symbol', '符号'], ['KPI', '指标'], ['Value', '数值'], ['Unit', '单位'], ['Calculation', '计算'], ['Standard', '标准']],
-      st.map(function (r) { return [r.sym, L0(r.name), valText(r), r.unit === '–' ? '–' : unitText(r.unit), L0(r.calc), 'ISO/IEC 30134-' + r.part]; }), [10, 26, 14, 13, 23, 14], [2]);
+      st.map(function (r) { return [r.sym, L0(r.name), valText(r), r.unit === '–' ? '–' : unitText(r.unit), L0(r.calc), 'ISO/IEC 30134-' + r.part]; }), [10, 24, 13, 13, 24, 16], [2]);
     add({ t: 'bullets', items: st.filter(function (r) { return r.note && r.id !== 'PUE'; }).map(function (r) { return r.sym + Lt(': ', '：') + L0(r.note); }) });
     h2('PUE by measuring category and IT load', '各计量类别及IT负载下的PUE');
     table([['Category', '类别'], ['IT energy read at', 'IT电量计量位置'], ['25 %', '25%'], ['50 %', '50%'], ['75 %', '75%'], ['100 %', '100%'], [k.load + ' %', k.load + '%']],
       [1, 2, 3].map(function (q) { return ['dPUE_' + q + (q === c ? Lt(' (chosen)', '（采用）') : ''), L0(CATN[q])].concat([0.25, 0.5, 0.75, 1].map(function (u) { return F(k.at(u, q), 3); })).concat([F(k.pueBy[q], 3)]); }), [18, 32, 10, 10, 10, 10, 10], [2, 3, 4, 5, 6]);
-    B.push({ t: 'chart', svg: wrap(loadChart(R, k)), w: 560, h: 236, cap: Lt('Designed PUE against IT load, ', '设计PUE随IT负载的变化，') + 'dPUE' + SUBN[c] + (tg > 0 ? Lt('; dashed: target ', '；虚线为目标值') + F(tg, 2) : '') });
+    B.push({ t: 'chart', svg: wrap(loadChart(R, k)), w: 560, h: 244, cap: Lt('Designed PUE against IT load, ', '设计PUE随IT负载的变化，') + 'dPUE' + SUBN[c] + (tg > 0 ? Lt('; dashed: target ', '；虚线为目标值') + F(tg, 2) : '') });
     h2('Energy in a year', '全年能耗');
     var pp = { CO: k.pCool, LO: k.pLoss, OT: k.pMisc };
     table([['Use', '用途'], ['MWh a year', 'MWh/年'], ['%', '%'], ['pPUE', 'pPUE']], parts(k).map(function (q) { return [L0(q[1]), en(q[2]), F(q[2] / k.edc * 100, 1), pp[q[0]] ? F(pp[q[0]], 3) : '–']; }).concat([[Lt('Total', '合计'), en(k.edc), '100', 'PUE ' + F(k.pue, 2)]]), [40, 22, 16, 22], [1, 2, 3]);
     h2('Measuring points', '测点布置');
     B.push({ t: 'chart', svg: wrap(diagramSVG(c)), w: DW, h: DH, cap: FLOWS.map(function (q, i) { return Lt(['blue', 'orange', 'turquoise', 'grey'][i] + ' = ' + q[1].toLowerCase(), ['蓝色', '橙色', '青色', '灰色'][i] + '为' + q[2]); }).join(Lt(', ', '，')) });
     table([['Point', '测点'], ['Location', '位置'], ['Device', '装置'], ['Quantity', '数量'], ['KPI', '指标'], ['Use', '用途'], ['Specification', '技术规范']],
-      meters(R, k).map(function (m) { return [m.pt, L0(m.name), L0(m.dev), F(m.n), m.kpi, Lt(USE[m.use][0], USE[m.use][1]), m.ids.join(', ')]; }), [7, 28, 21, 9, 13, 11, 11], [3]);
+      meters(R, k).map(function (m) { return [m.pt, L0(m.name), L0(m.dev), F(m.n), m.kpi, Lt(USE[m.use][0], USE[m.use][1]), m.ids.join(', ')]; }), [7, 27, 20, 9, 13, 11, 13], [3]);
     h2('Checks against the standards', '标准符合性检查');
     table([['Status', '状态'], ['Finding', '结论'], ['Reference', '依据']], checks(R, k).map(function (q) { return [Lt(ST[q.st][0], ST[q.st][1]), L0(q.t), q.ref]; }), [16, 60, 24]);
     h2('KPI guarantees for the contract', '合同用指标保证表');
@@ -477,7 +477,7 @@
       I.install.map(function (r) { return '<tr><td class="nowrap"><b>' + sub(r[0]) + '</b></td><td>' + S(r[1]) + '</td><td>' + S(r[2]) + '</td><td>' + ids(r[3]) + '</td></tr>'; }).join('') + '</tbody></table></div>';
 
     html += '<h4>' + L('Rules at a glance', '规则速查') + '</h4><div class="tblw"><table class="t"><thead><tr><th>KPI</th><th>' + L('Rule', '规则') + '</th><th>' + L('Strength', '约束程度') + '</th><th>' + L('Part, clause', '部分、条款') + '</th></tr></thead><tbody>' +
-      I.rules.map(function (r) { return '<tr><td class="nowrap"><b>' + sub(r[0]) + '</b></td><td>' + S(r[2]) + '</td><td>' + chip(r[1] ? L('must', '必须') : L('should', '宜'), r[1] ? 'coral' : 'cyan') + '</td><td class="nowrap">30134-' + r[3] + (r[4] !== '–' ? ', ' + g.esc(r[4]) : '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+      I.rules.map(function (r) { return '<tr><td class="nowrap"><b>' + sub(r[0]) + '</b></td><td>' + S(r[2]) + '</td><td>' + chip(r[1] ? L('must', '必须') : L('should', '宜'), r[1] ? 'coral' : 'cyan') + '</td><td class="nowrap">30134-' + r[3] + (r[4] !== '–' ? ', ' + g.esc(r[4]) : '') + (r[5] ? '<br>' + g.esc(r[5]) : '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
 
     html += '<h4>' + L('What changed in the 2026 edition of Part 2 (PUE)', '第2部分（PUE）2026年版的变化') + '</h4><div class="tblw"><table class="t"><thead><tr><th>' + L('Topic', '主题') + '</th><th>2016</th><th>2026</th></tr></thead><tbody>' +
       I.changes.map(function (r) { return '<tr><td><b>' + S(r[0]) + '</b></td><td>' + S(r[1]) + '</td><td>' + S(r[2]) + '</td></tr>'; }).join('') + '</tbody></table></div>';

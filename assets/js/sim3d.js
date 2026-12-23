@@ -911,6 +911,8 @@
     ['.tc3-tb', '.tc3-tr', '.tc3-proc', '.tc3-cap', '.tc3-hint', '.tc3-lay', '.tc3-step', '.tc3-guide', '.tc3-route', '.tc3-layers', '.tc3-layer-hint', '.tc3-circuit', '.tc3-layer-list', '.tc3-kpi'].forEach(function (s) { var u = HOST.querySelector(s); if (u && u.offsetWidth && !u.hidden) placed.push([u.offsetLeft, u.offsetTop - CV.offsetTop, u.offsetLeft + u.offsetWidth, u.offsetTop + u.offsetHeight - CV.offsetTop]); });
     var pts = LABS.map(function (l) { var a = l.a, v = mm.xf(VP, [a.p[0], a.p[1] + (a.f||0) * EXP, a.p[2]]); return { l: l, v: v }; });
     pts.sort(function (a, b) { return (b.l.on ? 1 : 0) - (a.l.on ? 1 : 0) || a.v[3] - b.v[3]; });
+    if (KPI) pts.forEach(function (q) { q.y = q.v[3] > .1 ? -q.v[1] / q.v[3] : 9; }), pts.sort(function (a, b) { return (b.l.on ? 1 : 0) - (a.l.on ? 1 : 0) || a.y - b.y; });   /* letters stand above their points: the highest has the least room */
+    function fits(c, me, near) { var e = near ? 0 : 5; return c[1] >= 4 && c[0] >= 4 && c[2] <= SW3 - 4 && !placed.some(function (o) { return o !== me && c[0] < o[2] + e && c[2] > o[0] - e && c[1] < o[3] + 3 && c[3] > o[1] - 3; }); }
     pts.forEach(function (q) {
       var l = q.l, v = q.v, el = l.el;
       if (v[3] <= .1) { el.style.display = 'none'; return; }
@@ -919,16 +921,26 @@
       el.style.display = '';
       if (!l.w) { var bx = el.lastChild; el.classList.remove('mini'); l.w = bx.offsetWidth; l.h = bx.offsetHeight; el.classList.add('mini'); l.wm = bx.offsetWidth; el.classList.remove('mini'); }
       var r = null, lift = lift0, dx = 0, mini = false, c, tries;
-      function fits(c2) { return c2[1] >= 4 && c2[0] >= 4 && c2[2] <= SW3 - 4 && !placed.some(function (o) { return c2[0] < o[2] + 5 && c2[2] > o[0] - 5 && c2[1] < o[3] + 3 && c2[3] > o[1] - 3; }); }
       if(l.nm&&!l.kp){
         for(tries=0;tries<4&&!r;tries++){lift=lift0+tries*(l.h+3); dx=12*k-l.w/2;c=[x-l.w/2,y-lift-l.h,x+l.w/2,y-lift];if(fits(c))r=c;}
         if(!r){el.style.display='none';return;}
       }
-      for (tries = 0; tries < 12 && !r; tries++) { lift = lift0 + Math.floor(tries / 2) * (l.h + 5); dx = tries % 2 ? -(l.w - 24 * k) : 0; c = [x - 12 * k + dx, y - lift - l.h, x - 12 * k + dx + l.w, y - lift]; if (fits(c)) r = c; }
-      for (tries = 0; tries < 7 && !r && l.no; tries++) { lift = lift0 * (.6 + tries * .7); dx = 0; mini = true; c = [x - 12 * k, y - lift - l.h, x - 12 * k + l.wm, y - lift]; if (fits(c)) r = c; }
+      for (tries = 0; tries < 12 && !r && !(l.kp && !l.on); tries++) { lift = lift0 + Math.floor(tries / 2) * (l.h + 5); dx = tries % 2 ? -(l.w - 24 * k) : 0; c = [x - 12 * k + dx, y - lift - l.h, x - 12 * k + dx + l.w, y - lift]; if (fits(c)) r = c; }
+      for (tries = 0; tries < 7 && !r && l.no && !l.kp; tries++) { lift = lift0 * (.6 + tries * .7); dx = 0; mini = true; c = [x - 12 * k, y - lift - l.h, x - 12 * k + l.wm, y - lift]; if (fits(c)) r = c; }
+      if (l.kp && !r) { mini = true;   /* a meter: its letter on top of the line, else directly left or right of it, else on the point itself */
+        for (tries = 0; tries < 55 && !r; tries++) { var up = tries < 18 ? tries : (tries - 18) >> 1; lift = lift0 * (up === 1 ? .3 : .6 + Math.max(0, up - 1) * .35); dx = tries < 18 ? 0 : tries % 2 ? 12 * k : 12 * k - l.wm; if (tries === 54) { lift = -l.h / 2; dx = 12 * k - l.wm / 2; } c = [x - 12 * k + dx, y - lift - l.h, x - 12 * k + dx + l.wm, y - lift]; if (fits(c, null, true)) r = c; }
+      }
       if (!r) { el.style.display = 'none'; return; }
-      placed.push(r); el.classList.toggle('mini', mini);
+      placed.push(r); el.classList.toggle('mini', mini); if (l.kp && mini) { q.r = r; q.x = x - 12 * k; q.dx = dx; }
       el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; el.style.setProperty('--l', lift.toFixed(1) + 'px'); el.style.setProperty('--dx', dx.toFixed(1) + 'px');
+    });
+    /* meters: every one has its letter by now. Write out the names that have room beside the letter */
+    if (KPI && !HOST.classList.contains('sm')) pts.forEach(function (q) {
+      var l = q.l, r = q.r; if (!r) return;
+      [q.dx, 24 * k - l.w].some(function (dx) {
+        var c = [q.x + dx, r[1], q.x + dx + l.w, r[3]]; if (!fits(c, r)) return false;
+        r[0] = c[0]; r[2] = c[2]; l.el.classList.remove('mini'); l.el.style.setProperty('--dx', dx.toFixed(1) + 'px'); return true;
+      });
     });
   }
   function resize() {
@@ -939,7 +951,8 @@
     if (CV.width !== w || CV.height !== h) { CV.width = w; CV.height = h; }
     var s = r.width / SW3;
     /* overlay text in screen pixels whatever the slide scale: 12.5 px (11.5 px on small screens) */
-    if (Math.abs(s - SCALE) > .002) { SCALE = s; HOST.style.setProperty('--fz', ((r.width < 700 ? 11.5 : 12.5) / s).toFixed(2) + 'px'); HOST.classList.toggle('sm', r.width < 560); HOST.classList.toggle('narrow',r.width<1090);HOST.classList.toggle('tight',r.width<765); LABS.forEach(function (l) { l.w = 0; }); }
+    if (Math.abs(s - SCALE) > .002) { var sheet = HOST.classList.contains('tight'); SCALE = s; HOST.style.setProperty('--fz', ((r.width < 700 ? 11.5 : 12.5) / s).toFixed(2) + 'px'); HOST.classList.toggle('sm', r.width < 560); HOST.classList.toggle('narrow',r.width<1090);HOST.classList.toggle('tight',r.width<765); LABS.forEach(function (l) { l.w = 0; });
+      if (KPI && sheet !== HOST.classList.contains('tight')) kpiGo(KPI.id, KPI.kpi); }   /* the meter panel moved: beside the model or below it */
     return true;
   }
   function want() { return !!(RD && !RD.lost && HOST && HOST.isConnected && ON && INVIEW && !document.hidden && SCN); }
@@ -1327,10 +1340,38 @@
     if (q) K.k = q.k; else if (kv) { K.k = {}; K.pts.forEach(function (p) { if (kv.l.indexOf(p.pt) >= 0) for (var x in p.k) K.k[x] = 1; }); }
     K.q = q || null; return K;
   }
-  /* leave room for the panel: beside it on wide screens, above it where it is a sheet at the bottom */
-  function kpiCam(v, far) {
-    var sheet = HOST.classList.contains('sm') || HOST.classList.contains('narrow') || !!HOST.closest('.pocket'), d = v.d * (far || 1), s = sheet ? 0 : d * .15, u = sheet ? d * .12 : 0, sp = Math.sin(v.pit), sy = Math.sin(v.yaw), cy = Math.cos(v.yaw);
-    return { t: [v.t[0] + cy * s + sp * sy * u, v.t[1] - Math.cos(v.pit) * u, v.t[2] - sy * s + sp * cy * u], d: d, yaw: v.yaw, pit: v.pit, fov: v.fov };
+  /* the part of the picture that the buttons and the panel leave free: [x0, y0, x1, y1] in canvas units. The panel stands beside
+     the model, on tablets and phones it is a sheet below it */
+  function kpiFree() {
+    var r = [0, 0, SW3, SH3], p = HOST.querySelector('.tc3-kpi');
+    function top(u) { return u.offsetTop - CV.offsetTop; }
+    ['.tc3-tb', '.tc3-tr', '.tc3-proc', '.tc3-layers'].forEach(function (s) {
+      var u = HOST.querySelector(s); if (!u || !u.offsetWidth) return;
+      if (top(u) < SH3 * .4) r[1] = Math.max(r[1], top(u) + u.offsetHeight); else r[3] = Math.min(r[3], top(u));
+    });
+    if (p.offsetWidth > SW3 * .6) r[3] = Math.min(r[3], top(p)); else r[2] = p.offsetLeft;
+    r[3] = Math.max(r[3], r[1] + SH3 * .25); return r;
+  }
+  /* one meter: its camera stop, aimed so that the meter stands in the middle of the free part (36 px for the letter above it) */
+  function kpiCam(v) {
+    var r = kpiFree(), w = v.d * 2 * Math.tan((v.fov || FOV) / 2), s = w * AR * (.5 - (r[0] + r[2]) / 2 / SW3), u = w * (.5 - (r[1] + 36 / Math.max(.2, SCALE) + r[3]) / 2 / SH3), sp = Math.sin(v.pit), sy = Math.sin(v.yaw), cy = Math.cos(v.yaw);
+    return { t: [v.t[0] + cy * s + sp * sy * u, v.t[1] - Math.cos(v.pit) * u, v.t[2] - sy * s + sp * cy * u], d: v.d, yaw: v.yaw, pit: v.pit, fov: v.fov };
+  }
+  /* all meters: seen from the side of the reset view, as close as the free part allows with every meter inside it. A campus of
+     several buildings has its meters in one of them, so the camera may come much closer there */
+  function kpiAll(v) {
+    var r = kpiFree(), k = 1 / Math.max(.2, SCALE), e = HOST.classList.contains('sm') ? 0 : .06, sy = Math.sin(v.yaw), cy = Math.cos(v.yaw), i, b, c = { t: v.t.slice(), d: v.d, yaw: v.yaw, pit: v.pit }, near = v.d * (SCN.meta.nb > 1 ? .2 : .68);
+    function move(dx, dy) { var w = c.d * 2 * Math.tan(FOV / 2) / SH3, a = -dx * w, e = dy * w / Math.max(.35, Math.sin(v.pit)); c.t = [c.t[0] + cy * a - sy * e, c.t[1], c.t[2] - sy * a - cy * e]; }
+    function box() {
+      var VP = matVP(c); b = [1e9, 1e9, -1e9, -1e9];
+      KPI.pts.forEach(function (q) { var p = mm.xf(VP, q.p), x = (p[0] / p[3] + 1) / 2 * SW3, y = (1 - p[1] / p[3]) / 2 * SH3; b = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)]; });
+    }
+    r = [r[0] + 14 * k + (r[2] - r[0]) * e, r[1] + 44 * k + (r[3] - r[1]) * e, r[2] - 14 * k - (r[2] - r[0]) * e, r[3] - 8 * k - (r[3] - r[1]) * e];   /* 44 px at the top for the letters */
+    for (i = 0; i < 12; i++) {
+      box(); c.d = cl(c.d * Math.max((b[2] - b[0]) / (r[2] - r[0]), (b[3] - b[1]) / (r[3] - r[1])), near, DMAX);
+      box(); move((r[0] + r[2] - b[0] - b[2]) / 2, (r[1] + r[3] - b[1] - b[3]) / 2);
+    }
+    return c;
   }
   function kpiApply() {   /* floors, flows and texts of the present choice; the camera is left alone */
     var q = KPI.q; CUT = q && q.cam.f >= 0 ? q.cam.f : 255; SHV = null; LIT = null; TAGSIG = LAB_SIG = '';
@@ -1340,7 +1381,7 @@
   function kpiGo(id, kpi) {
     KPI = kpiState(id, kpi); kpiApply(); ROT = false;
     var q = KPI.q; setMode(q && q.roof ? 1 : 2);
-    if (q) flyTo(kpiCam(q.cam)); else { home(); GOAL = kpiCam(GOAL || HOMEV, 1.12); }
+    if (q) flyTo(kpiCam(q.cam)); else { home(); GOAL = kpiAll(HOMEV); }
     kick();
   }
   function kpiMode(on, id, kpi) {

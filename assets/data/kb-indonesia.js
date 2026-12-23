@@ -53,6 +53,7 @@
     if (extra) for (var k in extra) o[k] = extra[k];
     return o;
   }
+  D.islandZh = { Sumatra: '苏门答腊', 'Riau Islands': '廖内群岛', Java: '爪哇', Bali: '巴厘', 'Nusa Tenggara': '努沙登加拉', Kalimantan: '加里曼丹', Sulawesi: '苏拉威西', Maluku: '马鲁古', Papua: '巴布亚' };
   D.idProvinces = [
     { id: 'AC', en: 'Aceh', zh: '亚齐', island: 'Sumatra', grid: 'SUM', ump: 3685616, locs: [
       L('AC-BNA', 'Banda Aceh', '班达亚齐', 34, 27.5, 20, 'TROP', 'high', 'med', 60, 0.6, 1.08, 0.64, 'none', ['High seismic & tsunami exposure — Ie 1.5 and elevated sites.', '地震及海啸风险高——采用Ie 1.5并选择高地。'])] },
