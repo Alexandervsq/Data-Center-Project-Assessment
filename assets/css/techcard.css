@@ -189,7 +189,7 @@
 .tc-mh .tc-lang { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .3); height: 38px; align-items: center; }
 .tc-mh .tc-lang b { color: #fff; }
 .tc-mh .tc-lang b.on { background: #fff; color: var(--tc-deep); }
-.tc-mb { padding: clamp(16px, 3vw, 30px); display: grid; gap: 24px; }
+.tc-mb { padding: clamp(16px, 3vw, 30px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .tc-mb h3 { margin: 0 0 10px; font-size: 13px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: var(--tc-ind); }
 .tc-mb h4 { margin: 0 0 8px; font-size: 15px; font-weight: 800; color: var(--tc-deep); }
 .tc-mb p { margin: 0; line-height: 1.6; }
@@ -395,6 +395,12 @@ ol.tc-steps li.upd { border-color: #F2C66D; background: #FFFBF2; box-shadow: ins
 .tc-chips3 { grid-template-columns: repeat(3, 1fr); }
 .tc-chips3 .tc-chip { font-size: 15px; gap: 8px; }
 .tc-chips3 .tc-chip svg { width: 34px; height: 34px; }
+.tc-chips.tc-chips4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.tc-chips4 .tc-chip { font-size: 15px; gap: 8px; }
+.tc-chips4 .tc-chip svg { width: 34px; height: 34px; }
+/* measuring-point drawing of the KPI topic (tc-kpi.js): scrolls sideways on narrow screens instead of shrinking */
+.tc-kpid { overflow-x: auto; background: #fff; }
+.tc-kpid svg { min-width: 760px; }
 .tc-mb .tc-tbl .tc-btn { white-space: nowrap; padding: 5px 10px; }
 /* 3D: tags that name what flows in and out (shown with a process step), the open-rack data card */
 .tc3-tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
@@ -632,3 +638,34 @@ ol.tc-steps li.upd { border-color: #F2C66D; background: #FFFBF2; box-shadow: ins
 .pocket .tc3 .tc3-layers button{padding:.52em .55em}
 .pocket .tc3 .tc3-layers [data-rack-trace]{padding:.52em .5em}
 .pocket .tc3 .tc3-layers select{max-width:10.6em}
+/* 3D: meters of ISO/IEC 30134 (sim3d-kpi.js, site v4.9). Letters as in the measuring-point drawing: navy, orange for the IT energy */
+.tc3-proc .tc3-kchip{margin-left:.5em;--c:#c2410c}
+.tc3-proc .tc3-kchip[aria-pressed=true]{background:#17153f;border-color:#17153f;color:#fff}
+.tc3 .tc3-kl .tc3-bx{padding:.2em .6em .2em .22em;border-radius:1.2em;font-weight:700}
+.tc3 .tc3-kl .tc3-bx b{background:#17153f;min-width:1.75em;height:1.75em;padding:0;border-radius:50%}
+.tc3 .tc3-kl.it .tc3-bx b{background:#c2410c}
+.tc3 .tc3-kl.on .tc3-bx{background:#17153f;color:#fff}
+.tc3 .tc3-kl.on:not(.it) .tc3-bx b{box-shadow:0 0 0 .1em #fff}
+.tc3 .tc3-kl.mini .tc3-bx{padding:.14em}
+.tc3.sm .tc3-lab.tc3-kl{display:block}
+.tc3 .tc3-in.tc3-kpi{top:6.1em;gap:.55em;width:27%;max-width:25em}
+.tc3-kpi .tc3-in-h small{display:block;font-weight:650;font-size:.8em;color:var(--tc-muted);margin-top:.15em}
+.tc3-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35em}
+.tc3-kv button{display:grid;gap:.18em;justify-items:start;padding:.45em .6em;border-radius:.6em;border:1px solid #d5d9ea;background:#fff;color:var(--tc-deep);cursor:pointer;font:650 .86em/1.15 var(--tc-f)}
+.tc3-kv button b{font-size:1.42em;font-weight:800;line-height:1;color:var(--tc-ind)}
+.tc3-kv button:hover{border-color:var(--tc-ind)}
+.tc3-kv button[aria-pressed=true]{background:var(--tc-ind);border-color:var(--tc-ind);color:#fff}.tc3-kv button[aria-pressed=true] b{color:#fff}
+.tc3-kf{display:grid;gap:.25em;background:#eef0fd;border-left:.28em solid var(--tc-ind);border-radius:0 .6em .6em 0;padding:.5em .7em;line-height:1.35}
+.tc3-kf b{color:var(--tc-deep);font-size:1.02em}.tc3-kf span{font-size:.9em;color:#34385c}
+.tc3-ks button i{background:#17153f;color:#fff}
+.tc3-ks button.it i{background:#c2410c}
+.tc3-ks button span{flex:1;min-width:0}
+.tc3-ks button u{display:inline-block;text-decoration:none;font-size:.82em;font-weight:800;color:#a8360a;margin-left:.3em}
+.tc3-ks button em{flex:none;font-style:normal;font-weight:650;color:var(--tc-muted);font-size:.93em;font-variant-numeric:tabular-nums}
+.tc3-ks button.off{opacity:.42}
+.tc3-ks button.on i{background:#fff;color:#17153f}.tc3-ks button.on em,.tc3-ks button.on u{color:#fff}
+.tc3-ks .tc3-in-t{margin:.25em 0 .35em}.tc3-ks .tc3-in-t small{color:#c9cdf0;font-size:.92em}
+.tc3-in-s button:focus-visible,.tc3-kv button:focus-visible,.tc3-in-b:focus-visible{outline:.16em solid #0ea5c6;outline-offset:.1em}
+.tc3.kpiview .tc3-guide,.tc3.kpiview .tc3-lay,.tc3.kpiview .tc3-layer-hint,.tc3.kpiview .tc3-cap{display:none}
+.tc3.sm .tc3-in.tc3-kpi,.tc3.narrow .tc3-in.tc3-kpi,.pocket .tc3 .tc3-in.tc3-kpi{top:auto;width:auto;max-width:none;height:46%}
+.tc3.sm.kpiview .tc3-layers,.tc3.narrow.kpiview .tc3-layers,.pocket .tc3.kpiview .tc3-layers{display:none}

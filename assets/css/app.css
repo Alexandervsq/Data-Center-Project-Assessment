@@ -460,7 +460,7 @@ ul.li { padding-left: 20px; display: grid; gap: 6px; font-size: .88rem; }
 
 /* ------------------------------------------------------------------ v4: CCEPC brand bar (light, logo colours) */
 :root { --ccepc-teal: #07A4AF; --ccepc-blue: #016EB1; --ccepc-ink: #2B2D35; }
-.credit { background: #1E2430; color: #CFEFF2; }
+.credit { background: #1E2430; color: #CFEFF2; font-size: .88rem; line-height: 1.4; padding: 7px 14px; }
 .credit b { color: #7FD9DF; }
 .head .bar { background: linear-gradient(90deg, #FFFFFF 0%, #FFFFFF 38%, #F1FAFB 70%, #E3F4F6 100%); border-bottom: 3px solid transparent; border-image: linear-gradient(90deg, var(--ccepc-teal), var(--ccepc-blue)) 1; padding-top: 10px; padding-bottom: 10px; }
 .brand { gap: 14px; }
@@ -531,3 +531,8 @@ html.sld-lock { overflow: hidden; }
 .review-notes summary{font-weight:700;color:#233f67;cursor:pointer}
 .review-notes details div{margin:.4rem 0}
 .review-notes a{display:inline-block;margin:.1rem 1.1rem .12rem 0;color:#274bc0;font-weight:650}
+
+/* KPIs to ISO/IEC 30134 (site v4.6) */
+sub { font-size: .72em; line-height: 0; }
+.mono { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; }
+.f label .u { font-style: normal; text-transform: none; }   /* units keep their capitals: kWh, MW, CO₂e */

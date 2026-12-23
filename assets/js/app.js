@@ -29,6 +29,7 @@
     coins: '<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/>', calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
     alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>', sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
     cards: '<path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/>',
+    chart: '<path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 6-6"/>',
     sld: '<path d="M12 2v4M7 6h10M12 6v3"/><path d="m10.5 9 3 3M12 12v3"/><circle cx="12" cy="16.5" r="1.5"/><path d="M4 21h16M8 18v3M16 18v3M12 18v3"/>'
   };
   function ic(n) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (IP[n] || '') + '</svg>'; }
@@ -105,6 +106,7 @@
               ['equip', 'cpu', 'Equipment & Racks', '设备与机柜'], ['know', 'book', 'Knowledge Base', '知识库'], ['std', 'scale', 'Standards & Regulations', '标准与法规'],
               ['gloss', 'list', 'Glossary', '术语表'], ['about', 'info', 'About', '关于']];
   function renderHeader() {
+    $('.credit').innerHTML = I18N.lang() === 'zh' ? '由 <b>乔书亚 Alexander</b> 荣誉呈献 — 都市环保印尼公司 | CCEPC Indonesia' : 'proudly presented by <b>乔书亚 Alexander</b> — CCEPC Indonesia | 都市环保印尼公司';
     $('#brandTitle').innerHTML = L('Data Center Project Assessment', '数据中心项目评估');
     $('#brandSub').innerHTML = L('Indonesia | Planning | Feasibility | Proposal report', '印度尼西亚·规划·可行性·建议书');
     $('#langs').innerHTML = I18N.switcher();
@@ -143,7 +145,7 @@
       '<button type="button" class="btn big" data-go="sim">' + ic('play') + L('Start Project Technology Simulation', '开始项目技术模拟') + '</button></div>' +
       '<div class="startc as"><div class="sc-top"><div class="ficon">' + ic('gauge') + '</div><div><div class="sc-k">' + L('Plan & evaluate', '规划与评估') + '</div><h3>' + L('Project Assessment', '项目评估') + '</h3></div></div>' +
       '<p>' + L('Assess a specific data center project in Indonesia. Enter the essentials — every other parameter is proposed from references and standards with its reasoning, and you can override any of them. Export the proposal as Word, Excel or PDF.', '评估印尼的具体数据中心项目。输入关键信息——其余参数均依据参考与标准自动提出并附依据，且可随时修改。可将建议书导出为Word、Excel或PDF。') + '</p>' +
-      '<ul class="sc-li"><li>' + L('5 input steps | 13 result pages | proposal report', '5个输入步骤 | 13个结果页面 | 项目建议书') + '</li><li>' + L(nArch + ' benchmark designs to view or use as templates, ' + nReal + ' real projects', nArch + '个可查看或用作模板的基准设计，' + nReal + '个真实项目') + '</li><li>' + L('Multi-project workspace saved in your browser', '多项目工作区，保存在浏览器中') + '</li></ul>' +
+      '<ul class="sc-li"><li>' + L('5 input steps | 14 result pages | proposal report', '5个输入步骤 | 14个结果页面 | 项目建议书') + '</li><li>' + L(nArch + ' benchmark designs to view or use as templates, ' + nReal + ' real projects', nArch + '个可查看或用作模板的基准设计，' + nReal + '个真实项目') + '</li><li>' + L('Multi-project workspace saved in your browser', '多项目工作区，保存在浏览器中') + '</li></ul>' +
       '<div class="sc-sys"><button type="button" class="chip cyan" data-go="assess/library">' + L('Reference library', '参考项目库') + '</button><button type="button" class="chip cyan" data-go="assess/projects">' + L('My projects', '我的项目') + ' (' + DBS.projects.length + ')</button></div>' +
       '<button type="button" class="btn big cyan" data-go="assess">' + ic('play') + L('Start Project Assessment', '开始项目评估') + '</button></div></div>';
     var feats = [
@@ -224,7 +226,15 @@
     { n: 4, en: 'Cooling & sustainability', zh: '制冷与可持续', f: [
       { k: 'cooling', t: 'select', en: 'Cooling technology', zh: '制冷技术', full: 1, opts: function () { return DB.cooling.map(function (c) { return [c.id, c.en, c.zh]; }); } },
       { k: 'targetPUE', t: 'num', en: 'Target annual PUE', zh: '目标年均PUE', step: 0.01 },
-      { k: 'renewable', t: 'num', en: 'Renewable energy share (%)', zh: '可再生能源占比（%）', step: 5 }
+      { k: 'renewable', t: 'num', en: 'Renewable energy share (%)', zh: '可再生能源占比（%）', step: 5 },
+      { k: 'pueCat', t: 'seg', en: 'Where IT energy is metered (PUE category)', zh: 'IT电量计量位置（PUE类别）', full: 1, opts: [['1', '1 | UPS output', '1 | UPS输出端'], ['2', '2 | PDU or busway', '2 | PDU或母线'], ['3', '3 | Rack PDU', '3 | 机架PDU']] },
+      { k: 'pvKWp', t: 'num', en: 'On-site solar (kWp)', zh: '现场光伏（kWp）', step: 100 },
+      { k: 'gridEF', t: 'num', en: 'Grid emissions (kg CO₂e/kWh)', zh: '电网排放因子（kg CO₂e/kWh）', step: 0.01 },
+      { k: 'erfPct', t: 'num', en: 'Heat reused off site (%)', zh: '场外再利用热量（%）', step: 1 },
+      { k: 'waterReuse', t: 'num', en: 'Water reused off site (%)', zh: '外送回用水（%）', step: 5 },
+      { k: 'ewif', t: 'num', en: 'Grid water (m³/MWh)', zh: '发电用水系数（m³/MWh）', step: 0.1 },
+      { k: 'iteuSv', t: 'num', en: 'Average server CPU use (%)', zh: '服务器平均CPU利用率（%）', step: 5 },
+      { k: 'iteeSv', t: 'num', en: 'Server score (per kW)', zh: '服务器能效得分（每kW）', step: 1 }
     ] },
     { n: 5, en: 'Commercial & financial', zh: '商业与财务', f: [
       { k: 'tariffIDR', t: 'num', en: 'PLN electricity tariff (Rp/kWh) — owner input', zh: 'PLN电价（印尼盾/kWh）——业主输入', step: 1, full: 1 },
@@ -263,7 +273,7 @@
   function whyLine(k) { var x = S.x; if (!AUTO[k] || !x || !x.why[k]) return ''; var t = Lt(x.why[k][0], x.why[k][1]); return '<div class="why" title="' + esc(t) + '">' + esc(t) + '</div>'; }
   function fieldHTML(f, p) {
     var hid = f.show && !f.show(p) ? ' hidden' : '';
-    var lab = f.en ? '<label for="in-' + f.k + '"><span>' + L(f.en, f.zh) + '</span>' + badge(f.k) + '</label>' : '';
+    var lab = f.en ? '<label for="in-' + f.k + '"><span>' + L(f.en, f.zh).replace(/[(（][^()（）]*[)）]/g, '<i class="u">$&</i>') + '</span>' + badge(f.k) + '</label>' : '';
     var hint = f.hint ? '<div class="hint">' + L(f.hint[0], f.hint[1]) + '</div>' : '';
     var v = f.k === 'prov' ? E.loc(p.loc).prov : p[f.k], html = '';
     if (f.t === 'text') html = '<input type="text" id="in-' + f.k + '" data-k="' + f.k + '" value="' + esc(v) + '">';
@@ -281,25 +291,26 @@
     return '<div class="f' + (f.full ? ' full' : '') + hid + (AUTO[f.k] && inp().ov && inp().ov[f.k] ? ' isman' : '') + '">' + lab + html + hint + whyLine(f.k) + '</div>';
   }
   /* ============================================================ ASSESSMENT — workspace, navigation and pages
-   * Sidebar sub-menu: Workspace (projects, reference library) | Inputs (5 steps) | Results (13 pages) | Report (export).
+   * Sidebar sub-menu: Workspace (projects, reference library) | Inputs (5 steps) | Results (14 pages) | Report (export).
    * A reference benchmark can be viewed read-only ("example") or copied into the workspace as an editable template. */
   var STEP_D = [
     ['Name the project and choose the province and location — this sets the climate, PLN grid, land, water, wages and hazards — then the facility type and workload criticality.', '命名项目并选择省份与地点——由此确定气候、PLN电网、土地、水、工资及灾害——再选择设施类型与业务关键程度。'],
     ['Size the IT load, choose the standard and high-density rack platforms, the cabinet range and the construction phasing.', '确定IT负载规模，选择标准及高密度机柜平台、机柜系列与建设分期。'],
     ['Tier level, generator fuel and UPS autonomy, battery chemistry and the battery energy storage system (BESS).', 'Tier等级、发电机燃油与UPS后备时间、电池类型及电池储能系统（BESS）。'],
-    ['Cooling technology (proposed by the weighted decision matrix), the annual PUE target and the renewable share.', '制冷技术（由加权决策矩阵提出）、年均PUE目标及可再生能源占比。'],
+    ['Cooling technology (proposed by the weighted decision matrix), the annual PUE target, the renewable share and the inputs of the ISO/IEC 30134 performance KPIs.', '制冷技术（由加权决策矩阵提出）、年均PUE目标、可再生能源占比，以及ISO/IEC 30134性能指标的输入参数。'],
     ['PLN tariff, exchange rate, business case, prices and the financial assumptions behind IRR / TCO.', 'PLN电价、汇率、商业模式、价格及IRR/TCO的财务假设。']
   ];
-  var RTABS = [['sum', 'Summary', '摘要'], ['site', 'Site & region', '场地与区域'], ['it', 'IT & racks', 'IT与机柜'], ['el', 'Resilience & power', '韧性与供电'], ['me', 'Cooling', '制冷'],
+  var RTABS = [['sum', 'Summary', '摘要'], ['site', 'Site & region', '场地与区域'], ['it', 'IT & racks', 'IT与机柜'], ['el', 'Resilience & power', '韧性与供电'], ['me', 'Cooling', '制冷'], ['kpi', 'Performance KPIs', '性能指标'],
                ['sp', 'Building & space', '建筑与空间'], ['fs', 'Fire | security | monitoring', '消防·安防·监控'], ['boq', 'Equipment list', '设备清单'], ['fin', 'Cost & finance', '投资与财务'],
                ['sch', 'Schedule & staffing', '进度与人员'], ['risk', 'Risks', '风险'], ['std', 'Permits & standards', '许可与标准'], ['reg', 'Parameter register', '参数登记']];
-  var RIC = { sum: 'gauge', site: 'map', it: 'server', el: 'bolt', me: 'snow', sp: 'building', fs: 'shield', boq: 'list', fin: 'coins', sch: 'calendar', risk: 'alert', std: 'scale', reg: 'sliders' };
+  var RIC = { sum: 'gauge', site: 'map', it: 'server', el: 'bolt', me: 'snow', kpi: 'chart', sp: 'building', fs: 'shield', boq: 'list', fin: 'coins', sch: 'calendar', risk: 'alert', std: 'scale', reg: 'sliders' };
   var RDESC = {
     sum: ['Key figures, main requirements, top risks and similar reference projects.', '关键指标、主要要求、主要风险及相似参考项目。'],
     site: ['Location profile, utilities, costs, labour and the site-area check.', '地点概况、公用设施、成本、人工及用地核查。'],
     it: ['Rack platforms, densities, GPUs, cabinet selection and a platform comparison.', '机柜平台、功率密度、GPU、机柜选型及平台比较。'],
     el: ['Tier and standards, the critical power chain, the single-line diagram (view and PDF), electrical sizing, backup autonomy and BESS.', '等级与标准、关键供电链、单线图（查看及PDF）、电气容量、后备时间及储能。'],
     me: ['Cooling decision matrix, selected design and reasoning, plant sizing, PUE, WUE and renewables.', '制冷决策矩阵、选定方案及依据、设备容量、PUE、WUE及可再生能源。'],
+    kpi: ['PUE, cooling efficiency, water, carbon, renewable energy and heat reuse to ISO/IEC 30134, with the measuring points and the guarantee values.', '按ISO/IEC 30134给出PUE、制冷效率、用水、碳排放、可再生能源及热回收，并列出测点与保证值。'],
     sp: ['Building areas, structure, floor loading and the site requirement.', '建筑面积、结构、楼面荷载及用地需求。'],
     fs: ['Fire protection and suppression, security layers and monitoring points.', '消防与灭火、安防层级及监控点位。'],
     boq: ['Major and secondary equipment with planning quantities — each linked to its specification & TPG.', '主要及次要设备及规划数量——均链接至技术规范及TPG。'],
@@ -401,7 +412,7 @@
   }
 
   function pageResult(id) {
-    var panels = { sum: pSummary, site: pSite, it: pIT, el: pPower, me: pCooling, sp: pSpace, fs: pFS, boq: pBOQ, fin: pFin, sch: pSched, risk: pRisk, std: pStd, reg: pReg };
+    var panels = { sum: pSummary, site: pSite, it: pIT, el: pPower, me: pCooling, kpi: pKPI, sp: pSpace, fs: pFS, boq: pBOQ, fin: pFin, sch: pSched, risk: pRisk, std: pStd, reg: pReg };
     var ids = RTABS.map(function (t) { return t[0]; }), i = ids.indexOf(id), t = RTABS[i], prev = RTABS[i - 1], next = RTABS[i + 1];
     return phead(t[1], t[2], RDESC[id][0], RDESC[id][1], '<span class="pnum">' + (i + 1) + ' / ' + RTABS.length + '</span>') +
       '<div class="rpanel">' + panels[id](S.x) + '</div>' + pager(prev, next || ['export', 'Export proposal report', '导出项目建议书']);
@@ -499,16 +510,16 @@
   }
   function pageExport() {
     var r = curRef();
-    var h = phead('Export proposal report', '导出项目建议书', 'The proposal covers every result page — summary, site, IT, power, cooling, building, fire | security | monitoring, equipment, cost & finance, schedule, risks, permits & standards and the parameter register. Amounts use the currency selected above (' + S.cur + ').',
-      '建议书涵盖全部结果页面——摘要、场地、IT、供电、制冷、建筑、消防·安防·监控、设备、投资与财务、进度、风险、许可与标准及参数登记。金额采用上方所选货币（' + S.cur + '）。');
+    var h = phead('Export proposal report', '导出项目建议书', 'The proposal covers every result page — summary, site, IT, power, cooling, performance KPIs, building, fire | security | monitoring, equipment, cost & finance, schedule, risks, permits & standards and the parameter register. Amounts use the currency selected above (' + S.cur + ').',
+      '建议书涵盖全部结果页面——摘要、场地、IT、供电、制冷、性能指标、建筑、消防·安防·监控、设备、投资与财务、进度、风险、许可与标准及参数登记。金额采用上方所选货币（' + S.cur + '）。');
     if (r) h += '<div class="whybox" style="margin-bottom:14px">' + L('This is a read-only example. Its report can be exported as it is; use it as a template to edit the values first.', '此为只读示例，可直接导出其报告；如需修改参数，请先用作模板。') + '</div>';
     h += '<div class="grid g3">' + [['file', '#2b579a', 'Word report (.docx)', 'Word报告（.docx）', 'Complete proposal with all sections, tables, diagrams and the parameter register — ready to edit.', '完整建议书，含全部章节、表格、图示及参数登记——可直接编辑。', 'docx'],
-      ['grid', '#217346', 'Excel workbook (.xlsx)', 'Excel工作簿（.xlsx）', 'Summary, parameters, equipment, CAPEX / OPEX, cash flow, schedule and risks on separate sheets.', '摘要、参数、设备、投资/运营成本、现金流、进度及风险分表列示。', 'xlsx'],
+      ['grid', '#217346', 'Excel workbook (.xlsx)', 'Excel工作簿（.xlsx）', 'Summary, parameters, performance KPIs, equipment, CAPEX / OPEX, cash flow, schedule and risks on separate sheets, plus a KPI log for the monthly meter readings.', '摘要、参数、性能指标、设备、投资/运营成本、现金流、进度及风险分表列示，并附用于每月表计读数的指标台账。', 'xlsx'],
       ['sld', '#1B7F2A', 'Single-line diagram (.pdf)', '单线图（.pdf）', 'Integrated single-line diagram (A2–A0 by size of the design, HV → MV → LV) plus the equipment and rating schedule.', '综合单线图（按设计规模A2–A0，高压→中压→低压）及设备与额定参数表。', 'sldpdf'],
       ['sld', '#7a4b00', 'Single-line diagram (.dwg)', '单线图（.dwg）', 'The same two sheets as an AutoCAD drawing (DWG 2000, 1:1 mm): each sheet is a block you can edit with BEDIT, the title block carries attributes.', '同样两张图的AutoCAD图纸（DWG 2000，1:1毫米）：每张图为可用BEDIT编辑的块，图签为属性块。', 'slddwg'],
       ['print', '#b42318', 'PDF (print)', 'PDF（打印）', 'Printable report in a new window — choose “Save as PDF” in the print dialog.', '在新窗口打开可打印报告——在打印对话框中选择“另存为PDF”。', 'pdf']].map(function (e) {
         return '<div class="card exp-card"><div class="ficon" style="background:' + e[1] + '">' + ic(e[0]) + '</div><h3>' + L(e[2], e[3]) + '</h3><div class="small muted">' + L(e[4], e[5]) + '</div><button type="button" class="btn" data-act="' + e[6] + '">' + ic('download') + L('Export', '导出') + '</button></div>'; }).join('') + '</div>';
-    h += '<div class="grid g2"><div class="card">' + ptitle('Data files', '数据文件') + '<div class="row" style="gap:8px"><button type="button" class="btn ghost" data-act="json">' + ic('download') + L('Project file (.json)', '项目文件（.json）') + '</button><button type="button" class="btn ghost" data-act="csv">' + ic('download') + L('Equipment list (.csv)', '设备清单（.csv）') + '</button><button type="button" class="btn ghost" data-act="fincsv">' + ic('download') + L('Cash flow (.csv)', '现金流（.csv）') + '</button></div>' +
+    h += '<div class="grid g2"><div class="card">' + ptitle('Data files', '数据文件') + '<div class="row" style="gap:8px"><button type="button" class="btn ghost" data-act="json">' + ic('download') + L('Project file (.json)', '项目文件（.json）') + '</button><button type="button" class="btn ghost" data-act="csv">' + ic('download') + L('Equipment list (.csv)', '设备清单（.csv）') + '</button><button type="button" class="btn ghost" data-act="fincsv">' + ic('download') + L('Cash flow (.csv)', '现金流（.csv）') + '</button><button type="button" class="btn ghost" data-act="kpicsv">' + ic('download') + L('Performance KPIs (.csv)', '性能指标（.csv）') + '</button></div>' +
       '<div class="small muted" style="margin-top:10px">' + L('A project file can be imported again under My projects, or shared with colleagues.', '项目文件可在“我的项目”中重新导入，或与同事共享。') + '</div></div>' +
       '<div class="card">' + ptitle('Report contents', '报告内容') + '<ol class="toc">' + RTABS.map(function (t) { return '<li><button type="button" data-sub="' + t[0] + '">' + L(t[1], t[2]) + '</button></li>'; }).join('') + '</ol></div></div>';
     return h;
@@ -523,7 +534,7 @@
     if (k === 'prov') { var pr = find(DB.idProvinces, v); i.loc = pr.locs[0].id; }
     else {
       if (f && (f.t === 'num')) v = v === '' ? 0 : parseFloat(v);
-      if (['rackW', 'rackD', 'rackU', 'fuelH', 'upsMin', 'bessH', 'tier'].indexOf(k) >= 0) v = parseFloat(v);
+      if (['rackW', 'rackD', 'rackU', 'fuelH', 'upsMin', 'bessH', 'tier', 'pueCat'].indexOf(k) >= 0) v = parseFloat(v);
       i[k] = v;
       if (AUTO[k]) { i.ov = i.ov || {}; i.ov[k] = true; }
       if (k === 'name') { active().name = v || 'Untitled'; }
@@ -644,6 +655,7 @@
       if (a === 'sldref' && window.DCSLD) { var rr = find(DB.references, id), rx = resolveRef(rr); window.DCSLD.open(rx, sldOpt(rr, rx)); return; }
       if (a === 'csv') exportBOQ();
       if (a === 'fincsv') exportFin();
+      if (a === 'kpicsv') download(safeName(curName()) + '_KPI_ISO-IEC-30134.csv', csv(window.DCKPI.csvRows(S.x.R)), 'text/csv;charset=utf-8');
       if (a === 'eq') { S.eq.sel = id; S.eqTab = 'eq'; renderEquip(); show('equip'); }
       if (a === 'plat') { S.eqTab = 'plat'; renderEquip(); show('equip'); }
     });
@@ -672,6 +684,14 @@
   function reqRow(r) { var c = CAT[r.cat] || CAT.GEN; return '<div class="req"><span class="tag" style="background:' + c[2] + '">' + L(c[0], c[1]) + '</span><div>' + L(r.en, r.zh) + '</div></div>'; }
   function riskRow(r) { return '<div class="risk"><span class="lv ' + r.lv + '">' + r.lv + '</span><div><div>' + L(r.en, r.zh) + '</div><div class="mit">' + Lp(r.m) + '</div></div></div>'; }
 
+  /* performance KPIs to ISO/IEC 30134 (assets/js/kpi.js) */
+  function pKPI(x) { return window.DCKPI.page(x, { tile: tile, kv: kv, ptitle: ptitle, why: why, eqLinks: eqLinks }); }
+  function kpiStrip(x) {
+    var K = window.DCKPI, k = K.compute(x.R);
+    return '<div class="card">' + ptitle('Performance KPIs to ISO/IEC 30134', '性能指标（ISO/IEC 30134）', '<button class="btn small ghost" data-rtab="kpi">' + L('Details →', '详情 →') + '</button>') + '<div class="row" style="gap:8px">' +
+      K.statement(x.R, k).filter(function (r) { return ['PUE', 'CER', 'WUE1', 'CUE1', 'REF', 'ERF'].indexOf(r.id) >= 0; }).map(function (r) { return '<span class="chip ind" style="font-size:.84rem" title="' + esc(Lt(r.name[0], r.name[1])) + '"><span>' + K.sub(r.sym) + ' ' + F(r.v, r.d) + '</span>' + (r.unit !== '–' ? ' <span class="muted" style="font-weight:600">' + esc(r.unit) + '</span>' : '') + '</span>'; }).join('') + '</div>' +
+      '<div class="small muted" style="margin-top:8px">' + L('Design values at ' + k.load + ' % IT load, IT energy read at the ' + K.CATN[k.cat][0] + '.', 'IT负载' + k.load + '%的设计值，IT电量在' + K.CATN[k.cat][1] + '计量。') + '</div></div>';
+  }
   function pSummary(x) {
     var R = x.R, c = R.cap, f = R.fin, p = x.p;
     var finTile = p.revModel === 'lease'
@@ -691,6 +711,7 @@
       tile(F(R.opex.co2t / 1000, 1), 'kt CO₂e', 'Scope-2 emissions', '范围二排放', L('renewable ', '可再生 ') + p.renewable + '%', '#16a34a') + '</div>';
     html += '<div class="grid g2"><div class="card">' + ptitle('Key requirements', '关键要求') + R.reqs.slice(0, 8).map(reqRow).join('') + '<div style="margin-top:8px"><button class="btn small ghost" data-rtab="el">' + L('Details →', '详情 →') + '</button></div></div>' +
       '<div class="card">' + ptitle('Top risks', '主要风险') + R.risks.slice(0, 5).map(riskRow).join('') + '<div style="margin-top:8px"><button class="btn small ghost" data-rtab="risk">' + L('Risk register →', '风险登记册 →') + '</button></div></div></div>';
+    html += kpiStrip(x);
     html += benchReal(x);
     html += '<div class="card">' + ptitle('Similar reference projects', '相似参考项目') + '<div class="grid g4">' + R.similar.map(refMini).join('') + '</div></div>';
     return html;
@@ -846,7 +867,8 @@
     rows.push(['Water use', '用水', F(me.waterDay) + ' m³/' + L('day', '日') + ' | ' + L('storage ', '储水 ') + F(me.waterStore) + ' m³']);
     html += '<div class="grid g2"><div class="card">' + ptitle('Cooling plant sizing', '制冷设备容量') + kv(rows) + '</div><div class="card">' + ptitle('Efficiency & sustainability', '能效与可持续') +
       C.stackBar([{ label: 'IT', html: 'IT', value: 1, color: '#c7d2fe' }, { label: 'Cooling', html: L('Cooling', '制冷'), value: R.eff.mech, color: '#0ea5c6' }, { label: 'Electrical', html: L('Electrical losses', '电气损耗'), value: R.eff.elec, color: '#f2a93b' }, { label: 'Other', html: L('Lighting & other', '照明及其他'), value: R.eff.misc, color: '#7c3aed' }], { dec: 3, h: 36 }) +
-      kv([['Annual PUE / design day', '年均/设计日PUE', F(R.eff.pue, 2) + ' / ' + F(R.eff.puePeak, 2)], ['Target PUE', '目标PUE', F(p.targetPUE, 2)], ['WUE', 'WUE', F(R.eff.wue, 2) + ' L/kWh'], ['Renewable share / REC cost', '可再生占比/绿证成本', p.renewable + '% | ' + money(R.opex.rec) + L('/yr', '/年')], ['Scope-2 emissions', '范围二排放', F(R.opex.co2t) + ' tCO₂e/' + L('yr', '年')]]) +
+      kv([['Annual PUE / design day', '年均/设计日PUE', F(R.eff.pue, 2) + ' / ' + F(R.eff.puePeak, 2)], ['Target PUE', '目标PUE', F(p.targetPUE, 2)], ['WUE', 'WUE', F(R.eff.wue, 2) + ' L/kWh'], ['Renewable share / REC cost', '可再生占比/绿证成本', F(R.opex.ref * 100) + '% | ' + money(R.opex.rec) + L('/yr', '/年')], ['Scope-2 emissions', '范围二排放', F(R.opex.co2t) + ' tCO₂e/' + L('yr', '年')]]) +
+      '<div style="margin-top:8px"><button class="btn small ghost" data-rtab="kpi">' + L('CER, CUE and the measuring points →', 'CER、CUE及测点布置 →') + '</button></div>' +
       '<h4>' + L('Target PUE basis', '目标PUE依据') + '</h4>' + why('targetPUE') + '<h4>' + L('Renewable share basis', '可再生能源依据') + '</h4>' + why('renewable') + '</div></div>';
     return html + eqLinks(R.boq.filter(function (b) { return b.sys === 'ME'; }).map(function (b) { return b.id; }));
   }
@@ -864,8 +886,8 @@
     var R = x.R, fs = R.fs, p = x.p;
     return '<div class="grid g2"><div class="card">' + ptitle('Fire protection', '消防') + kv([['Suppression strategy', '灭火策略', Lp(fs.suppression)], ['Gas zones (≤ 800 m²)', '气体分区（≤800 m²）', fs.gasZones ? fs.gasZones + ' | ≈ ' + F(fs.agentKg) + ' kg' : L('n/a', '不适用')],
       ['Aspirating smoke detectors', '吸气式烟雾探测器', F(fs.asd)], ['Pre-action zones', '预作用分区', Math.max(1, R.sp.halls)], ['Battery / BESS rooms', '电池/储能', (p.battery === 'LI' || R.el.bess) ? L('Off-gas detection, NFPA 855 separation', '逸出气体探测、NFPA 855间距') : L('VRLA ventilation', '铅酸通风')]]) + '</div>' +
-      '<div class="card">' + ptitle('Security & monitoring', '安防与监控') + kv([['Security layers', '安防层级', fs.securityLayers], ['Access-controlled doors', '门禁门数', '≈ ' + F(fs.readers)], ['CCTV cameras', '摄像机', '≈ ' + F(fs.cams) + ' (≥ 90 ' + L('days', '天') + ')'], ['BMS points', 'BMS点位', '≈ ' + F(fs.bmsPts)], ['EPMS meters', 'EPMS表计', '≈ ' + F(fs.meters)]]) + '</div></div>' +
-      eqLinks(['FP-01', 'FP-02', 'FP-03', 'FP-05', 'FP-07', 'FP-08', 'SC-01', 'SC-02', 'MC-01', 'MC-02', 'MC-03']);
+      '<div class="card">' + ptitle('Security & monitoring', '安防与监控') + kv([['Security layers', '安防层级', fs.securityLayers], ['Access-controlled doors', '门禁门数', '≈ ' + F(fs.readers)], ['CCTV cameras', '摄像机', '≈ ' + F(fs.cams) + ' (≥ 90 ' + L('days', '天') + ')'], ['BMS points', 'BMS点位', '≈ ' + F(fs.bmsPts)], ['EPMS meters', 'EPMS表计', '≈ ' + F(fs.meters)], ['KPI metering (ISO/IEC 30134)', '指标计量（ISO/IEC 30134）', L('PUE category ' + p.pueCat, 'PUE类别' + p.pueCat) + ' <button class="btn small ghost" data-rtab="kpi">' + L('Measuring points →', '测点布置 →') + '</button>']]) + '</div></div>' +
+      eqLinks(['FP-01', 'FP-02', 'FP-03', 'FP-05', 'FP-07', 'FP-08', 'SC-01', 'SC-02', 'MC-01', 'MC-02', 'MC-03', 'MC-06']);
   }
   function pBOQ(x) {
     var R = x.R;
@@ -1201,12 +1223,12 @@
   }
   function renderKnow() {
     var toc = [['docs', 'Companion documents', '配套文件'], ['what', 'What is a data center', '什么是数据中心'], ['types', 'Types & sizes', '类型与规模'], ['tiers', 'Tiers & redundancy', '等级与冗余'], ['spaces', 'Spaces', '功能区'], ['power', 'Power chain', '供电链'], ['sub', 'Substations by voltage', '各电压等级变电站'],
-               ['cool', 'Cooling', '制冷'], ['cooleq', 'Cooling equipment & efficiency', '制冷设备与能效'], ['id', 'Indonesia context', '印尼背景'], ['life', 'Project lifecycle', '项目生命周期'], ['cx', 'Commissioning', '调试'], ['feas', 'Feasibility checklist', '可行性清单']];
+               ['cool', 'Cooling', '制冷'], ['cooleq', 'Cooling equipment & efficiency', '制冷设备与能效'], ['kpi', 'KPIs: ISO/IEC 30134', '性能指标：ISO/IEC 30134'], ['id', 'Indonesia context', '印尼背景'], ['life', 'Project lifecycle', '项目生命周期'], ['cx', 'Commissioning', '调试'], ['feas', 'Feasibility checklist', '可行性清单']];
     var html = '<h2 class="sec">' + L('Knowledge base', '知识库') + '</h2><div class="sec-sub">' + L('Essentials of data center design and delivery, with the companion presentation and technical specification.', '数据中心设计与交付要点，附配套演示文稿及技术规范书。') + '</div>' +
       '<div class="row" style="gap:6px;margin-bottom:14px">' + toc.map(function (t) { return '<a class="chip ind" style="text-decoration:none" href="#k-' + t[0] + '" data-anchor="k-' + t[0] + '">' + L(t[1], t[2]) + '</a>'; }).join('') + '</div>';
     var KD = DB.kbDocs || { rev: '–', slides: '–', pages: '–', date: '' };   /* written by 0. Source Scripts/build-docs.ps1 */
     html += kSection('docs', 'Companion knowledge documents', '配套知识文件', reviewNotes() + '<div class="grid g2"><div class="docbox"><div class="ficon" style="background:#f0544f">' + ic('file') + '</div><div style="flex:1"><h4 style="margin-top:0">' + L('Data Center Knowledge Base — presentation', '数据中心知识库——演示文稿') + '</h4><div class="small muted">' + L(KD.slides + ' bilingual slides (Rev. ' + KD.rev + ', ' + KD.date + '): types, tiers, spaces, power, cooling, IT, safety, lifecycle, cost — plus project development 2026: PLN connection solution, platforms, how racks / GPU systems / PDUs are counted, liquid cooling, BESS, CAPEX / OPEX, returns, schedule, permits, risks, real-project parameters by facility type, linked-parameter rules and the connected design.', KD.slides + '页中英双语（Rev. ' + KD.rev + '，' + KD.date + '）：类型、等级、功能区、电力、制冷、IT、安全、生命周期、投资——另含2026项目开发：PLN接入方案、平台、机柜/GPU系统/PDU计数、液冷、储能、投资/运营成本、回报、进度、许可、风险、按设施类型的真实项目参数、联动参数规则及关联设计。') + '</div><a class="btn small" style="margin-top:8px" href="downloads/Data%20Center%20Knowledge%20Base%20(EN-ZH).pptx" download>' + ic('download') + 'PPTX</a></div></div>' +
-      '<div class="docbox"><div class="ficon" style="background:#3f3cbb">' + ic('file') + '</div><div style="flex:1"><h4 style="margin-top:0">' + L('Technical Specification & TPG', '技术规范书及技术参数保证表') + '</h4><div class="small muted">' + L('Bilingual specification (Rev. ' + KD.rev + ', ' + KD.pages + ' pages) with ' + DB.equipment.length + ' equipment sections and TPG schedules, plus Part K: project development guidance (technical & commercial), IT counting rules, real-project parameters, the PLN connection solution with its assessment, the connected design and the PLN Grid Impact Study.', '中英双语规范（Rev. ' + KD.rev + '，' + KD.pages + '页），含' + DB.equipment.length + '个设备章节及TPG表，另含K部分：项目开发指南（技术与商业）、IT计数规则、真实项目参数、PLN接入方案及评估、关联设计及PLN电网影响研究。') + '</div><a class="btn small" style="margin-top:8px" href="downloads/Data%20Center%20Technical%20Specification%20%26%20TPG%20(EN-ZH).docx" download>' + ic('download') + 'DOCX</a></div></div></div>');
+      '<div class="docbox"><div class="ficon" style="background:#3f3cbb">' + ic('file') + '</div><div style="flex:1"><h4 style="margin-top:0">' + L('Technical Specification & TPG', '技术规范书及技术参数保证表') + '</h4><div class="small muted">' + L('Bilingual specification (Rev. ' + KD.rev + ', ' + KD.pages + ' pages) with ' + (KD.sections || DB.equipment.length) + ' equipment sections and TPG schedules, plus Part K: project development guidance (technical & commercial), IT counting rules, real-project parameters, the PLN connection solution with its assessment, the connected design and the PLN Grid Impact Study.', '中英双语规范（Rev. ' + KD.rev + '，' + KD.pages + '页），含' + (KD.sections || DB.equipment.length) + '个设备章节及TPG表，另含K部分：项目开发指南（技术与商业）、IT计数规则、真实项目参数、PLN接入方案及评估、关联设计及PLN电网影响研究。') + '</div><a class="btn small" style="margin-top:8px" href="downloads/Data%20Center%20Technical%20Specification%20%26%20TPG%20(EN-ZH).docx" download>' + ic('download') + 'DOCX</a></div></div></div>');
     html += kSection('what', 'What is a data center?', '什么是数据中心？', '<p>' + L('A data center is a purpose-built facility that houses IT equipment (servers, storage, network) and provides everything needed to run it continuously: conditioned power, cooling, connectivity, physical security and 24/7 operations. IT load (MW) is the basic unit of size; nearly every watt becomes heat.', '数据中心是容纳IT设备（服务器、存储、网络）的专用设施，并提供其持续运行所需的一切：稳定电力、制冷、网络连接、物理安全及7×24运维。IT负载（MW）是规模的基本单位；几乎每一瓦都变成热量。') + '</p>' +
       chainSVG([['Utility (PLN)', '市电（PLN）', '20 / 150 kV'], ['Power chain', '供电链', 'TX | UPS | GEN'], ['IT racks', 'IT机柜', 'kW → heat'], ['Cooling', '制冷', 'CRAH | CDU | chiller'], ['Atmosphere', '大气', 'tower / dry cooler']], ['#f2a93b', '#e39b1b', '#3f3cbb', '#0ea5c6', '#0b7f99']));
     html += kSection('types', 'Types of data centers and size classes', '数据中心类型与规模等级', '<div class="grid g4">' + DB.dcTypes.map(function (t) { return '<div class="card flat" style="margin:0"><h4 style="margin-top:0">' + L(t.en, t.zh) + '</h4><div class="small muted">' + Lp(t.d) + '</div><div class="row" style="margin-top:8px;gap:6px"><span class="chip cyan">' + t.dens[0] + '–' + t.dens[1] + ' kW/rack</span></div></div>'; }).join('') + '</div>' +
@@ -1220,6 +1242,7 @@
     html += kSection('cool', 'Cooling technologies, rack density and thermal envelope', '制冷技术、机柜密度与温度范围', '<div class="grid g2"><div><h4>' + L('Cooling technology by rack density (kW/rack)', '按机柜密度的制冷技术（kW/柜）') + '</h4>' + C.ranges([{ label: Lt('DX CRAC', '直膨精密空调'), a: 3, b: 10, color: '#8b8fbf' }, { label: Lt('CRAH / fan wall', '精密空调/风墙'), a: 5, b: 25, color: '#3f3cbb' }, { label: Lt('In-row', '列间空调'), a: 15, b: 40, color: '#7c3aed' }, { label: Lt('Rear-door HX', '背板换热'), a: 20, b: 75, color: '#0ea5c6' }, { label: Lt('Direct-to-chip', '冷板液冷'), a: 40, b: 200, color: '#f0544f' }, { label: Lt('Immersion', '浸没式'), a: 50, b: 200, color: '#f2a93b' }], 0, 200, '') + '</div>' +
       '<div><h4>' + L('ASHRAE inlet temperature classes (°C)', 'ASHRAE进风温度等级（°C）') + '</h4>' + C.ranges([{ label: Lt('Recommended', '推荐'), a: 18, b: 27, color: '#16a34a' }, { label: 'A1', a: 15, b: 32, color: '#0ea5c6' }, { label: 'A2', a: 10, b: 35, color: '#3f3cbb' }, { label: 'A3', a: 5, b: 40, color: '#7c3aed' }, { label: 'A4', a: 5, b: 45, color: '#8b8fbf' }, { label: Lt('H1 (high density)', 'H1（高密度）'), a: 15, b: 25, color: '#f0544f' }], 0, 50, '°') + '</div></div>');
     html += kSection('cooleq', 'Cooling equipment: efficiency parameters, chiller classes and instrumentation', '制冷设备：能效参数、冷机类型与仪表计量', coolEqSection());
+    html += kSection('kpi', 'Performance KPIs to ISO/IEC 30134: PUE, REF, ITEEsv, ITEUsv, ERF, CER, CUE and WUE', 'ISO/IEC 30134性能指标：PUE、REF、ITEEsv、ITEUsv、ERF、CER、CUE及WUE', window.DCKPI.kb());
     html += kSection('id', 'Indonesia context', '印尼背景', '<div class="grid g2"><div><h4>' + L('PLN grid systems', 'PLN电网') + '</h4><ul style="padding-left:20px">' + Object.keys(DB.idGrids).map(function (k) { var g0 = DB.idGrids[k]; return '<li><b>' + L(g0.en, g0.zh) + '</b> — ' + Lp(g0.d) + '</li>'; }).join('') + '</ul></div>' +
       '<div><h4>' + L('PLN base rates · Permen ESDM 7/2024', 'PLN基准电价 · 能矿部2024年第7号令') + '</h4><div class="tblw"><table class="t"><thead><tr><th>' + L('Class', '类别') + '</th><th class="r">LWBP Rp/kWh</th><th class="r">' + L('24/7 blended', '24/7加权') + '</th></tr></thead><tbody>' + DB.idTariffs.map(function (t) { return '<tr><td>' + L(t.en, t.zh) + '</td><td class="r">' + F(t.lwbp, 2) + '</td><td class="r">' + F(t.eff, 2) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
       '<p class="small muted" style="margin-top:6px">' + L('The price example uses 5 peak h/day, K = 1.4 for B-3 and I-3, and a flat load. Confirm tariffs and adjustments with PLN. Scenario inputs include REC ≈ Rp' + F(DB.idRec) + '/MWh; exchange rate ≈ Rp' + F(DB.idFx) + '/USD.', '示例按恒定负荷，B-3及I-3每日高峰5小时、K = 1.4。电价及调整请与PLN确认。情景假设绿证每MWh约' + F(DB.idRec) + '印尼盾；汇率约' + F(DB.idFx) + '印尼盾/美元。') + '</p></div></div>');
@@ -1232,12 +1255,12 @@
   /* ========================================================== STANDARDS, GLOSSARY, ABOUT */
   function renderStd() {
     var f = S.std, q = f.q.toLowerCase();
-    var list = DB.standards.filter(function (s) { return (f.r === 'all' || s.r === f.r) && (f.a === 'all' || s.a === f.a || (f.a === 'SUB' && s.station)) && (!q || (s.c + s.en + s.zh).toLowerCase().indexOf(q) >= 0); }).sort(function (a, b) { return (a.r === 'ID' ? 0 : 1) - (b.r === 'ID' ? 0 : 1); });
+    var list = DB.standards.filter(function (s) { return (f.r === 'all' || s.r === f.r) && (f.a === 'all' || s.a === f.a || (f.a === 'SUB' && s.station) || (f.a === 'KPI' && s.kpi)) && (!q || (s.c + s.en + s.zh).toLowerCase().indexOf(q) >= 0); }).sort(function (a, b) { return (a.r === 'ID' ? 0 : 1) - (b.r === 'ID' ? 0 : 1); });
     $('#view-std').innerHTML = '<h2 class="sec">' + L('Standards & regulations', '标准与法规') + '</h2><div class="sec-sub">' + L('Indonesian regulations and national standards first, then international, US, European, Chinese and Singapore references. Always verify the latest editions.', '优先列出印尼法规及国家标准，其次为国际、美国、欧洲、中国及新加坡参考。请始终核实最新版本。') + '</div>' +
       '<div class="filters"><input class="search" id="stdQ" placeholder="' + esc(Lt('Search code or topic…', '搜索规范或主题…')) + '" value="' + esc(f.q) + '"><select class="fsel" id="stdR"><option value="all">' + esc(Lt('All regions', '全部地区')) + '</option>' + Object.keys(REGN).map(function (k) { return '<option value="' + k + '"' + (f.r === k ? ' selected' : '') + '>' + esc(Lt(REGN[k][0], REGN[k][1])) + '</option>'; }).join('') + '</select>' +
-      '<select class="fsel" id="stdA"><option value="all">' + esc(Lt('All disciplines', '全部专业')) + '</option><option value="SUB"' + (f.a === 'SUB' ? ' selected' : '') + '>' + esc(Lt('Substations', '变电站')) + '</option>' + Object.keys(AREA).map(function (k) { return '<option value="' + k + '"' + (f.a === k ? ' selected' : '') + '>' + esc(Lt(AREA[k][0], AREA[k][1])) + '</option>'; }).join('') + '</select></div>' +
+      '<select class="fsel" id="stdA"><option value="all">' + esc(Lt('All disciplines', '全部专业')) + '</option><option value="SUB"' + (f.a === 'SUB' ? ' selected' : '') + '>' + esc(Lt('Substations', '变电站')) + '</option><option value="KPI"' + (f.a === 'KPI' ? ' selected' : '') + '>' + esc(Lt('KPIs (ISO/IEC 30134)', '性能指标（ISO/IEC 30134）')) + '</option>' + Object.keys(AREA).map(function (k) { return '<option value="' + k + '"' + (f.a === k ? ' selected' : '') + '>' + esc(Lt(AREA[k][0], AREA[k][1])) + '</option>'; }).join('') + '</select></div>' +
       '<div class="card" style="padding:0;overflow:hidden"><div class="tblw"><table class="t"><thead><tr><th>' + L('Code / regulation', '规范/法规') + '</th><th>' + L('Region', '地区') + '</th><th>' + L('Discipline', '专业') + '</th><th>' + L('Scope', '范围') + '</th></tr></thead><tbody>' +
-      list.map(function (s) { return '<tr><td><b>' + esc(s.c) + '</b>' + (s.url ? ' <a target="_blank" rel="noopener" href="' + esc(s.url) + '" title="' + esc(s.src || s.c) + '">↗</a>' : '') + (s.station ? '<div><span class="chip cyan">' + L('Substation', '变电站') + '</span>' + (s.unchecked ? ' <span class="chip amber">' + L('Ask PLN for the current edition', '向PLN索取现行版本') + '</span>' : '') + '</div>' : '') + '</td><td class="nowrap">' + L(REGN[s.r][0], REGN[s.r][1]) + '</td><td class="nowrap">' + L(AREA[s.a][0], AREA[s.a][1]) + '</td><td>' + L(s.en, s.zh) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+      list.map(function (s) { return '<tr><td><b>' + esc(s.c) + '</b>' + (s.url ? ' <a target="_blank" rel="noopener" href="' + esc(s.url) + '" title="' + esc(s.src || s.c) + '">↗</a>' : '') + (s.station ? '<div><span class="chip cyan">' + L('Substation', '变电站') + '</span>' + (s.unchecked ? ' <span class="chip amber">' + L('Ask PLN for the current edition', '向PLN索取现行版本') + '</span>' : '') + '</div>' : '') + (s.kpi ? '<div><button type="button" class="chip ind" style="cursor:pointer" data-go="know" data-anchor="' + (/30134-\d/.test(s.c) ? 'kpi-p' + s.c.match(/30134-(\d)/)[1] : 'k-kpi') + '">' + L('KPI guide', '指标说明') + '</button></div>' : '') + '</td><td class="nowrap">' + L(REGN[s.r][0], REGN[s.r][1]) + '</td><td class="nowrap">' + L(AREA[s.a][0], AREA[s.a][1]) + '</td><td>' + L(s.en, s.zh) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
   }
   function renderGloss() {
     var q = S.gl.q.toLowerCase(), list = DB.glossary.filter(function (g0) { return !q || g0.join(' ').toLowerCase().indexOf(q) >= 0; });
@@ -1250,13 +1273,14 @@
       '<h4>' + L('Method', '方法') + '</h4><ul style="padding-left:20px">' + [
         ['Proposal layer: location → climate, hazards, land, water, wages; type & IT load → IT platform mix, rack density, cabinet; criticality → Tier, fuel, UPS, battery, BESS; cooling chosen by a weighted decision matrix; commercial inputs from market references.', '建议层：地点→气候、灾害、土地、水、工资；类型与IT负载→IT平台组合、机柜功率、机柜；关键程度→等级、燃油、UPS、电池、储能；制冷由加权决策矩阵选定；商业参数来自市场参考。'],
         ['Engine: PUE from cooling technology and design wet-/dry-bulb; maximum demand, transformers, generators (0.27 L/kWh), UPS, batteries, BESS; chillers, towers, CRAH, CDU; space and site; CAPEX (Greater Jakarta USD 10.5 M/MW × logistics × Tier × scale × cooling); OPEX incl. PLN tariff and RECs; phased cash flow with IRR, NPV, TCO.', '引擎：按制冷技术及设计干/湿球计算PUE；最大需量、变压器、发电机（0.27 L/kWh）、UPS、电池、储能；冷机、冷却塔、精密空调、CDU；空间及场地；投资（大雅加达10.5百万美元/MW×物流×等级×规模×制冷）；运营成本含PLN电价及绿证；分期现金流IRR、NPV、TCO。'],
+        ['KPIs: PUE, REF, ERF, CER, CUE and WUE follow ISO/IEC 30134. Design values are dPUE at the chosen measuring category. The texts about the standards are our own summaries.', '性能指标：PUE、REF、ERF、CER、CUE及WUE遵循ISO/IEC 30134，设计值为所选计量类别下的dPUE；有关标准的文字为本站自行归纳。'],
         ['Every proposal is shown with its basis and can be overridden; the parameter register documents what was proposed and what was used.', '每项建议均附依据并可修改；参数登记记录建议值与采用值。']
       ].map(function (x) { return '<li style="margin-bottom:6px">' + L(x[0], x[1]) + '</li>'; }).join('') + '</ul></div>' +
       '<div class="card"><h3>' + L('Limitations & data', '局限与数据') + '</h3><p>' + L('Indicative results (±25–30%). Regional values (climate, land, water, wages, hazards) are planning-level and must be replaced by surveys, PLN studies and quotations. Real-project facts come from public sources and may change.', '结果为参考值（±25–30%）。地区数值（气候、土地、水、工资、灾害）为规划级，须以勘察、PLN研究及报价替换。真实项目信息来自公开来源，可能变化。') + '</p>' +
       '<h4>' + L('Key sources', '主要来源') + '</h4><ul style="padding-left:20px" class="small">' + [['Permen ESDM 7/2024 · III–IV', DB.tariffSource], ['UMP 2026 (Bisnis.com)', 'https://ekonomi.bisnis.com/read/20260108/12/1942811/lengkap-ini-daftar-ump-2026-di-38-provinsi-versi-kemnaker'],
-        ['HPE NVIDIA GB300 NVL72 documentation', 'https://www.hpe.com/us/en/collaterals/collateral.a50009244enw.html'], ['Uptime Institute Tier Standard', 'https://uptimeinstitute.com/'], ['ANSI/TIA-942-C', 'https://tiaonline.org/'], ['ASHRAE TC 9.9', 'https://www.ashrae.org/'], ['SNI 8799 — BSN', 'https://bsn.go.id/'], ['PLN REC sales (Kontan)', 'https://industri.kontan.co.id/news/pln-catat-penjualan-energi-hijau-tembus-1368-twh-pada-semester-i-2025']]
+        ['HPE NVIDIA GB300 NVL72 documentation', 'https://www.hpe.com/us/en/collaterals/collateral.a50009244enw.html'], ['Uptime Institute Tier Standard', 'https://uptimeinstitute.com/'], ['ANSI/TIA-942-C', 'https://tiaonline.org/'], ['ISO/IEC JTC 1/SC 39: ISO/IEC 30134', 'https://www.iso.org/committee/654019.html'], ['ISO/IEC 30134-2:2026 (iTeh)', window.DCISO.parts[1].url], ['Bank Indonesia, Panduan Hijau 2026', window.DCISO.EF.src], ['ASHRAE TC 9.9', 'https://www.ashrae.org/'], ['SNI 8799 — BSN', 'https://bsn.go.id/'], ['PLN REC sales (Kontan)', 'https://industri.kontan.co.id/news/pln-catat-penjualan-energi-hijau-tembus-1368-twh-pada-semester-i-2025']]
         .map(function (x) { return '<li><a href="' + x[1] + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a></li>'; }).join('') + '</ul>' +
-      '<h4>' + L('Data & privacy', '数据与隐私') + '</h4><p class="small">' + L('Everything runs in your browser and nothing is uploaded. Projects are stored in this browser (localStorage), so each visitor has their own; unsaved changes are kept there too until you save or discard them. To keep a copy on your computer, turn on automatic backup to a folder under My projects (Chrome or Edge), or export the workspace to back up or share.', '所有计算均在浏览器中运行，不上传任何数据。项目存储于本浏览器（localStorage），每位访问者各自独立；未保存的修改也会保留在其中，直至您保存或放弃。如需在电脑中保留副本，可在“我的项目”中开启自动备份到文件夹（Chrome或Edge），或导出工作区进行备份或分享。') + '</p><p class="small">v4.3 | 2026-12 |<a href="https://github.com/Alexandervsq/Data-Center-Project-Assessment" target="_blank" rel="noopener">GitHub</a> | docx.js & ExcelJS (MIT)</p></div></div>';
+      '<h4>' + L('Data & privacy', '数据与隐私') + '</h4><p class="small">' + L('Everything runs in your browser and nothing is uploaded. Projects are stored in this browser (localStorage), so each visitor has their own; unsaved changes are kept there too until you save or discard them. To keep a copy on your computer, turn on automatic backup to a folder under My projects (Chrome or Edge), or export the workspace to back up or share.', '所有计算均在浏览器中运行，不上传任何数据。项目存储于本浏览器（localStorage），每位访问者各自独立；未保存的修改也会保留在其中，直至您保存或放弃。如需在电脑中保留副本，可在“我的项目”中开启自动备份到文件夹（Chrome或Edge），或导出工作区进行备份或分享。') + '</p><p class="small">v4.9 | 2026-12 |<a href="https://github.com/Alexandervsq/Data-Center-Project-Assessment" target="_blank" rel="noopener">GitHub</a> | docx.js & ExcelJS (MIT)</p></div></div>';
   }
 
   /* ========================================================== wiring & routing
@@ -1305,7 +1329,7 @@
   document.addEventListener('click', function (ev) {
     var l = ev.target.closest('.lang'); if (l) { I18N.set(l.dataset.lang); renderAll(); return; }
     var t = ev.target.closest('.tab'); if (t) { var tv = t.dataset.view; if (tv === 'assess') go(S.asub); else leaveAssess(tv, function () { freshView(tv); }); return; }
-    var gl = ev.target.closest('[data-go]'); if (gl) { var gp = gl.dataset.go, an = gl.dataset.anchor; leaveAssess(viewOf(gp), function () { navTo(gp); if (an) setTimeout(function () { var ae = document.getElementById(an); if (ae) window.scrollTo({ top: ae.getBoundingClientRect().top + window.scrollY - 90 }); }, 80); }); return; }
+    var gl = ev.target.closest('[data-go]'); if (gl) { var gp = gl.dataset.go, an = gl.dataset.anchor; leaveAssess(viewOf(gp), function () { navTo(gp); if (an) setTimeout(function () { var ae = document.getElementById(an); if (ae && ae.tagName === 'DETAILS') ae.open = true; if (ae) window.scrollTo({ top: ae.getBoundingClientRect().top + window.scrollY - 150, behavior: 'instant' }); }, 80); }); return; }
     var anc = ev.target.closest('[data-anchor]'); if (anc) { ev.preventDefault(); var el = document.getElementById(anc.dataset.anchor); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 150, behavior: 'smooth' }); return; }
     var et = ev.target.closest('[data-eqtab]'); if (et) { S.eqTab = et.dataset.eqtab; renderEquip(); return; }
     var li = ev.target.closest('[data-eq]'); if (li) { equipSelect(li.dataset.eq); history.replaceState(null, '', '#equip/' + li.dataset.eq); return; }

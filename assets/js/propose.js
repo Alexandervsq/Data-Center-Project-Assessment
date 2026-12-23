@@ -12,7 +12,8 @@
   var AUTO = ['crit', 'stdPlat', 'hdPlat', 'hdShare', 'dens', 'hdDens', 'cabinet', 'rackW', 'rackD', 'rackU', 'phases', 'phaseInterval', 'floors', 'raised', 'kdb',
               'seismic', 'flood', 'waterScarce', 'tier', 'fuelH', 'upsMin', 'battery', 'eco', 'bessOn', 'bessMW', 'bessH', 'cooling', 'targetPUE', 'renewable',
               'revModel', 'price', 'targetOcc', 'rampYears', 'tariffIDR', 'landPrice', 'waterPrice', 'capexOverride', 'contingency', 'staffCost', 'wacc', 'tax',
-              'life', 'exitMult', 'markup', 'includeIT', 'itCostKW', 'prefab'];
+              'life', 'exitMult', 'markup', 'includeIT', 'itCostKW', 'prefab',
+              'pueCat', 'gridEF', 'pvKWp', 'erfPct', 'waterReuse', 'ewif', 'iteuSv', 'iteeSv'];
   var CRIT = { mission: ['Mission-critical (finance, government, healthcare)', '关键任务（金融、政府、医疗）'], business: ['Business-critical (cloud, colocation, enterprise)', '业务关键（云、托管、企业）'],
                batch: ['Interruptible / batch (AI training, HPC, dev-test)', '可中断/批处理（AI训练、HPC、开发测试）'] };
   var TYPE_PRICE = { COLO: 165, WHOLE: 135, HYPER: 125, AI: 185, EDGE: 190, MOD: 150, ENT: 165, GOV: 165 };
@@ -80,6 +81,18 @@
     set('renewable', ({ HYPER: 100, AI: 100, WHOLE: 100, COLO: 100 })[p.type] || 50,
         'PLN RECs cost only ≈ Rp35,000/MWh (≈ USD 2/MWh), so matching 100% of consumption is cheap; hyperscale and AI tenants require it. Combine with rooftop solar (PLTS Atap) and PPAs where RUPTL allows.',
         'PLN绿证仅约每MWh 35,000印尼盾（约2美元/MWh），100%匹配用电成本很低；超大规模及AI租户普遍要求。可结合屋顶光伏（PLTS Atap）及RUPTL允许的购电协议。');
+    /* KPIs to ISO/IEC 30134 (assets/js/kpi.js): measuring category, emission factor and the inputs of REF, ERF, WUE, ITEUsv and ITEEsv */
+    var shared = p.type === 'COLO' || p.type === 'WHOLE', regEF = g.DCISO ? g.DCISO.regionEF(L.prov) : null, natEF = DB.idGridEF || 0.79;
+    set('pueCat', shared ? 2 : 3, shared ? 'Category 2: IT energy is read at the PDU or busway output. ISO/IEC 30134-2:2026 recommends category 2 or better for new and colocation sites. Tenants control the racks here.' : 'Category 3: IT energy is read at the rack PDU. ISO/IEC 30134-2:2026 recommends it for new sites that control the power up to the IT socket.',
+        shared ? '类别2：IT电量在PDU或母线输出端计量。ISO/IEC 30134-2:2026建议新建及托管数据中心采用类别2或更高；本类设施的机柜由租户管理。' : '类别3：IT电量在机架PDU处计量。ISO/IEC 30134-2:2026建议管理至IT插座供电的新建数据中心采用该类别。');
+    set('gridEF', natEF, 'National grid factor, the default of Bank Indonesia’s 2026 green guide.' + (regEF ? ' The regional factor for ' + regEF.sys + ' is ' + F(regEF.ef, 2) + '; the guide uses it for large companies and detailed reports.' : ''),
+        '全国电网因子，为印尼央行2026年绿色指南的默认值。' + (regEF ? regEF.sys + '区域因子为' + F(regEF.ef, 2) + '，指南要求大型企业及详细报告采用区域因子。' : ''));
+    set('pvKWp', 0, 'No on-site solar assumed. Rooftop solar yields about ' + F(E.K.PV_YIELD) + ' kWh per kWp a year. Its investment and saving are not in the cost model.', '默认无现场光伏。屋顶光伏年发电约' + F(E.K.PV_YIELD) + ' kWh/kWp，其投资及节省的电费未计入成本模型。');
+    set('erfPct', 0, 'Share of the total energy that is used again outside the site as heat. Demand for low-grade heat is small in the lowland tropics.', '以热量形式在场外再利用的能量占总能耗的比例。热带低地对低品位热的需求很小。');
+    set('waterReuse', 0, 'Share of the supplied water that is metered and passed on for non-industrial reuse outside the site.', '经计量并外送作非工业回用的水量占供水量的比例。');
+    set('ewif', 0, 'Water used to generate 1 MWh of electricity. Ask the supplier. With 0 the site reports no category 3 WUE.', '每发1 MWh电的用水量，须向供电企业索取；为0时不给出类别3的WUE。');
+    set('iteuSv', 0, 'Average CPU use of the servers, measured by the IT operator. 0 = not measured yet.', '服务器平均CPU利用率，由IT运营方测得；0=尚未测量。');
+    set('iteeSv', 0, 'Benchmark score per kW of the chosen servers, from the server maker. 0 = not known yet.', '所选服务器每kW的基准测试得分，由厂家提供；0=尚未确定。');
     /* ---------------------------------------------- D. resilience & power */
     var t = p.crit === 'mission' ? (mw >= 2 ? 4 : 3) : (p.crit === 'batch' ? 3 : (mw < 0.5 ? 2 : 3));
     var tWhy = {

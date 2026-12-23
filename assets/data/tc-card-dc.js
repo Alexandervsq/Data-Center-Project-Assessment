@@ -276,7 +276,7 @@
   function right(c) {
     var R = c.R, roman = X.roman(c.p.tier);
     return L.principle('pue', 'gauge', ['Energy in, heat out', '能量输入，热量输出'], principleSvg(c), ['Every watt that reaches the IT becomes heat; cooling and losses decide how much more the facility draws — the PUE.', '到达IT的每一瓦都会变成热量；制冷与损耗决定设施需额外消耗多少电能——即PUE。']) +
-      L.chips([['firezone', 'fire', ['Fire', '消防']], ['monzone', 'monitor', ['Monitoring', '监控']], ['bldg', 'building', ['Building', '建筑']], ['layout', 'layers', ['Layout study', '布局研究']], ['ops', 'clock', ['Operations', '运维']], ['refs', 'pin', ['Reference projects', '参考项目']]]) +
+      L.chips([['firezone', 'fire', ['Fire', '消防']], ['monzone', 'monitor', ['Monitoring', '监控']], ['kpi', 'gauge', ['Performance KPIs', '性能指标']], ['gimp', 'wave', ['Grid impact', '电网影响']], ['bldg', 'building', ['Building', '建筑']], ['layout', 'layers', ['Layout study', '布局研究']], ['ops', 'clock', ['Operations', '运维']], ['refs', 'pin', ['Reference projects', '参考项目']]]) +
       L.kpis([['pue', F(R.eff.pue, 2), '', ['Annual PUE', '年均PUE'], ['facility ÷ IT energy', '设施能耗÷IT能耗']],
         ['tier', 'Tier ' + roman, '', ['Design target','设计目标'], ['Topology only','仅拓扑目标']],
         ['dens', F(R.cap.avgDens, 1), 'kW', ['Average rack', '平均机柜'], [F(R.cap.racks) + ' racks', F(R.cap.racks) + '个机柜']],
@@ -390,6 +390,7 @@
       if (X.TH.cracrah) P.push(L.theoryPanel(Object.assign({}, X.TH.cracrah, { id: 'cracrah' }), 'T7', c));
       if (X.TH.coolEff) P.push(L.theoryPanel(Object.assign({}, X.TH.coolEff, { id: 'coolEff' }), 'T8', c));
       if (X.TH.instr) P.push(L.theoryPanel(Object.assign({}, X.TH.instr, { id: 'instr' }), 'T9', c));
+      if (X.TH.kpi) P.push(L.theoryPanel(X.TH.kpi, 'T10', c));
       P.push(refsPanel(c)); var lp = layoutPanel(c); if (lp) P.push(lp); P.push(L.faqPanel(card));
       return P;
     }

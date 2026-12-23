@@ -119,7 +119,8 @@
     var opt='<option value="all">'+te(['All flows','全部流程'])+'</option>'+
       list.map(function(l){return '<option value="'+l.id+'">'+te(l.label)+'</option>';}).join('')+
       (custom?'<option value="custom">'+te(['Custom','自定义'])+' · '+sel.length+'</option>':'')+
-      '<option value="none">'+te(['Hide flows','隐藏流程'])+'</option>';
+      '<option value="none">'+te(['Hide flows','隐藏流程'])+'</option>'+
+      (g.DC3DKpi?'<option value="kpi">'+te(['KPI meters','KPI测点'])+'</option>':'');
     var dock=HOST.querySelector('.tc3-layers');
     dock.innerHTML=(g.DC3DInside?'<button type="button" data-in3a="menu" class="tc3-inbtn2">'+te(['How it works','运行原理'])+' ▾</button>':'')+'<button type="button" data-layer-act="menu" aria-expanded="'+MENU+'">'+te(['Combine','组合'])+'</button>'+
       '<button type="button" data-layer-act="play" aria-pressed="'+!!PLAY+'"'+(off?' disabled':'')+'>'+
@@ -127,7 +128,7 @@
     if(!INSIDE){
       var pick='<select data-layer-preset aria-label="'+te(['Show process','显示流程'])+'">'+opt+'</select>';
       dock.insertAdjacentHTML('afterbegin',pick);
-      dock.querySelector('select').value=all?'all':off?'none':single?single.id:'custom';
+      dock.querySelector('select').value=KPI?'kpi':all?'all':off?'none':single?single.id:'custom';
       if(!RACKOPEN&&single&&['network','liquid','power','air','heat','control'].indexOf(single.id)>=0&&SCN.meta.rack){
         dock.insertAdjacentHTML('beforeend','<button type="button" data-rack-trace>'+te(single.id==='liquid'?(hasDoor()?['Rear coil','后门盘管']:['Inside rack','机柜内部']):['Rack','机柜'])+' →</button>');
       }
@@ -136,9 +137,10 @@
     /* site v4.3: the process chooser in plain sight. Click: only this process. Ctrl, ⌘ or Shift: add or remove it. */
     var proc=HOST.querySelector('.tc3-proc');
     if(proc)proc.innerHTML='<span class="tc3-proc-h">'+te(['Show process','显示流程'])+'</span>'+
-      '<button type="button" data-proc="all" aria-pressed="'+all+'">'+te(['All','全部'])+'</button>'+
+      '<button type="button" data-proc="all" aria-pressed="'+(all&&!KPI)+'">'+te(['All','全部'])+'</button>'+
       list.map(function(l){return '<button type="button" data-proc="'+l.id+'" aria-pressed="'+(!all&&sel.indexOf(l.id)>=0)+'" style="--c:'+l.color+'" title="'+te(l.hint)+'"><i></i>'+te(l.label)+'</button>';}).join('')+
-      '<button type="button" data-proc="none" aria-pressed="'+off+'">'+te(['Off','关闭'])+'</button>';
+      '<button type="button" data-proc="none" aria-pressed="'+off+'">'+te(['Off','关闭'])+'</button>'+
+      (g.DC3DKpi?'<button type="button" data-proc="kpi" class="tc3-kchip" aria-pressed="'+!!KPI+'" title="'+te(['Where the meters of ISO/IEC 30134 sit','ISO/IEC 30134各测点的位置'])+'"><i></i>'+te(['KPI meters','KPI测点'])+'</button>':'');
     var pane=HOST.querySelector('.tc3-layer-list');
     pane.hidden=!MENU;
     if(MENU){
@@ -164,6 +166,8 @@
   }
   function showLayers(id,toggle){
     stopPlay();
+    if(id==='kpi'){kpiMode(!KPI);return;}
+    if(KPI)kpiMode(false);
     if(toggle)LAYERS.toggle(id);
     else if(id!=='custom'){
       LAYERS.set(id==='all'?null:id==='none'?[]:[id]);
@@ -265,11 +269,12 @@
   }
   function kindStates() {
     var pulse = .55 + .45 * Math.sin(TIME * 3.2), LK = null;
-    if (LAYERS.filtered() && !FLOWK && !TOUR && !RACKOPEN) { LK = {}; LAYERS.selected().forEach(function (id) { (g.DCFlowLayers.byId[id].kinds || []).forEach(function (k) { LK[k] = 1; }); }); }
+    if (KPI) LK = KPI.k;
+    else if (LAYERS.filtered() && !FLOWK && !TOUR && !RACKOPEN) { LK = {}; LAYERS.selected().forEach(function (id) { (g.DCFlowLayers.byId[id].kinds || []).forEach(function (k) { LK[k] = 1; }); }); }
     for (var i = 0; i < NK; i++) {
       var k = KIND[i]; if (!k) { ST4[i * 4] = 0; ST4[i * 4 + 1] = 0; ST4[i * 4 + 2] = 0; ST4[i * 4 + 3] = 0; continue; }
       if (INSIDE) { ST4[i * 4] = 0; ST4[i * 4 + 1] = HOVER && keyOf(k) === HOVER ? .45 : 0; ST4[i * 4 + 2] = 0; ST4[i * 4 + 3] = 0; continue; }
-      var key = keyOf(k), ctx = CONTEXT[k] || (RACKOPEN && k==='tray') || TOUR, dim = ctx || key ? 0 : .78, hi = 0;
+      var key = keyOf(k), ctx = CONTEXT[k] || (RACKOPEN && k==='tray') || TOUR, dim = ctx || key || KPI ? 0 : .78, hi = 0;
       if (!ctx && FLOWK) { var on = key && FLOWK.indexOf(key) >= 0; dim = on ? 0 : Math.max(dim, .6); hi = on ? .3 + .35 * pulse : 0; }
       else if (!ctx && LK) { dim = LK[k] ? 0 : Math.max(dim, .62); hi = LK[k] ? .1 : 0; }
       if (HOVER && key === HOVER) hi = Math.max(hi, .7);
@@ -409,7 +414,7 @@
     if(Ly==='hallLid')return MODE===2 && CUT!==255 && eye(CAM)[1]<(CUT+1)*SCN.meta.H-.32;
     return ((LMODE[Ly] || 7) & MODE) !== 0 && !(Ly === 'roof' && ROOFOFF); }
   /* in the Inside view the rooftop plant would hide the top floor when you zoom in on it: it steps aside unless the step is about it */
-  function roofRule() { var need = FLOWK && FLOWK.some(function (k) { return ROOFK.indexOf(k) >= 0; }); ROOFOFF = MODE === 2 && !!SCN && (TOUR ? TOUR !== 'reject' : (CUT!==255 || !need && (!FLOWK || CAM.d < SCN.meta.BH * 3 + 45))); }
+  function roofRule() { var need = KPI || FLOWK && FLOWK.some(function (k) { return ROOFK.indexOf(k) >= 0; }); ROOFOFF = MODE === 2 && !!SCN && (TOUR ? TOUR !== 'reject' : (CUT!==255 || !need && (!FLOWK || CAM.d < SCN.meta.BH * 3 + 45))); }
   function shadowView() {
     var R = cl(CAM.d * .9, 30, 1600), c = [CAM.t[0], 0, CAM.t[2]], far = R * 2 + 400, e = [c[0] + SUN[0] * (R + 200), SUN[1] * (R + 200), c[2] + SUN[2] * (R + 200)];
     return { R: R, c: c, LVP: mm.mul4(mm.ortho(-R, R, -R, R, 1, far), mm.lookAt(e, c, [0, 1, 0])), far: far };
@@ -511,6 +516,7 @@
     HOST.querySelector('.tc3-route').textContent=TOUR?t(STOPS[TOUR].slice(3)).replace('400 V',PLAN.G.el.lvV+' V'):'';
   }
   function clearTour(){
+    if(KPI){KPI=null;kpiPanel();layerUI();}
     stopPlay(); STEP_ORIGIN=null; GOAL=null; TOUR=null; CUT=255; SHV=null; FLOWK=null; LIT=null; LAB_SIG=''; TAGSIG='';
     SHELF='front';TRAYOUT=false;RACKOPEN=false;RETURN_VIEW=null;PULL=DOOR=0; HOST.classList.remove("inspecting"); HOST.querySelector('.tc3-rack').hidden=true; tourUI();
   }
@@ -539,11 +545,12 @@
   }
   function build() {
     HOST = document.createElement('div'); HOST.className = 'tc3 tc-abs';
-    HOST.innerHTML = '<div class="tc3-pins" aria-hidden="true"></div><div class="tc3-tags"></div><div class="tc3-labs"></div><div class="tc3-rack" hidden></div><div class="tc3-tb"></div><div class="tc3-tr"></div><div class="tc3-step" hidden></div><div class="tc3-lay"></div><div class="tc3-cap"></div><div class="tc3-hint"></div><div class="tc3-layers"></div><div class="tc3-proc" role="group"></div><div class="tc3-layer-hint"></div><div class="tc3-in" hidden></div><div class="tc3-inmenu" hidden></div><div class="tc3-layer-list" role="group" hidden></div><div class="tc3-guide"></div><div class="tc3-route" aria-live="polite"></div><div class="tc3-msg" hidden></div>';
+    HOST.innerHTML = '<div class="tc3-pins" aria-hidden="true"></div><div class="tc3-tags"></div><div class="tc3-labs"></div><div class="tc3-rack" hidden></div><div class="tc3-tb"></div><div class="tc3-tr"></div><div class="tc3-step" hidden></div><div class="tc3-lay"></div><div class="tc3-cap"></div><div class="tc3-hint"></div><div class="tc3-layers"></div><div class="tc3-proc" role="group"></div><div class="tc3-layer-hint"></div><div class="tc3-in" hidden></div><div class="tc3-in tc3-kpi" hidden></div><div class="tc3-inmenu" hidden></div><div class="tc3-layer-list" role="group" hidden></div><div class="tc3-guide"></div><div class="tc3-route" aria-live="polite"></div><div class="tc3-msg" hidden></div>';
     HOST.insertBefore(CV, HOST.firstChild);
     CV.setAttribute('role', 'img');
     HOST.addEventListener('keydown',function(ev){
       if(MENU&&ev.key==='Escape'){ev.stopPropagation();MENU=false;layerUI();HOST.querySelector('[data-t3=flow]').focus({preventScroll:true});}
+      else if(KPI&&ev.key==='Escape'){ev.stopPropagation();kpiMode(false);}
     });
     HOST.addEventListener('pointerdown',function(ev){
       if(MENU&&!ev.target.closest('.tc3-layer-list,.tc3-layers,[data-t3=flow]')){MENU=false;layerUI();}
@@ -569,6 +576,16 @@
           showLayers(rb.dataset.rackFlow);
           rackView(g.DC3DRack.info.model.tech==='RDHX'?'back':g.DC3DRack.info.tray?'tray':'back');
         }else rackTrace();
+        return;
+      }
+      var kb=ev.target.closest('[data-kp3],[data-kp3k],[data-kp3a]');
+      if(kb&&KPI){
+        ev.stopPropagation();
+        var ki=kb.getAttribute('data-kp3'),kk=kb.getAttribute('data-kp3k');
+        if(ki)kpiGo(ki===KPI.id?null:ki,KPI.kpi);
+        else if(kk)kpiGo(null,kk===KPI.kpi?null:kk);
+        else if(kb.getAttribute('data-kp3a')==='open')TC.open('kpi');
+        else kpiMode(false);
         return;
       }
       var jump=ev.target.closest('[data-jump]');if(jump){ev.stopPropagation();visit(jump.getAttribute('data-jump'));return;}
@@ -608,6 +625,7 @@
       var tg = b.getAttribute('data-t3'); if(tg==='night')NIGHT_T=1-NIGHT_T;else if (tg==='lab'){if(TOUR==='floor')SLABEL=!SLABEL;else LBL=!LBL;} else if(tg==='rot'){stopPlay();ROT=!ROT;} else if(tg==='flow'){MENU=!MENU;layerUI();if(MENU)HOST.querySelector('[data-layer]').focus({preventScroll:true});return;}
       var c3 = b.getAttribute('data-c3');
       if(c3==='tray'){rackView(TRAYOUT?'front':'tray');return;}
+      if(KPI&&c3==='reset'){kpiGo(null,KPI.kpi);return;}
       if (c3 === 'reset') home(); else if (c3 === 'top') planView(); else if (c3 === 'in') zoomBy(-.4); else if (c3 === 'out') zoomBy(.4);
       else if (c3 === 'info') HOST.classList.toggle('cap-on');
       else if (c3 === 'rack') { if(RACKOPEN)openRack(false); else guideClick('rack'); }
@@ -789,6 +807,12 @@
   /* labels: one per panel of the slide, at the best anchor visible in this view */
   function bestAnchor(kind) { var list = SCN.anch[kind], best = null; if (!list) return null; list.forEach(function (a) { if ((a.m & MODE) && !(ROOFOFF && a.p[1] > SCN.meta.BH - .5 && a.m === 7) && (!best || a.pri > best.pri)) best = a; }); return best; }
   function labelList() {
+    if(KPI){
+      var kv=KPI.kpi&&KPI.vals.find(function(v){return v.id===KPI.kpi;});
+      return KPI.pts.filter(function(q){return (q.m&MODE)&&q.f<=CUT&&(q.id===KPI.id||(!kv||kv.l.indexOf(q.pt)>=0)&&
+          (!KPI.q||Math.hypot(q.p[0]-KPI.q.p[0],q.p[1]-KPI.q.p[1],q.p[2]-KPI.q.p[2])<KPI.q.cam.d*.42));})   /* close to a meter only its neighbours are named */
+        .map(function(q){return {key:'',kind:'kpi',nm:q.name,kp:q.id,no:q.pt,it:q.it,on:q.id===KPI.id,a:{f:q.f,p:q.p}};});
+    }
     if(TOUR==='floor'){
       var used={},out=[];
       SCN.meta.stops.forEach(function(q){
@@ -814,11 +838,12 @@
     return out;
   }
   function labels() {
-    var box = HOST.querySelector('.tc3-labs'), sig = [LBL, SLABEL, TOUR, MODE, CARD, lang(), SIG, Object.keys(HOTS).length, RACKOPEN].join('|');
+    var box = HOST.querySelector('.tc3-labs'), sig = [LBL, SLABEL, TOUR, MODE, CARD, lang(), SIG, Object.keys(HOTS).length, RACKOPEN, KPI ? [KPI.id, KPI.kpi, KPI.it, CUT] : ''].join('|');
     if (sig === LAB_SIG) return; LAB_SIG = sig;
-    LABS = (TOUR==='floor'?SLABEL:LBL) && SCN && !RACKOPEN && !INSIDE && (!TOUR||TOUR==='floor') ? labelList() : [];
+    LABS = (KPI||(TOUR==='floor'?SLABEL:LBL)) && SCN && !RACKOPEN && !INSIDE && (!TOUR||TOUR==='floor') ? labelList() : [];
     box.innerHTML = LABS.map(function (l, i) {
-      var no = UNITNO[l.key] || '', c = SYS[SYS_OF[l.kind] || 'o'], nm = l.nm?t(l.nm):nameOf(l.key, l.kind, true); l.no = no;
+      var no = UNITNO[l.key] || '', c = SYS[SYS_OF[l.kind] || 'o'], nm = l.nm?t(l.nm):nameOf(l.key, l.kind, true); l.no = l.kp ? l.no : no;
+      if(l.kp)return '<div class="tc3-lab tc3-kl'+(l.it?' it':'')+(l.on?' on':'')+'"><i class="tc3-ln"></i><button type="button" data-kp3="'+l.kp+'" class="tc3-bx" title="'+esc(nm)+'"><b>'+l.no+'</b><span>'+esc(nm)+'</span></button></div>';
       if(l.stop)return '<div class="tc3-lab"><i class="tc3-ln"></i><button type="button" data-jump="'+l.stop+'" class="tc3-bx"><span>'+esc(nm)+'</span></button></div>';
       return '<div class="tc3-lab" data-k3="' + esc(l.key) + '" data-i="' + i + '"><i class="tc3-ln"></i><span class="tc3-bx" title="' + esc(nm) + '"><b style="background:' + c + '">' + esc(no || '•') + '</b><span>' + esc(nm) + '</span></span></div>';
     }).join('');
@@ -827,9 +852,9 @@
   function placeLabels(VP) {
     if (!LABS.length) { LABRC = []; return; }
     var placed = LABRC = [], k = 1 / Math.max(.2, SCALE), lift0 = 22 * k;
-    ['.tc3-tb', '.tc3-tr', '.tc3-cap', '.tc3-hint', '.tc3-lay', '.tc3-step', '.tc3-guide', '.tc3-route', '.tc3-layers', '.tc3-layer-hint', '.tc3-layer-list'].forEach(function (s) { var u = HOST.querySelector(s); if (u && u.offsetWidth && !u.hidden) placed.push([u.offsetLeft, u.offsetTop - CV.offsetTop, u.offsetLeft + u.offsetWidth, u.offsetTop + u.offsetHeight - CV.offsetTop]); });
+    ['.tc3-tb', '.tc3-tr', '.tc3-proc', '.tc3-cap', '.tc3-hint', '.tc3-lay', '.tc3-step', '.tc3-guide', '.tc3-route', '.tc3-layers', '.tc3-layer-hint', '.tc3-layer-list', '.tc3-kpi'].forEach(function (s) { var u = HOST.querySelector(s); if (u && u.offsetWidth && !u.hidden) placed.push([u.offsetLeft, u.offsetTop - CV.offsetTop, u.offsetLeft + u.offsetWidth, u.offsetTop + u.offsetHeight - CV.offsetTop]); });
     var pts = LABS.map(function (l) { var a = l.a, v = mm.xf(VP, [a.p[0], a.p[1] + (a.f||0) * EXP, a.p[2]]); return { l: l, v: v }; });
-    pts.sort(function (a, b) { return a.v[3] - b.v[3]; });
+    pts.sort(function (a, b) { return (b.l.on ? 1 : 0) - (a.l.on ? 1 : 0) || a.v[3] - b.v[3]; });
     pts.forEach(function (q) {
       var l = q.l, v = q.v, el = l.el;
       if (v[3] <= .1) { el.style.display = 'none'; return; }
@@ -839,7 +864,7 @@
       if (!l.w) { var bx = el.lastChild; el.classList.remove('mini'); l.w = bx.offsetWidth; l.h = bx.offsetHeight; el.classList.add('mini'); l.wm = bx.offsetWidth; el.classList.remove('mini'); }
       var r = null, lift = lift0, dx = 0, mini = false, c, tries;
       function fits(c2) { return c2[1] >= 4 && c2[0] >= 4 && c2[2] <= SW3 - 4 && !placed.some(function (o) { return c2[0] < o[2] + 5 && c2[2] > o[0] - 5 && c2[1] < o[3] + 3 && c2[3] > o[1] - 3; }); }
-      if(l.nm){
+      if(l.nm&&!l.kp){
         for(tries=0;tries<4&&!r;tries++){lift=lift0+tries*(l.h+3); dx=12*k-l.w/2;c=[x-l.w/2,y-lift-l.h,x+l.w/2,y-lift];if(fits(c))r=c;}
         if(!r){el.style.display='none';return;}
       }
@@ -1190,7 +1215,7 @@
     var info = null; try { info = g.DC3DInside.build(id, CTX); } catch (er) { console.error(er); }
     if (!info) return;
     if (RACKOPEN) openRack(false);
-    if (TOUR) clearTour();
+    if (TOUR || KPI) clearTour();
     stopPlay(); if (TC.stopFlow) TC.stopFlow(); stopInPlay();
     if (!INSIDE) INSIDE = { campus: { SCN: SCN, CAM: { t: CAM.t.slice(), d: CAM.d, yaw: CAM.yaw, pit: CAM.pit, fov: CAM.fov }, MODE: MODE, CUT: CUT, EXP_T: EXP_T, ROT: ROT } };
     INSIDE.id = id; INSIDE.info = info; INSIDE.step = -1;
@@ -1232,6 +1257,51 @@
       '<div class="tc3-in-n"><button type="button" data-in3a="prev"' + (i <= 0 ? ' disabled' : '') + '>‹ ' + te(['Previous', '上一步']) + '</button><button type="button" data-in3a="play" class="pri">' + (INPLAY ? 'Ⅱ ' + te(['Pause', '暂停']) : '▶ ' + te(['Play', '播放'])) + '</button><button type="button" data-in3a="next"' + (i >= st.length - 1 ? ' disabled' : '') + '>' + te(['Next', '下一步']) + ' ›</button></div>' +
       (info.facts && info.facts.length ? '<ul class="tc3-in-f">' + info.facts.map(function (f) { return '<li>' + te(f) + '</li>'; }).join('') + '</ul>' : '') +
       '<button type="button" class="tc3-in-b" data-in3a="back">← ' + te(['Back to the campus', '返回园区']) + '</button>';
+  }
+  /* ================================================================ meters of ISO/IEC 30134 (sim3d-kpi.js, site v4.9)
+     A mode of the campus view: every meter carries its letter; a KPI tile shows the meters of its formula, a meter moves the
+     camera to its place. KPI = { id: chosen meter, kpi: chosen tile, pts, vals, k: kinds that keep their colour, it } */
+  var KPI = null;
+  function kpiState(id, kpi) {
+    var K = { id: null, kpi: null, pts: g.DC3DKpi.points(SCN, CTX, BUILD, LEVEL), vals: g.DC3DKpi.values(CTX), k: null }, kv, q;
+    K.it = (K.pts.find(function (p) { return p.it; }) || {}).id;
+    kv = K.vals.find(function (v) { return v.id === kpi; }); q = K.pts.find(function (p) { return p.id === id; });
+    if (kv) K.kpi = kv.id; if (q) { K.id = q.id; if (kv && kv.l.indexOf(q.pt) < 0) K.kpi = null; }
+    if (q) K.k = q.k; else if (kv) { K.k = {}; K.pts.forEach(function (p) { if (kv.l.indexOf(p.pt) >= 0) for (var x in p.k) K.k[x] = 1; }); }
+    K.q = q || null; return K;
+  }
+  /* leave room for the panel: beside it on wide screens, above it where it is a sheet at the bottom */
+  function kpiCam(v, far) {
+    var sheet = HOST.classList.contains('sm') || HOST.classList.contains('narrow') || !!HOST.closest('.pocket'), d = v.d * (far || 1), s = sheet ? 0 : d * .15, u = sheet ? d * .12 : 0, sp = Math.sin(v.pit), sy = Math.sin(v.yaw), cy = Math.cos(v.yaw);
+    return { t: [v.t[0] + cy * s + sp * sy * u, v.t[1] - Math.cos(v.pit) * u, v.t[2] - sy * s + sp * cy * u], d: d, yaw: v.yaw, pit: v.pit, fov: v.fov };
+  }
+  function kpiApply() {   /* floors, flows and texts of the present choice; the camera is left alone */
+    var q = KPI.q; CUT = q && q.cam.f >= 0 ? q.cam.f : 255; SHV = null; LIT = null; TAGSIG = LAB_SIG = '';
+    if (q) { LIT = {}; SCN.groups.forEach(function (gp, i) { if (gp.idle && q.w[gp.name]) LIT[i] = 1; }); }
+    kpiPanel();
+  }
+  function kpiGo(id, kpi) {
+    KPI = kpiState(id, kpi); kpiApply(); ROT = false;
+    var q = KPI.q; setMode(q && q.roof ? 1 : 2);
+    if (q) flyTo(kpiCam(q.cam)); else { home(); GOAL = kpiCam(GOAL || HOMEV, 1.12); }
+    kick();
+  }
+  function kpiMode(on, id, kpi) {
+    if (!g.DC3DKpi || !SCN || !HOST || (!on && !KPI)) return;
+    if (!on) { clearTour(); setMode(2); home(); return; }
+    if (INSIDE) exitInside(true);
+    if (RACKOPEN) { RETURN_VIEW = null; RACKOPEN = false; }
+    TC.stopFlow(); clearTour(); BUILD = 0; LEVEL = SCN.meta.nf - 1; MENU = false; LAYERS.set(null); FLOWS = true;
+    kpiGo(id, kpi);
+  }
+  function kpiPanel() {
+    var p = HOST && HOST.querySelector('.tc3-kpi'); if (!p) return;
+    HOST.classList.toggle('kpiview', !!KPI); p.hidden = !KPI; if (!KPI) { p.innerHTML = ''; return; }
+    var a = document.activeElement, top = p.scrollTop, sel = '';
+    if (a && p.contains(a)) ['data-kp3', 'data-kp3k', 'data-kp3a'].forEach(function (n) { if (a.hasAttribute(n)) sel = '[' + n + '="' + a.getAttribute(n) + '"]'; });
+    p.innerHTML = g.DC3DKpi.panel(KPI, SCN.meta.nb); p.scrollTop = top;
+    var li = p.querySelector('.tc3-ks button.on'); if (li) { li = li.parentNode; p.scrollTop = Math.min(Math.max(p.scrollTop, li.offsetTop + li.offsetHeight + 10 - p.clientHeight), Math.max(0, li.offsetTop - 8)); }
+    if (sel && (a = p.querySelector(sel))) a.focus({ preventScroll: true });
   }
   function showText(ev, txt) {
     var o = tipEl(); if (!o || !o.t) return;
@@ -1279,12 +1349,14 @@
       if (!SCN) { attach(stEl, ctx, card, '2d'); return; }
     }
     if ((newCard||wasInspecting) && !MODE_SET) MODE = 2;
+    var kp0 = KPI && !newCard ? KPI : null;
     BUILD=0;LEVEL=SCN.meta.nf-1;clearTour();
     EXP_T = MODE === 4 ? EXP_FULL : 0;
     var moved = rebuilt && oldFence && SCN.meta.fence.some(function (v, i) { return Math.abs(v - oldFence[i]) > Math.max(6, Math.abs(oldFence[i]) * .12); });
     if (newCard || !HOMEV || rebuilt || wasInspecting) home(true); else if (moved) home(false);
     FLOWK = null; LIT = null; STEP = null; LAB_SIG = ''; toolbar(); caption(); kick();
     LASTCARD = card;
+    if (kp0) { if (rebuilt) kpiGo(kp0.id, kp0.kpi); else { KPI = kpiState(kp0.id, kp0.kpi); kpiApply(); layerUI(); } }   /* same slide, new language or value: keep the meters on screen */
   }
   function motion(on, still, lite, panel) { PANEL_OPEN=!!panel; ON = !!on; STILL = !!still; LITE = !!lite; if (!ON) { hideTip(); HOVER = null; } kick(); }
   // Route a process step through the selected building. A common utility or
@@ -1311,7 +1383,7 @@
   function flow(keys, info) {
     var k = keys && keys.length ? keys.slice() : null;
     if (INSIDE && k) exitInside(true);
-    if(RACKOPEN && k && HOST){clearTour();toolbar();}
+    if((RACKOPEN || KPI) && k && HOST){clearTour();toolbar();}
     STEP = k && info ? info : null; stepBadge();
     if (String(k) === String(FLOWK)) return;
     if(TOUR && SCN){
@@ -1367,7 +1439,8 @@
     attach(STEL, CTX, LASTCARD, '3d'); home(false);
   }
   g.addEventListener('resize', function () { setTimeout(kick, 180); });
-  g.DC3D = { ok: ok, attach: attach, motion: motion, flow: flow, preview: preview, kick: function () { if (HOST && HOST.isConnected) kick(); }, icon: IC.cube,
+  g.DC3D = { kpi: function (on, id, kpi) { if (on != null) kpiMode(on, id, kpi); return KPI ? { id: KPI.id, kpi: KPI.kpi, pts: KPI.pts } : null; },
+    ok: ok, attach: attach, motion: motion, flow: flow, preview: preview, kick: function () { if (HOST && HOST.isConnected) kick(); }, icon: IC.cube,
     view: function (v) { if (v) { CAM = { t: (v.t || CAM.t).slice(), d: v.d || CAM.d, yaw: v.yaw != null ? v.yaw : CAM.yaw, pit: v.pit != null ? v.pit : CAM.pit }; GOAL = null; kick(); } return CAM; },
     inspectStation: function () {
       if (INSIDE) exitInside(true);

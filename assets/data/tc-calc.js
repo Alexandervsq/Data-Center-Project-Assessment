@@ -139,14 +139,15 @@
       ['ren', ['Renewable energy share (RECs, PPA)', '可再生能源占比（绿证、PPA）'], '%', 0, 100, 5, function (c) { return c.p.renewable || 0; }]],
       a: { tar: { b: B.tariff, f: function (v, c) { var mva = demandFrom(v.it * 1000, 1 + v.mech * 1.3 + v.elec + v.misc, c) / K.PF / 1000, kv = chg(c, 'hvKV') || E.kvRule(mva, c.R.L.grid); return DB.tariffBasis(kv,mva).eff; } } },
       b: { it: { k: 'itMW' }, mech: { k: 'mechOv' }, elec: { k: 'elecOv' }, misc: { k: 'miscOv' }, occ: { k: 'targetOcc' }, tar: { k: 'tariffIDR' }, cool: { k: 'cooling', map: COOL.m }, ren: { k: 'renewable' } },
-      f: function (v) {
-        var pue = 1 + v.mech + v.elec + v.misc, itE = v.it * v.occ / 100 * 8760, fac = itE * pue, cost = fac * 1000 * v.tar;
-        return [[['PUE', 'PUE'], '1 + ' + F(v.mech, 2) + ' + ' + F(v.elec, 3) + ' + ' + F(v.misc, 3), F(pue, 2)],
+      f: function (v, c) {   /* part load: the same rule as pueAt() in the engine, so the yearly energy matches the assessment */
+        var pue = 1 + v.mech + v.elec + v.misc, itE = v.it * v.occ / 100 * 8760, pueU = 1 + (pue - 1) * (0.55 + 0.45 / Math.max(0.1, v.occ / 100)), fac = itE * pueU, cost = fac * 1000 * v.tar, ef = parseFloat(c.p.gridEF) > 0 ? parseFloat(c.p.gridEF) : DB.idGridEF;
+        return [[['PUE at full load', '满负荷PUE'], '1 + ' + F(v.mech, 2) + ' + ' + F(v.elec, 3) + ' + ' + F(v.misc, 3), F(pue, 2)],
+          [['PUE at the average load', '平均负载下PUE'], '1 + ' + F(pue - 1, 3) + ' × (0.55 + 0.45 ÷ ' + F(v.occ) + ' %)', F(pueU, 2)],
           [['IT energy per year', '年IT能耗'], F(v.it, 1) + ' MW × ' + F(v.occ) + ' % × 8,760 h', F(itE) + ' MWh'],
-          [['Facility energy per year', '年设施总能耗'], F(itE) + ' × ' + F(pue, 2), F(fac) + ' MWh'],
+          [['Facility energy per year', '年设施总能耗'], F(itE) + ' × ' + F(pueU, 3), F(fac) + ' MWh'],
           [['Overhead energy', '附加能耗'], F(fac) + ' − ' + F(itE), F(fac - itE) + ' MWh'],
           [['Electricity cost', '电费'], F(fac) + ' MWh × Rp ' + F(v.tar, 1) + '/kWh', rp(cost)],
-          [['Scope-2 emissions (grid ' + DB.idGridEF + ' t/MWh, ' + F(v.ren) + ' % renewable)', '范围二排放（电网' + DB.idGridEF + ' t/MWh，可再生' + F(v.ren) + '%）'], F(fac) + ' × ' + DB.idGridEF + ' × (1 − ' + F(v.ren) + ' %)', F(fac * DB.idGridEF * (1 - v.ren / 100)) + ' tCO₂e'],
+          [['Scope-2 emissions (grid ' + F(ef, 2) + ' t/MWh, ' + F(v.ren) + ' % renewable)', '范围二排放（电网' + F(ef, 2) + ' t/MWh，可再生' + F(v.ren) + '%）'], F(fac) + ' × ' + F(ef, 2) + ' × (1 − ' + F(v.ren) + ' %)', F(fac * ef * (1 - v.ren / 100)) + ' tCO₂e'],
           [['Saving if PUE were 0.10 lower', 'PUE降低0.10可节省'], F(itE) + ' × 0.10 × Rp ' + F(v.tar, 1), rp(itE * 0.1 * 1000 * v.tar)]];
       } },
     tier: { i: [tierIn(), ['n', ['Duty units needed (N)', '所需工作单元（N）'], ['units', '台'], 1, 60, 1, function (c) { return c.R.el.upsN; }], ['sla', ['Independent availability example','独立可用性示例'], '%', 90, 100, .001, function(){return 99.9;}]],
@@ -388,6 +389,8 @@
       b: { it: { k: 'itMW', f: 0.001 }, occ: { k: 'targetOcc' }, coc: { k: 'coc' }, ap: { k: 'twAppr' } },
       f: function (v, c) {
         var rows = OLD.wue.f(v, c), wb = c.R.L.wb;
+        rows[3][0] = ['WUE if all the heat evaporates', '全部热量按蒸发计的WUE'];
+        rows.splice(4, 0, [['WUE planned for the year', '设计采用的年均WUE'], ['part of the heat leaves as warm air | planning value of the assessment', '部分热量以热空气形式散出 | 评估所用规划值'], F(c.R.eff.wue, 2) + ' L/kWh']);
         rows.push([['Tower leaving water (design wet-bulb ' + wb + ' °C)', '冷却塔出水（设计湿球' + wb + ' °C）'], wb + ' + ' + F(v.ap, 1) + ' K', F(wb + v.ap, 1) + ' °C']);
         rows.push([['Tower fan power (≈ 0.95 % of heat × 4 ÷ approach)', '冷却塔风机功率（约0.95%×散热量×4÷逼近度）'], F(v.heat) + ' × 0.0095 × 4 ÷ ' + F(v.ap, 1), F(v.heat * 0.0095 * 4 / v.ap) + ' kW']);
         rows.push([['Effect on the design PUE', '对设计PUE的影响'], ['warmer tower water → higher chiller lift', '冷却水温升高→冷机压比增大'], 'PUE ' + F(c.R.eff.pue, 3)]);

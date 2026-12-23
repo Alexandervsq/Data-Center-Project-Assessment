@@ -27,7 +27,7 @@
     U('floor', { id: 'floor', no: '11', rel: [['floorT', ['Floor loading', '楼面荷载']]] }),
     U('leak', { id: 'leak', no: 'A' }), U('coolant', { id: 'coolant', no: 'B' })
   ];
-  var THEORY = [['flowT', 'flow'], ['cduT', 'cdu'], ['appr', 'appr'], ['pue', 'pue'], ['floorT', 'floor'], ['bessT', 'bess'], ['dens', 'dens']];
+  var THEORY = [['flowT', 'flow'], ['cduT', 'cdu'], ['appr', 'appr'], ['pue', 'pue'], ['floorT', 'floor'], ['bessT', 'bess'], ['dens', 'dens'], ['kpi', 'kpi']];
   var FAQ = [
     [['Why can’t air cool a GB300 NVL72 rack?', '为什么风冷无法冷却GB300 NVL72机柜？'], ['At ≈ 135 kW a rack would need ≈ 33,000 m³/h of air at a 12 K rise — impossible through one cabinet. Cold plates move ≈ 85–90 % of the heat into liquid at ≈ 1.5 L/min per kW.', '约135 kW时，温升12 K需约33,000 m³/h风量——单个机柜无法实现。冷板将约85–90%热量转入液体，约1.5 L/min/kW。']],
     [['Do we still need chillers?', '还需要冷机吗？'], ['Dry operation requires outdoor air colder than the supply-water target by the cooler approach. When that margin disappears, evaluate warmer water within OEM limits, adiabatic assistance or trim chilling. Residual air heat still needs cooling.', '干冷运行要求室外干球温度低于供水目标并满足逼近温差。温差不足时应评估厂商允许的更高水温、绝热辅助或补冷。空气侧余热仍需处理。']],
@@ -172,7 +172,7 @@
   function right(c) {
     var R = c.R, hp = R.hdP;
     return L.principle('flowT', 'drop', ['Heat into liquid', '热量进入液体'], principleSvg(c), ['Coolant flows through micro-channels in a copper plate on each GPU; water carries ≈ 3,500 times more heat per volume than air.', '冷却液流经每颗GPU上铜冷板的微通道；单位体积水的携热能力约为空气的3,500倍。']) +
-      L.chips([['leak', 'drop', ['Leak detection', '漏水检测']], ['coolant', 'flask', ['Coolant', '冷却液']], ['appr', 'therm', ['Warm water', '温水']], ['cduT', 'layers', ['CDU sizing', 'CDU选型']]]) +
+      L.chips([['leak', 'drop', ['Leak detection', '漏水检测']], ['coolant', 'flask', ['Coolant', '冷却液']], ['appr', 'therm', ['Warm water', '温水']], ['cduT', 'layers', ['CDU sizing', 'CDU选型']], ['kpi', 'gauge', ['Performance KPIs', '性能指标']]]) +
       L.kpis([['airack', String(hp.kw), 'kW', ['Rack power', '机柜功率'], [hp.en.split(' (')[0], hp.zh.split('（')[0]]],
         ['flowT', F((hp.liq || .85) * 100), '%', ['Heat to liquid', '液冷占比'], ['cold plates', '冷板']],
         ['appr', 'W32–W45', '', ['Facility water', '设施水'], ['warm, chiller-less', '温水，可无冷机']],
