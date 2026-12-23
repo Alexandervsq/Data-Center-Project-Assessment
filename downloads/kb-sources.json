@@ -1,24 +1,9 @@
 {
-    "rev":  22,
-    "date":  "2026-11-19",
-    "slides":  49,
-    "pages":  209,
-    "built":  "2026-11-19 13:52",
-    "hash":  "076427b06c4a9b99dd4fcceaa93301adc2a63272ff8ff3f6903cbc4797c44a76",
-    "files":  [
-                  "connect.js",
-                  "engine.js",
-                  "eq-electrical.js",
-                  "eq-it.js",
-                  "eq-mechanical.js",
-                  "eq-safety-civil.js",
-                  "eq-systems.js",
-                  "kb-core.js",
-                  "kb-indonesia.js",
-                  "kb-racks.js",
-                  "kb-references.js",
-                  "kb-refspecs.js",
-                  "propose.js",
-                  "tc-calc.js"
-              ]
+    "rev":  23,
+    "date":  "2026-12-23",
+    "slides":  51,
+    "pages":  226,
+    "sections":  91,
+    "built":  "2026-12-23",
+    "note":  "Edited from Rev. 22. Added: performance KPIs to ISO/IEC 30134 (deck slides 39 and 40, specification section 39 and table TPG-KPI), equipment section 13.6 MC-06 and KPI metering rows in 19 guarantee tables."
 }
