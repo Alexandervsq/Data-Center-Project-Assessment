@@ -40,7 +40,7 @@
     o.screen = function (x0, y0, z0, x1, y1, z1) { o.box(x0, y0, z0, x1, y1, z1, C.screen, 'site', M.screen, { fg: NOEDGE }); };
     o.led = function (x, y, z, c) { o.box(x - .012, y - .012, z - .004, x + .012, y + .012, z + .004, c, 'site', M.glow, { fg: NOEDGE }); };
     o.floor = function (x0, z0, x1, z1, c, m, a) { o.box(x0, -.04, z0, x1, 0, z1, c || TILE, 'hallfloor', m == null ? M.tiles : m, a ? { a: a, fg: NOEDGE } : { fg: NOEDGE }); };
-    o.stream = function (gr, paths, per, spd, size, c0, c1, a) { S.emitter({ type: 'stream', gr: gr, L: 'site', paths: paths, per: per, spd: spd, size: size, c0: c0, c1: c1, a: a || 160 }); };
+    o.stream = function (gr, paths, per, spd, size, c0, c1, a) { S.emitter({ type: c0===AIRC||c0===AIRH?'wind':'stream', gr: gr, L: 'site', paths: paths, per: per, spd: spd, size: c0===AIRC||c0===AIRH?size*7:size, c0: c0, c1: c1, a: a || 160 }); };
     o.plume = function (gr, p, r, n, rise, life, size, c, a) { S.emitter({ type: 'plume', gr: gr, L: 'site', p: p, r: r, n: n, rise: rise, life: life, size: size, c: c, a: a || 120 }); };
     o.fan = function (x, y, z, r, ax, s) { S.fan(x, y, z, r, 5, { k: 'crah', L: 'site', ax: ax, s: s || 4, c: [60, 70, 88] }); };
     return o;
@@ -204,7 +204,7 @@
     for (var k = 0; k < 6; k++) { var zz = -1.6 + k * .9, yy = .4 + (k % 3) * .7; cold.push({ pts: [[fx, yy, zz], [-2.2, yy, zz], [-1.6, yy, .9], [-.2 + (k % 3) * .5, yy, .9]], hi: 9 }); }
     for (var s = 0; s < 8; s++) { var xs = -1.0 + (s % 4) * .62, ys = .5 + Math.floor(s / 4) * .9, side = s % 2 ? 1 : -1; srv.push({ pts: [[xs, ys, .9], [xs, ys, side > 0 ? 0 : 1.8], [xs, ys, side > 0 ? -1.2 : 3], [xs, ys + .2, side > 0 ? -2 : 3.6]], hi: 1 }); hot.push({ pts: [[xs, ys + .2, side > 0 ? -2 : 3.6], [xs, 3.4, side > 0 ? -2.3 : 3.8], [fx - 1.1, 3.4, side > 0 ? -2 : 3.6], [fx - 1.1, 2.2, side > 0 ? -1.6 : 3]], hi: 0 }); }
     o.stream(gC, cold, 6, 1.6, .08, AIRC, AIRC, 160); o.stream(gS, srv, 5, 1.1, .07, AIRC, AIRH, 170); o.stream(gH, hot, 6, 1.5, .09, AIRH, AIRH, 150);
-    o.tag(gC, [-2.6, 2.4, .9], 'Supply air ' + inl + ' °C → cold aisle', '送风 ' + inl + ' °C → 冷通道');
+    o.tag(gC, [-2.6, 2.4, .9], 'Target inlet ' + inl + ' °C', '目标进风 ' + inl + ' °C');
     o.tag(gS, [0, 2.5, -1.4], 'Servers add heat: ' + inl + ' → ' + (inl + dT) + ' °C', '服务器加热空气：' + inl + ' → ' + (inl + dT) + ' °C');
     o.tag(gH, [0, 3.6, -2.4], 'Hot air ' + (inl + dT) + ' °C → ceiling → fan wall', '热风 ' + (inl + dT) + ' °C → 吊顶 → 风墙');
     /* a 2U server pulled out on a cart: fans, heat sinks, memory, power supplies */
@@ -219,15 +219,15 @@
     var sp = []; for (var q = 0; q < 4; q++) { var xq = sx0 + .06 + q * .11; sp.push({ pts: [[xq, sy + .04, sz1 + .3], [xq, sy + .04, sz1], [xq, sy + .05, sz0 + .44], [xq, sy + .05, sz0], [xq, sy + .06, sz0 - .3]], hi: 2 }); }
     o.stream(gS, sp, 5, .7, .02, AIRC, AIRH, 160);
     var steps = [
-      [T('Fan wall supplies cool air', '风墙送出冷风'), T('The fan wall pushes air at about ' + inl + ' °C into the hall. Its EC fans run at the speed needed to keep the cold aisle slightly above room pressure.', '风墙以约' + inl + ' °C送风入机房。EC风机按需调速，使冷通道压力略高于机房。'), ['cold', 'fans'], { t: [-2.6, 1.3, .6], d: 7.5, yaw: .9, pit: .28 }],
-      [T('Cold aisle containment', '冷通道封闭'), T('Doors and a roof over the cold aisle keep the supply air in front of the servers, so cold and hot air do not mix and the fans can run slower.', '冷通道的门与顶板将送风留在服务器前方，冷热气流不混合，风机可降速运行。'), ['cold'], { t: [0, 1.2, .9], d: 5, yaw: .2, pit: .55 }],
+      [T('Fan wall supplies cool air', '风墙送出冷风'), T('This example targets an equipment inlet of ' + inl + ' °C. The fan wall adjusts its delivery to match airflow demand.', '本例设备进风目标为' + inl + ' °C。风墙按风量需求调节送风。'), ['cold', 'fans'], { t: [-2.6, 1.3, .6], d: 7.5, yaw: .9, pit: .28 }],
+      [T('Cold aisle containment', '冷通道封闭'), T('Doors and a roof over the cold aisle keep the supply air in front of the servers, reducing mixing of supply and return streams.', '冷通道的门与顶板将送风留在服务器前方，减少送回风混合。'), ['cold'], { t: [0, 1.2, .9], d: 5, yaw: .2, pit: .55 }],
       [T('Through the servers', '流经服务器'), T('Server fans pull the air through the front, across memory, processors and their heat sinks. The air warms by about ' + dT + ' K, to ' + (inl + dT) + ' °C, and leaves at the back.', '服务器风扇从前部吸入空气，流经内存、处理器及散热器。空气升温约' + dT + ' K至' + (inl + dT) + ' °C，从后部排出。'), ['srv'], { t: [(sx0 + sx1) / 2, sy, (sz0 + sz1) / 2], d: 1.6, yaw: .5, pit: .85 }],
       [T('Hot aisle and ceiling return', '热通道与吊顶回风'), T('The warm exhaust rises from the hot aisles into the ceiling plenum and travels back to the fan wall without passing through the cold aisle.', '温热排风由热通道上升进入吊顶静压箱，不经冷通道直接回到风墙。'), ['hot'], { t: [-1, 2.4, -.6], d: 8.5, yaw: -.6, pit: .32 }],
       [T('Filters and the chilled-water coil', '过滤器与冷冻水盘管'), T('The returning air passes the filters and then the coil, where chilled water at ' + cS + ' °C absorbs the heat. The water leaves at about ' + cR + ' °C and the cooled air is pushed back into the hall.', '回风先经过滤器，再经盘管，由' + cS + ' °C的冷冻水吸收热量。水以约' + cR + ' °C流出，冷却后的空气重新送入机房。'), ['chw', 'hot', 'cold'], { t: [fx - .6, 1.5, .5], d: 5.2, yaw: 1.25, pit: .2 }],
       [T('Back to the chillers', '回到冷机'), T('The warmer chilled water returns to the chiller plant, where the refrigeration cycle (see the chiller view) removes the heat again.', '升温后的冷冻水返回冷站，由制冷循环（见冷机视图）再次排除热量。'), ['chw'], { t: [fx - .6, 2.2, 3.2], d: 5, yaw: .6, pit: .35 }]
     ];
-    return { title: T('Air-cooled hall: from the fan wall through the servers and back', '风冷机房：从风墙经服务器再回到风墙'), intro: T('See how air carries heat from the servers to the chilled-water coil and why containment matters.', '了解空气如何将服务器热量带到冷冻水盘管，以及通道封闭的意义。'),
-      facts: [T('Server inlet ' + inl + ' °C (ASHRAE recommended 18–27 °C)', '服务器进风 ' + inl + ' °C（ASHRAE推荐18–27 °C）'), T('Air warms by ≈ ' + dT + ' K across the servers', '空气经服务器升温约' + dT + ' K'), T('Chilled water ' + cS + ' → ' + cR + ' °C in the coil', '盘管冷冻水 ' + cS + ' → ' + cR + ' °C')],
+    return { title: T('Air-cooled hall: from the fan wall through the servers and back', '风冷机房：从风墙经服务器再回到风墙'), intro: T('This cold-aisle containment example follows air to the chilled-water coil. Blue and orange waves show direction. H1 equipment has a separate recommended inlet range of 18–22 °C.', '本例采用冷通道封闭，蓝色与橙色波纹示意气流至冷冻水盘管的方向。H1类设备的推荐进风温度另为18–22 °C。'),
+      facts: [T('Server inlet ' + inl + ' °C (A1–A4 example, recommended 18–27 °C)', '服务器进风 ' + inl + ' °C（A1–A4示例，推荐18–27 °C）'), T('Air warms by ≈ ' + dT + ' K across the servers', '空气经服务器升温约' + dT + ' K'), T('Chilled water ' + cS + ' → ' + cR + ' °C in the coil', '盘管冷冻水 ' + cS + ' → ' + cR + ' °C')],
       steps: steps, cam: { t: [-1.2, 1.4, .4], d: 11, yaw: .7, pit: .38 } };
   }
 

@@ -47,7 +47,37 @@ function check(r){
     for(const key of ['fibre','fibre2','fireW','vesda','bus'])assert.ok(groupsHere.includes(key),r.id+' B'+stop.mod+' L'+stop.f+' missing '+key);
     assert.ok(s.emit.some(e=>e.mod===stop.mod && e.f===stop.f && groups[e.gr]==='air'));
   }
-  assert.equal(s.emit.filter(e=>groups[e.gr]==='air').length,plan.G.halls);
+  // Air arrows follow continuous, correctly oriented routes in every hall.
+  const cold=s.emit.filter(e=>groups[e.gr]==='air'&&e.method);
+  const warm=s.emit.filter(e=>groups[e.gr]==='returnAir'&&e.method);
+  assert.equal(cold.length,plan.G.halls);assert.equal(warm.length,cold.length);
+  for(const [i,src] of cold.entries()){
+    const dst=warm[i];
+    assert.equal(src.type,'wind');assert.equal(dst.type,'wind');
+    assert.equal(src.mod,dst.mod);assert.equal(src.f,dst.f);
+    assert.equal(src.paths.length,dst.paths.length);assert.ok(src.paths.length);
+    for(const [n,p] of src.paths.entries()){
+      const z=dst.paths[n];
+      assert.deepEqual(p.pts.at(-1),z.pts[0],r.id+' air path discontinuity');
+      for(const pt of p.pts.concat(z.pts)){
+        assert.ok(pt.every(Number.isFinite));
+        assert.ok(pt[1]>=src.f*plan.H-.2 && pt[1]<(src.f+1)*plan.H,r.id+' misplaced air');
+      }
+      const sign=p.side?-1:1;
+      assert.ok((p.pts.at(-1)[0]-p.face)*sign>0 && (p.face-p.pts.at(-2)[0])*sign>0);
+      assert.ok((z.pts[1][0]-p.face)*sign>plan.G.rd);
+      if(src.method==='wall'&&p.unit){
+        assert.ok(p.pts[0][2]>p.unit[2]&&z.pts.at(-1)[2]<p.unit[2]-1);
+      }
+    }
+  }
+  assert.ok(s.emit.every(e=>groups[e.gr]!=='warm'||e.type==='wind'));
+  for(const hall of s.meta.stops.filter(v=>v.id==='hall')){
+    for(const id of ['supply','aisle','hotAisle','airReturn']){
+      const point=s.meta.stops.find(v=>v.id===id&&v.mod===hall.mod&&v.f===hall.f);
+      assert.ok(point && point.t[1]+point.d*Math.sin(point.pit)<(hall.f+1)*plan.H-.25,r.id+' air camera '+id);
+    }
+  }
   assert.equal(s.paths.filter(p=>groups[p.gr]==='fibre').length,s.paths.filter(p=>groups[p.gr]==='fibre2').length);
   assert.ok(s.paths.every(p=>p.L!=='section'));
   const exhibit=s.paths.map(p=>groups[p.gr]), filter=DCFlowLayers.create();
@@ -70,7 +100,7 @@ function check(r){
   assert.equal(exhibit.includes('tcs'),plan.G.liq);
   assert.equal(exhibit.includes('fw'),plan.G.liq);
   if(r.id==='A05')assert.ok(exhibit.includes('rdhx')&&!exhibit.includes('tcs'));
-  assert.equal(s.emit.filter(e=>groups[e.gr]==='returnAir').length,plan.G.halls);
+  assert.ok(!s.paths.some(p=>['air','returnAir'].includes(groups[p.gr])),r.id+' air should not look like piping');
   assert.ok(filter.list().some(l=>l.id==='heat'));
   for(const face of ['w','e']){
     const slot=s.cabinets.find(q=>q.hd&&q.face===face)||s.cabinets.find(q=>q.face===face);

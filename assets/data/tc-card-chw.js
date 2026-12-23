@@ -33,7 +33,7 @@
     [['When can outdoor air reject heat without a compressor?', '何时可利用室外空气无压缩机排热？'], ['For a tower and plate exchanger, test hourly wet-bulb temperature plus both approach temperatures against the required supply temperature. A dry cooler depends on outdoor dry-bulb temperature. Warm-water IT loops may allow more hours of free cooling.', '冷却塔加板换时，应将逐时湿球温度与两处逼近温差之和与所需供水温度比较。干冷器取决于室外干球温度。IT温水回路可增加自然冷却时数。']],
     [['How much water does a water-cooled data center use?', '水冷数据中心用水量多少？'], ['About 1.8–2.0 L per kWh of IT in the tropics: a 10 MW site at 85 % load needs ≈ 390 m³ per day. Air-cooled chillers or dry coolers use almost none but consume more electricity.', '热带地区约1.8–2.0 L/kWh IT：10 MW站点在85%负载时每日约需390 m³。风冷冷机或干冷器几乎不用水，但耗电更多。']],
     [['What happens to cooling during a power failure?', '断电时制冷会怎样？'], ['Chillers stop until the generators run and the compressors restart (2–5 min). Pumps and fan walls stay on UPS and circulate cold water from the thermal storage tank, so server inlet temperatures stay in range.', '冷机停止，直至发电机运行且压缩机重启（2–5分钟）。水泵与风墙由UPS供电，循环蓄冷罐中的冷水，使服务器进风温度保持在范围内。']],
-    [['What supply air temperature should we design for?', '送风温度应按多少设计？'], ['ASHRAE recommends 18–27 °C at the server inlet; most new halls supply 22–25 °C with contained aisles. Higher supply and chilled-water temperatures cut chiller energy noticeably.', 'ASHRAE推荐服务器进风18–27 °C；多数新建封闭通道机房送风22–25 °C。提高送风及冷冻水温度可明显降低冷机能耗。']],
+    [['What supply air temperature should we design for?', '送风温度应按多少设计？'], ['Specify the equipment inlet first. ASHRAE TC 9.9 recommends 18–27 °C for classes A1–A4 and 18–22 °C for H1. Select the supply setpoint to keep the hottest inlet within the applicable envelope. Check humidity, altitude, recirculation and equipment limits.', '先确定设备进风条件。ASHRAE TC 9.9建议A1–A4类设备进风为18–27 °C，H1类为18–22 °C。选择送风设定值时应确保最热位置的进风仍在适用范围内，并校核湿度、海拔、热风回流与设备限制。']],
     [['Water-cooled or air-cooled chillers?', '水冷还是风冷冷机？'], ['Water-cooled plants reach a lower PUE (≈ 1.35–1.40 in Jakarta) but need towers, water treatment and make-up water; air-cooled plants (≈ 1.45–1.50) suit water-scarce sites and smaller projects. The decision matrix scores both for the selected basis.', '水冷系统PUE更低（雅加达约1.35–1.40），但需冷却塔、水处理及补水；风冷系统（约1.45–1.50）适合缺水站点及较小项目。决策矩阵针对所选基准对二者评分。']],
     [['Can air cooling handle AI racks?', '风冷能否满足AI机柜？'], ['Up to ≈ 25 kW per rack with containment and ≈ 40–75 kW with rear-door coolers. GPU racks of 100 kW and more need direct liquid cooling — see the liquid-cooling card.', '封闭通道下单柜约25 kW，背板换热约40–75 kW。100 kW以上GPU机柜需冷板液冷——见液冷卡片。']]
   ];
@@ -180,7 +180,7 @@
       L.chips([['vfd', 'gauge', ['VFDs', '变频器']], ['bms', 'monitor', ['BMS', '楼宇自控']], ['pipes', 'layers', ['Piping', '管路']], ['ashrae', 'therm', ['ASHRAE', '温湿度']], ['kpi', 'gauge', ['Performance KPIs', '性能指标']]]) +
       L.kpis([['pue', F(R.eff.pue, 2), '', ['Annual PUE', '年均PUE'], ['cooling ' + F(R.eff.mech, 2) + ' × IT', '制冷 ' + F(R.eff.mech, 2) + ' × IT']],
         ['wue', F(R.eff.wue, 2), 'L/kWh', ['Water use (WUE)', '用水效率'], [F(R.me.waterDay) + ' m³/day', F(R.me.waterDay) + ' m³/日']],
-        ['ashrae', '18–27', '°C', ['Server inlet', '服务器进风'], ['ASHRAE recommended', 'ASHRAE推荐']],
+        ['ashrae', '18–27', '°C', ['A1–A4 inlet', 'A1–A4进风'], ['H1: 18–22 °C', 'H1：18–22 °C']],
         ['chw', '14 → 22', '°C', ['Chilled water', '冷冻水'], ['ΔT ' + K.CHW_DT + ' K, elevated', '温差' + K.CHW_DT + ' K，高温冷冻水']]]);
   }
   function bottom(c) {
@@ -204,7 +204,9 @@
     steps: steps,
     basisOk: function (x) { return x.R.me.chN > 0; }, fallNote: ['The selected design has no chilled-water plant; the card shows benchmark A05.', '所选设计无冷冻水系统；卡片显示基准A05。'],
     gloss: [['CHW / CW', '冷冻水/冷却水', 'Chilled water / condenser water.', '冷冻水/冷却水。'], ['CoC', '浓缩倍数', 'Cycles of concentration in a cooling tower.', '冷却塔浓缩倍数。'], ['COP', '性能系数', 'Coefficient of performance: cooling output ÷ power input.', '制冷量与输入功率之比。'], ['RT', '冷吨', 'Refrigeration ton = 3.517 kW.', '冷吨 = 3.517 kW。'], ['PDAM', '市政供水公司', 'Perusahaan Daerah Air Minum — municipal water utility.', '印尼地方供水公司。']],
-    sources: [['ASHRAE TC 9.9 Thermal Guidelines', 'ASHRAE TC 9.9温湿度指南'], 'AHRI 550/590', ['CTI and Legionella guidance (ASHRAE 188)', 'CTI及军团菌指南（ASHRAE 188）'], ['Climate data: knowledge base (design dry/wet-bulb per location)', '气候数据：知识库（各地点设计干/湿球）'], ['Assessment engine cooling model (MECH / WUE coefficients)', '评估引擎制冷模型（MECH/WUE系数）']],
+    sources: [['ASHRAE TC 9.9 • A1–A4 and H1 inlet ranges', 'ASHRAE TC 9.9 • A1–A4及H1进风范围','https://www.ashrae.org/file%20library/technical%20resources/bookstore/supplemental%20files/therm-gdlns-5th-r-e-refcard.pdf#page=4'],
+      ['ASHRAE Handbook • air distribution and containment, ch. 20','ASHRAE手册 • 气流组织与通道封闭，第20章','https://handbook.ashrae.org/Handbooks/A23/IP/A23_Ch20/a23_ch20_ip.aspx'],
+      ['NVIDIA DGX GB • air-cooled peripherals in a liquid-cooled system','NVIDIA DGX GB • 液冷系统中的风冷部件','https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html'], 'AHRI 550/590', ['CTI and Legionella guidance (ASHRAE 188)', 'CTI及军团菌指南（ASHRAE 188）'], ['Climate data: knowledge base (design dry/wet-bulb per location)', '气候数据：知识库（各地点设计干/湿球）'], ['Assessment engine cooling model (MECH / WUE coefficients)', '评估引擎制冷模型（MECH/WUE系数）']],
     stage: function (c) {
       var R = c.R;
       card.tag = ['The CRAH route: <b>air</b> cools the servers, <b>chilled-water coils</b> in CRAH-type units cool the air (no compressor in the hall), chillers cool the water — <b>' + F(R.cool.airKW) + ' kW</b> by air, chilled water ' + F((R.me.cp || {}).chws || 14) + ' → ' + F(((R.me.cp || {}).chws || 14) + ((R.me.cp || {}).chwDT || 8)) + ' °C, PUE <b>' + F(R.eff.pue, 2) + '</b>, WUE <b>' + F(R.eff.wue, 2) + '</b> L/kWh.',

@@ -918,8 +918,8 @@
         '冷水机组' + (me.chN + me.chR) + '台×' + fmt(me.chSize, 0) + ' kW（' + me.chLabel + '）' + (me.ctN ? '，冷却塔' + (me.ctN + me.ctR) + '格' : '') + (me.tesM3 ? '，蓄冷罐约' + fmt(me.tesM3, 0) + ' m³' : '') + '。');
     if (me.cduN) add('ME', 'Liquid cooling: ' + (me.cduN + me.cduR) + ' × ' + me.cduSize + ' kW CDUs, illustrative TCS 35–45 °C, ' + (me.dcN + me.dcR) + ' heat rejection units. Verify the dry-bulb approach and supplemental cooling.',
         '液冷：' + (me.cduN + me.cduR) + '台×' + me.cduSize + ' kW CDU，示例TCS供回液35–45 °C，温水环路配' + (me.dcN + me.dcR) + '台散热设备。校核干球逼近温差及补冷能力。');
-    add('ME', 'Server inlet 18–27 °C (ASHRAE); estimated annual PUE ' + fmt(R.eff.pue, 2) + ' (design-day ' + fmt(R.eff.puePeak, 2) + '); WUE ≈ ' + fmt(R.eff.wue, 2) + ' L/kWh.',
-        '服务器进风18–27 °C（ASHRAE）；预计年均PUE ' + fmt(R.eff.pue, 2) + '（设计日' + fmt(R.eff.puePeak, 2) + '）；WUE约' + fmt(R.eff.wue, 2) + ' L/kWh。');
+    add('ME', 'ASHRAE recommended inlet air for A1–A4 is 18–27 °C and for H1 is 18–22 °C. Verify the equipment class. Estimated annual PUE ' + fmt(R.eff.pue, 2) + ' (design-day ' + fmt(R.eff.puePeak, 2) + '); WUE ≈ ' + fmt(R.eff.wue, 2) + ' L/kWh.',
+        'ASHRAE建议A1–A4类设备进风18–27 °C，H1类18–22 °C。请核实设备类别。预计年均PUE ' + fmt(R.eff.pue, 2) + '（设计日' + fmt(R.eff.puePeak, 2) + '）；WUE约' + fmt(R.eff.wue, 2) + ' L/kWh。');
     add('CS', 'White space ≈ ' + fmt(sp.ws, 0) + ' m² in ' + sp.halls + ' hall(s); GFA ≈ ' + fmt(sp.gfa, 0) + ' m² on ' + p.floors + ' floor(s); site ≈ ' + fmt(sp.siteNeed / 10000, 2) + ' ha.',
         '白区约' + fmt(sp.ws, 0) + ' m²，' + sp.halls + '个机房；总建筑面积约' + fmt(sp.gfa, 0) + ' m²，' + p.floors + '层；用地约' + fmt(sp.siteNeed / 10000, 2) + '公顷。');
     add('CS', 'Floor live load ≥ ' + sp.floorLoad + ' kN/m² (heaviest rack ≈ ' + fmt(sp.heavyRack, 0) + ' kg); clear height ' + sp.clearH + '; seismic design to SNI 1726:2019 (' + p.seismic + ' hazard).',

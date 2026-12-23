@@ -143,7 +143,12 @@
         var soffit=(f+1)*H-.3;
         // Close the air volume above the partition in eye-level section views.
         box(x+X.CORE,y+3.12,fl.zS-.105,X.BL-2*X.CORE,soffit-y-3.12,.21,zinc,'slab',M.wall,'hallLid');
-        box(x+X.CORE,y+3.12,fl.zG-.1,X.BL-2*X.CORE,soffit-y-3.12,.17,zinc,'slab',M.wall,'hallLid');
+        box(x+X.CORE,y+3.12,fl.zN-.1,X.BL-2*X.CORE,soffit-y-3.12,.19,zinc,'slab',M.wall,'hallLid');
+        [x+X.CORE,right-X.CORE].forEach(function(end){
+          box(end-.09,y,fl.zN,.18,soffit-y,fl.zS-fl.zN,zinc,'slab',M.wall,'hallLid');
+        });
+        // Fan discharge low, return openings high. Do not draw an unbroken partition through either stream.
+        if(G.unit!=='fanwall')box(x+X.CORE,y+3.12,fl.zG-.1,X.BL-2*X.CORE,soffit-y-3.12,.17,zinc,'slab',M.wall,'hallLid');
         S.rect('y',soffit,x,m.z,right,z,material(rgb('#BEC7D0'),'slab',M.tiles,'hallLid'));
         // A narrow service corridor separates the racks from the exterior wall and risers.
         [x+X.CORE-.1,right-X.CORE].forEach(function(xw){
@@ -175,7 +180,12 @@
           var pd=hi.pods[0], pz=pd.za, px=pd.px, cy=hi.yC-.25;
           if(!ix){
             stop('hall',[px+2,y+1.6,pz+2],17,-2.5,.46,f);
-            stop('aisle',[px-.8,y+1.2,pz+3],5.7,-3.01,.13,f);
+            stop('aisle',[px-G.COLD*.48,y+1.25,pz+3.1],4.42,-3.08,.104,f,59);
+            var fan=G.unit==='fanwall',near=hi.units[0],mid=(pd.xh0+pd.xh1)*.5;
+            stop('hotAisle',[mid-.174,y+1.16,pz+3.08],2.81,3.01,.084,f,68);
+            stop('airReturn',[mid,hi.yC-.66,pz+.64],4.65,.294,.141,f,56);
+            if(fan&&near)stop('supply',[near[0]+1.15,y+1.42,hi.hz0+.55],5.32,1.43,.145,f,64);
+            else stop('supply',[px-G.COLD*.53,y+1,pz+2.27],3.43,3.12,.32,f,61);
             var check=hi.pods[1]||pd;
             var cx=check.px-G.COLD*.54, cz=check.za+Math.min(Math.max(1.45,check.zA-check.za-.8),4.6);
             stop('inspection',[cx,y+.94,cz],4.19,-3.07,.085,f);
@@ -207,11 +217,31 @@
               var ductX=(hi.hx0+hi.hx1)/2, dy=hi.yC-.97, dz=hi.hz1-.85;
               [0,1].forEach(function(side){
                 var sx=unit.x+unit.w*(side ? .7:.3), sy=unit.y+1.25, sz=unit.z+unit.d/2;
-                var route=[[sx,sy,sz],[sx,sy,dz],[ductX+side,sy,dz],[ductX+side,dy,dz],[ductX+side,dy,hi.hz0+1.1]];
+                var route=[[sx,sy,sz],[sx,sy,dz],[ductX+side,sy,dz],[ductX+side,dy,dz]];
                 if(side)route.reverse();
-                run(route,'crah',side?X.AIRH:X.AIRC,side?'returnAir':'air',.21,'span');
+                // Rectangular duct sections and directional waves are separate.
+                for(var r=1;r<route.length;r++){
+                  var a=route[r-1],b=route[r],skin=material(zinc,'crah',M.clad,'span');skin.a=.29;
+                  S.box(Math.min(a[0],b[0])-.33,Math.min(a[1],b[1])-.26,Math.min(a[2],b[2])-.33,
+                     Math.max(a[0],b[0])+.33,Math.max(a[1],b[1])+.26,Math.max(a[2],b[2])+.33,skin);
+                }
+                var tint=side?X.AIRH:X.AIRC;
+                S.emitter({type:'wind',gr:GR(side?'returnAir':'air'),L:'span',f:f,paths:[{pts:route}],size:1.1,
+                  per:13,spd:1.64,c0:tint,c1:tint,duct:true});
               });
               tag('air',[ductX,dy+.6,dz],'IEC • separated air streams','间接蒸发冷却 • 气流隔离');
+            }
+          }
+          if(G.unit==='fanwall'&&hi.units.length){
+            var sill=hi.yC-1.02,beam=y+Math.min(3.6,H-1.6);
+            if(sill>beam)box(hi.hx0,beam,hi.hz0-.3,hi.hx1-hi.hx0,sill-beam,.19,zinc,'crah',M.clad);
+            // Exposed framing around the high-level return slot into the coil gallery.
+            box(hi.hx0,hi.yC+.115,hi.hz0-.3,hi.hx1-hi.hx0,soffit-hi.yC-.115,.19,zinc,'crah',M.clad,'hallLid');
+            box(hi.hx0,sill-.069,hi.hz0-.34,hi.hx1-hi.hx0,.069,.35,steel,'crah',M.steel);
+            for(var post=hi.hx0+.1;post<hi.hx1-.1;post+=3.3)box(post,sill,hi.hz0-.28,.076,1.14,.13,steel,'crah',M.steel);
+            if(!ix){
+              tag('returnAir',[hi.units[0][0]+1,hi.yC-.17,hi.hz0+.1],'Return to coil gallery','回风至盘管间');
+              tag('air',[hi.units[0][0]+.22,y+2.66,hi.hz0+.17],'Fan discharge','风机送风口');
             }
           }
           hi.units.forEach(function(u,ui) {

@@ -2,7 +2,7 @@
    Forward rendering: sky, a sun with a shadow map (hardware PCF), hemisphere ambient light, contact darkening at the foot of
    every wall, crisp outlines and procedural surface detail (precast joints, cladding ribs, louvres, glazing, rack doors, fins,
    switchgear cubicles, raised-floor tiles, grass, asphalt…) worked out per pixel from each face's own metre coordinates.
-   Moving parts: fans turn in the vertex shader, flows run as pulses along tubes (power, water, air, data), particles drift
+   Moving parts: fans turn in the vertex shader, flows run as pulses along tubes (power, water, data), projected waves follow air routes, particles drift
    (air, plumes, exhaust, smoke, water, gas). Per-kind and per-flow states (greyed, highlighted, changed, on/off) are uniforms,
    so a slide or a process step never rebuilds the model.
    Vertex layouts — static: pos f32×3 | normal i8×4 | colour u8×4 | uv f32×4 (u, v, U−u, V−v metres) | ids u8×4 (kind, floor, material, flags)
@@ -136,6 +136,38 @@
     'else if(m==33u){c*=1.-.1*max(ln(u,.6,.02),ln(v,.3,.02));}' +
     'else if(m==34u){c*=.7+.34*smoothstep(.2,.8,abs(fract(u/.05)-.5)*2.);spec=.12;}' +
     `
+    else if(m==45u){
+      vec2 q=vec2(u,v)*2./vec2(U,V)-1.;
+      float radius=length(q);
+      float rail=min(min(abs(q.x),abs(q.y)),abs(abs(q.x)-abs(q.y))*.707);
+      float ds=max(.002,fwidth(radius));
+      float ring=abs(fract(radius*11.+.5)-.5)/11.;
+      float wire=mix(.011,.027,smoothstep(.021,.097,ds));
+      if(radius>1.|| (radius<.964 && radius>.196 && rail>.017 && (ds>.072 || ring>wire)))discard;
+      c=mix(vec3(.045,.056,.07),c,.75*step(.013,rail))*mix(.33,1.,step(.21,radius));
+      spec=.38;gl=54.;
+    }
+    else if(m==44u){
+      // Perforated split rear doors, server fan grilles, cable managers and redundant PSU indicators.
+      float sx=fract(u/.60)*.60,bay=fract(v/.0889)*.0889;
+      float rail=1.-step(.035,min(sx,.6-sx));
+      float seam=1.-step(.007,abs(sx-.30));
+      float door=max(rail,seam),closeUp=1.-smoothstep(.003,.022,max(fwidth(u),fwidth(v)));
+      vec2 pq=vec2(fract(u/.086)*.086-.043,bay-.04445);
+      float ring=length(pq);
+      float fan=(1.-smoothstep(.028,.032,ring))*step(.11,sx)*step(sx,.51);
+      float hub=1.-smoothstep(.006,.008,ring);
+      float blades=smoothstep(.02,.28,cos(7.*atan(pq.y,pq.x)+110.*ring));
+      c=mix(vec3(.033,.045,.062),vec3(.065,.085,.115),fan);
+      c*=1.-.59*closeUp*fan*blades*(1.-hub);
+      c*=1.-.66*closeUp*dots(vec2(u,v),.009,.0027);
+      c*=1.-.61*ln(v,.0889,.004);
+      c=mix(c,vec3(.012,.018,.027),door);
+      c+=vec3(.07)*ln(u,.60,.004);
+      float ld=(1.-smoothstep(.0025,.0055,length(vec2(abs(sx-.30)-.223,bay-.045))))*closeUp;
+      float status=step(.36,fract(uT*.84+h21(floor(vec2(u/.60,v/.0889)))));
+      c=mix(c,vec3(.04,.92,.57),ld*(.43+.53*status));em=ld*.53;spec=.125;
+    }
     else if(m==42u || m==43u){
       vec2 q=abs(vec2(u,v)/max(vec2(U,V),vec2(.001))*2.-1.);
       float d=m==43u?length(q):length(max(vec2(0.),q-.35))/.65;
@@ -292,6 +324,55 @@
   var FS_ACT = HEAD + 'uniform float uNight;in vec3 vC;in vec3 vP;in float vA;uniform vec3 uE;uniform vec3 uFogC;uniform vec2 uFog;out vec4 o;' +
     'void main(){if(vA<.012)discard;float fd=clamp((length(uE-vP)-uFog.x)/(uFog.y-uFog.x),0.,1.);o=vec4(mix(vC*(1.-uNight*.39),sqrt(uFogC),fd*.85),vA);}';
 
+  /* A short streamline projected between two points of the actual air route.
+     Keep its width readable at oblique angles. Depth and occlusion still follow the 3D path. */
+  var VS_WIND = HEAD + `
+    layout(location=0) in vec3 aTail;
+    layout(location=1) in vec3 aTip;
+    layout(location=2) in vec4 aStyle;
+    uniform mat4 uVP; uniform vec2 uScreen; uniform float uPx;
+    out vec2 vQ;flat out vec4 vInk;
+    void main(){
+      vec4 s=uVP*vec4(aTail,1.), e=uVP*vec4(aTip,1.);
+      if(min(s.w,e.w)<.02){ gl_Position=vec4(2.,2.,2.,1.); vInk=vec4(0.); vQ=vec2(0.);return; }
+      vec2 travel=(e.xy/e.w-s.xy/s.w)*uScreen*.5;
+      float d=length(travel);
+      vec2 dir=travel/max(d,.001);
+      float size=length(aTip-aTail)*uPx/max(.05,(s.w+e.w)*.5);
+      float visible=smoothstep(2.1,6.4,size)*smoothstep(.015,.2,d/max(size,.01));
+      float len=clamp(max(d,.64*size),14.,66.);
+      float u=float(gl_VertexID&1), v=float(gl_VertexID>>1)-.5;
+      vec4 mid=(s+e)*.5;
+      vec2 ndc=.5*(s.xy/s.w+e.xy/e.w);
+      vec2 offset=(dir*(u-.5)+vec2(-dir.y,dir.x)*v*.68)*len;
+      float z=mix(s.z/s.w,e.z/e.w,.5+(u-.5)*min(1.,len/max(1.,d)));
+      gl_Position=vec4(ndc+2.*offset/uScreen,z,1.)*mid.w;
+      vQ=vec2(u,v*.68);
+      vInk=vec4(aStyle.x,aStyle.y*visible,len,aStyle.z);
+    }`;
+  var FS_WIND = HEAD + `
+    in vec2 vQ;flat in vec4 vInk;out vec4 o;
+    void main(){
+      float x=vQ.x, y=vQ.y, len=vInk.z;
+      float show=smoothstep(23.,44.,len);
+      float thickness=.011+min(.67/len,.036);
+      float amp=mix(.085,.066,show);
+      float t=clamp((x-.045)/.81,0.,1.);
+      float wave=amp*sin(6.283185*(1.28*t-.115)+vInk.w)*smoothstep(.015,.17,x)*(1.-smoothstep(.655,.84,x));
+      float aa=.83/len;
+      float taper=smoothstep(.035,.24,x);
+      float mainLine=max(abs(y-wave)-thickness*(.25+.75*taper),max(.045-x,x-.909));
+      float side=max(abs(abs(y-wave)-.102)-thickness*.68*show,max(.118-x,x-.693));
+      float arrow=max(abs(abs(y)-(.932-x)*.87)*.754-1.12*thickness,max(.794-x,x-.947));
+      float sd=min(min(mainLine,arrow),side+(1.-show)*.09);
+      float ink=1.-smoothstep(-aa,aa,sd);
+      float rim=1.-smoothstep(-aa,.95*aa,sd-.014-.45/len);
+      if(rim<.005)discard;
+      vec3 hue=mix(vec3(.006,.54,.996),vec3(1.,.246,.055),vInk.x);
+      vec3 accent=mix(vec3(.015,.26,.55),vec3(.64,.121,.04),vInk.x);
+      vec3 body=mix(accent,hue,.60+.4*smoothstep(.13,.7,x));
+      o=vec4(mix(vec3(.95,.995,1.),body,ink),vInk.y*rim*mix(.44,1.,ink));
+    }`;
   var VS_PT = HEAD + 'layout(location=0) in vec3 aP;layout(location=1) in vec4 aC;layout(location=2) in float aS;uniform mat4 uVP;uniform float uPx;out vec4 vC;' +
     'void main(){gl_Position=uVP*vec4(aP,1.);gl_PointSize=clamp(aS*uPx/max(gl_Position.w,.1),1.5,96.);vC=aC;}';
   var FS_PT = HEAD + 'in vec4 vC;out vec4 o;void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);if(r>1.)discard;o=vec4(vC.rgb,vC.a*(1.-r)*(1.-r*.4));}';
@@ -358,6 +439,7 @@
       R.P.depth = prog(VS_DEPTH, FS_DEPTH, ['uSpan','uLVP', 'uCut', 'uX', 'uS']);
       R.P.fan = prog(VS_FAN, FS_FAN, ['uVP', 'uCut', 'uX', 'uT', 'uS', 'uE', 'uFogC', 'uFog','uNight']);
       R.P.tube = prog(VS_TUBE, FS_TUBE, ['uRackFlow','uSpan','uVP', 'uCut', 'uX', 'uGrow', 'uG', 'uSun', 'uE', 'uT', 'uGlow','uNight']);
+      R.P.wind = prog(VS_WIND, FS_WIND, ['uVP','uPx','uScreen']);
       R.P.pt = prog(VS_PT, FS_PT, ['uVP', 'uPx']);
       R.P.act = prog(VS_ACT, FS_ACT, ['uT','uVP', 'uSun', 'uE', 'uFogC', 'uFog','uNight']);
       R.act = {};
@@ -372,6 +454,12 @@
       R.shFb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, R.shFb);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, R.shTex, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      R.windVB=gl.createBuffer();R.windVA=gl.createVertexArray();R.windCap=R.windN=0;
+      gl.bindVertexArray(R.windVA);gl.bindBuffer(gl.ARRAY_BUFFER,R.windVB);
+      [3,3,4].forEach(function(n,i){
+        gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,40,i*12);
+        gl.vertexAttribDivisor(i,1);
+      });
       R.ptVB = gl.createBuffer(); R.ptVA = gl.createVertexArray(); R.ptCap = 0;
       gl.bindVertexArray(R.ptVA); gl.bindBuffer(gl.ARRAY_BUFFER, R.ptVB);
       gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0);
@@ -519,7 +607,7 @@
         gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       }
       P = R.P.main; gl.useProgram(P.p); common(P, F); gl.uniform1f(P.u.uA, 1);
-      ['int', 'site', 'roof', 'ext', 'ghost'].forEach(function (Ly) {
+      ['int', 'site', 'roof', 'span', 'ext', 'ghost'].forEach(function (Ly) {
         R.buf.list.forEach(function (b) { if (b.t !== 'main' || !b.tr || b.L !== Ly || b.skip) return; batch(P,F,b); });
       });
       /* people, vehicles, birds */
@@ -530,12 +618,26 @@
         keys.forEach(function (k) { var a = R.act[k]; if (!a.n) return; gl.bindVertexArray(a.va); gl.drawElementsInstanced(gl.TRIANGLES, a.ni, gl.UNSIGNED_SHORT, 0, a.n); });
         gl.enable(gl.BLEND); gl.depthMask(false);
       }
+      if(R.windN){
+        P=R.P.wind;gl.useProgram(P.p);gl.uniformMatrix4fv(P.u.uVP,false,F.VP);
+        gl.uniform2f(P.u.uScreen,F.w,F.h);gl.uniform1f(P.u.uPx,F.px);
+        gl.bindVertexArray(R.windVA);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,R.windN);
+      }
       /* particles */
       if (R.ptN) {
         P = R.P.pt; gl.useProgram(P.p); gl.uniformMatrix4fv(P.u.uVP, false, F.VP); gl.uniform1f(P.u.uPx, F.px);
         gl.bindVertexArray(R.ptVA); gl.drawArrays(gl.POINTS, 0, R.ptN);
       }
       gl.bindVertexArray(null); gl.depthMask(true); gl.disable(gl.BLEND);
+    };
+    R.wind=function(data,n){
+      R.windN=n;if(!n)return;
+      gl.bindBuffer(gl.ARRAY_BUFFER,R.windVB);
+      if(n*40>R.windCap) {
+        R.windCap=Math.max(n*40,2*R.windCap,4096);
+        gl.bufferData(gl.ARRAY_BUFFER,R.windCap,gl.DYNAMIC_DRAW);
+      }
+      gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,n*10);
     };
     R.particles = function (ab, n) {
       gl.bindBuffer(gl.ARRAY_BUFFER, R.ptVB);

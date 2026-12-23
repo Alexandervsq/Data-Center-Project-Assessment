@@ -387,8 +387,46 @@
   function put(x, y, z, c, a, s) {
     if (NP >= PMAX) return; var o = NP * 5, b = NP * 20; PF[o] = x; PF[o + 1] = y; PF[o + 2] = z; PU[b + 12] = c[0]; PU[b + 13] = c[1]; PU[b + 14] = c[2]; PU[b + 15] = cl(Math.round(a), 0, 255); PF[o + 4] = s; NP++;
   }
+  // Air is shown with a moving wave along the actual route. Temperature colour,
+  // spacing and travel speed are explanatory, never calculated air velocity or CFD.
+  var WAVE=new Float32Array(4096*10), NW=0, W0=[0,0,0], W1=[0,0,0], WINDCOUNT=[0,0,0];
+  function gusts(e,seed,on,oy,dx,VP){
+    prep(e);
+    var scale=e.size, tint=e.c0[0]>e.c0[2]?1:0, end=e.c1[0]>e.c1[2]?1:0;
+    var spaced=scale*(e.method?(LITE?3.82:3.14):(LITE?2.55:2.15)), speed=e.spd*.76;
+    var alpha=Math.min(1,on*1.18)*(RACKOPEN&&!e.rack?.34:1);
+    for(var j=0;j<e.paths.length;j++){
+      var p=e.paths[j], len=p.len;
+      var count=Math.max(1,Math.min(Math.ceil(len/spaced),e.per||16)),width=Math.min(.72*len/count,scale);
+      var phase=h1(j*13.52+seed*2.15);
+      for(var k=0;k<count;k++){
+        var f=(k/count+TIME*speed/len+phase)%1;
+        // Short branches (including fins) always retain an arrow when paused.
+        if(STILL&&count===1)f=.5;
+        var u=f*len, b=Math.min(len,u+width*.5), a=Math.max(0,u-width*.5);
+        along(p,a,W0);along(p,b,W1);
+        var x=W0[0]+dx,y=W0[1]+oy,z=W0[2],y1=W1[1]+oy;
+        if(e.duct){
+          var m=SCN.meta,limit=CUT<255?(CUT+1)*m.H:(ROOFOFF?m.BH:Infinity);
+          if(Math.max(W0[1],W1[1])>limit)continue;
+          y=W0[1]+cl(Math.floor((W0[1]+.08)/m.H),0,m.nf-1)*EXP;
+          y1=W1[1]+cl(Math.floor((W1[1]+.08)/m.H),0,m.nf-1)*EXP;
+        }
+        var w=VP[3]*x+VP[7]*y+VP[11]*z+VP[15],pad=width*5;
+        if(w < -pad||Math.abs(VP[0]*x+VP[4]*y+VP[8]*z+VP[12])>w+pad||
+           Math.abs(VP[1]*x+VP[5]*y+VP[9]*z+VP[13])>w+pad)continue;
+        if(NW*10===WAVE.length){var buf=new Float32Array(WAVE.length*2);buf.set(WAVE);WAVE=buf;}
+        var q=NW*10,heat=tint+(end-tint)*cl(.5+(f-p.hot)*9,0,1);
+        WAVE[q]=x;WAVE[q+1]=y;WAVE[q+2]=z;WAVE[q+3]=W1[0]+dx;WAVE[q+4]=y1;WAVE[q+5]=W1[2];
+        WAVE[q+6]=heat;WAVE[q+7]=alpha*Math.min(1,Math.sin(PI*f)*count*3.4)*(e.method&&p.side&&p.cell%2?.8:1);
+        WAVE[q+8]=.39*Math.sin(3.3*TIME+TAU*phase+k);WAVE[q+9]=0;
+        NW++;WINDCOUNT[heat<.5?0:1]++;if(e.rack)WINDCOUNT[2]++;
+      }
+    }
+  }
   function particles(VP) {
-    NP = 0; if (!SCN || !FLOWS) { RD.particles(PAB, 0); return; }
+    NW=0;WINDCOUNT.fill(0);
+    NP = 0; if (!SCN || !FLOWS) { RD.particles(PAB, 0);RD.wind(WAVE,0);return; }
     var lite = LITE ? .5 : 1;
     SCN.emit.forEach(function (e, ei) {
       var on = GST[e.gr * 4]; if (e.f>CUT || !(on > .01) || !maskFn(e.L)) { e.wasOn = false; return; }
@@ -399,7 +437,8 @@
         if(ep[3]<-12||Math.abs(ep[0])>Math.abs(ep[3])+24||Math.abs(ep[1])>Math.abs(ep[3])+37)return;
       }
       prep(e); var oy = (e.f || 0) * EXP, T = TIME, i, k;
-      if (e.type === 'stream') {
+      if(e.type==='wind'){gusts(e,ei,on,oy,0,VP);}
+      else if (e.type === 'stream') {
         e.paths.forEach(function (pa, pi) {
           var n = Math.max(2, Math.round(e.per * lite));
           for (k = 0; k < n; k++) {
@@ -437,6 +476,15 @@
         put(TMP[0], TMP[1] + 1 + oy, TMP[2], e.c, 255 * on, e.size); put(TMP[0], TMP[1] + 1 + oy, TMP[2], [255, 255, 255], 90 * on, e.size * 2.4);
       }
     });
+    var cabinet=cabinetFrame();
+    if(cabinet){
+      var I=g.DC3DRack.info;
+      I.model.wind.forEach(function(e,i){
+        var on=GST[e.gr*4];
+        if(on>.01)gusts(e,i,on,I.f*EXP,e.tray?cabinet.pull:0,VP);
+      });
+    }
+    RD.wind(WAVE,NW);
     RD.particles(PAB, NP);
   }
 
@@ -515,8 +563,11 @@
     floor:['Floor overview','楼层概览','','Operating services on this floor • select equipment to follow its connections','本层运行系统 • 选择设备查看连接路径'],
     hall:['Data hall','数据机房','','Rack rows, overhead services and inspection routes','机柜排、顶部管线与巡检通道'],
     inspection:['Technician rounds','机房巡检','','Routine inspection • compare cabinet indicators with the maintenance checklist','日常巡检 • 对照维护清单检查机柜指示灯'],
-    aisle:['Cold aisle','冷通道','air','Blue intake → servers → warm exhaust → contained hot aisle','蓝色冷风 → 服务器 → 热排风 → 封闭热通道'],
-    coil:['Air handler','空气处理机','chw air refr','Warm air → cooling coil → cool supply air • heat leaves in the return fluid','热风 → 冷却盘管 → 冷风 • 回流介质带走热量'],
+    supply:['Air supply','冷风送风','air','Blue waves show cool air leaving the supply side. Arrow spacing and speed are illustrative.','蓝色波纹表示冷风送出。箭头间距和速度为示意。'],
+    aisle:['Cold aisle','冷通道','air','Supply air enters the fronts of the racks. Open a tray to see the fans and components.','冷风从机柜正面进入。可打开托盘查看风扇与元件。'],
+    hotAisle:['Server exhaust','服务器排风','returnAir','Air picks up heat from equipment and exits through the rack rear.','气流吸收设备热量后从机柜后部排出。'],
+    airReturn:['Return air','回风','returnAir','Orange waves follow the return path to the cooling unit. Heat passes to a separate cooling medium.','橙色波纹示意回风流向制冷设备。热量传给独立的冷却介质。'],
+    coil:['Air handler','空气处理机','chw air returnAir refr','Warm air → cooling coil → cool supply air • heat leaves in the return fluid','热风 → 冷却盘管 → 冷风 • 回流介质带走热量'],
     pumps:['Water pumps','水泵','chw cw','Evaporator → pump → supply header → air handlers','蒸发器 → 水泵 → 供水总管 → 空气处理机'],
     chiller:['Chiller plant','冷站','chw cw refr','Evaporator → refrigerant cycle → condenser • blue cool / coral warm','蒸发器 → 制冷剂循环 → 冷凝器 • 蓝冷 / 橙热'],
     drybank:['Dry cooler bank','干冷器组','fw warm','Warm water enters the high port. Fans move air across sealed coils. Cooled water leaves the low port.','温水从高位口流入，风机使室外空气掠过密闭盘管，冷却后的水从低位口流出。'],
@@ -1550,5 +1601,5 @@
     inside: function (id, step) { if (id) { if (!INSIDE || INSIDE.id !== id) enterInside(id); if (step != null) insideStep(step, true); } else exitInside(true); return INSIDE ? { id: INSIDE.id, step: INSIDE.step, steps: INSIDE.info.steps.length, nv: SCN.nv } : null; },
     lit: function (keys) { var L2 = litFor(keys); return L2 ? SCN.groups.filter(function (gp, i) { return L2[i]; }).map(function (gp) { return gp.name; }) : []; },
     find: function (kind) { if (!SCN) return null; var l = []; SCN.picks.forEach(function (pk) { if (KIND[pk.k] === kind && pk.mod <= 0) l.push(pk.b); }); return boxOf(l); }, step: function (keys) { flow(keys, keys ? { t: ['Test', 'Test'], i: 0, n: 1 } : null); }, rack: function (on) { if(on)chooseCabinet();else openRack(false); },
-    state: function () { return { building:BUILD,level:LEVEL,particles:NP,time:TIME,rackView:RACKOPEN?SHELF:null,cabinet:RACKOPEN&&g.DC3DRack.info?g.DC3DRack.info.slot:null,door:DOOR,pull:PULL,zone:TOUR||'campus',flowFilter:LAYERS.selected(),coolantLoop:LOOP,roofVisible:!ROOFOFF,night:NIGHT,playing:!!PLAY, flying:!!(GOAL&&GOAL.legs),tour:TOUR, cut:CUT, cam: CAM, mode: MODE, card: CARD, meta: SCN && SCN.meta, counts: SCN && SCN.n, nv: SCN && SCN.nv, study: STUDY, plan: PLAN && { n: PLAN.n, b: PLAN.b, L: PLAN.L, W: PLAN.W }, groups: SCN && SCN.groups.map(function (gp, i) { return gp.name + ':' + GST[i * 4].toFixed(2); }), paths: SCN && SCN.paths.reduce(function (o, pa) {  var nm = SCN.groups[pa.gr] ? SCN.groups[pa.gr].name : pa.gr; o[nm] = o[nm] || {}; o[nm][pa.mod || 0] = (o[nm][pa.mod || 0] || 0) + 1; return o; }, {}) }; } };
+    state: function () { return { building:BUILD,level:LEVEL,particles:NP+NW,wind:{cold:WINDCOUNT[0],warm:WINDCOUNT[1],rack:WINDCOUNT[2]},time:TIME,rackView:RACKOPEN?SHELF:null,cabinet:RACKOPEN&&g.DC3DRack.info?g.DC3DRack.info.slot:null,door:DOOR,pull:PULL,zone:TOUR||'campus',flowFilter:LAYERS.selected(),coolantLoop:LOOP,roofVisible:!ROOFOFF,night:NIGHT,playing:!!PLAY, flying:!!(GOAL&&GOAL.legs),tour:TOUR, cut:CUT, cam: CAM, mode: MODE, card: CARD, meta: SCN && SCN.meta, counts: SCN && SCN.n, nv: SCN && SCN.nv, study: STUDY, plan: PLAN && { n: PLAN.n, b: PLAN.b, L: PLAN.L, W: PLAN.W }, groups: SCN && SCN.groups.map(function (gp, i) { return gp.name + ':' + GST[i * 4].toFixed(2); }), paths: SCN && SCN.paths.reduce(function (o, pa) {  var nm = SCN.groups[pa.gr] ? SCN.groups[pa.gr].name : pa.gr; o[nm] = o[nm] || {}; o[nm][pa.mod || 0] = (o[nm][pa.mod || 0] || 0) + 1; return o; }, {}) }; } };
 })(window);

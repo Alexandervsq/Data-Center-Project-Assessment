@@ -9,7 +9,7 @@
   function build(X,I,bays){
     var S=X.S,x=X.rackSlot.x,y=X.rackSlot.y,z=X.rackSlot.z,rw=X.rw,rd=X.rd,rh=X.rh,f=I.f,T=I.tray;
     var platform=I.plat||{},tech=platform.cool||'AIR',gb=/^NV-GB(200|300)$/.test(platform.id),dlc=tech==='DLC',door=tech==='RDHX',bath=tech==='IMM';
-    var ports=[],via={},marks={},model={tech:tech,gb:gb,stroke:.704,ports:ports,marks:marks,paths:[],counts:{cpu:0,gpu:0,cooled:0},circuits:via};
+    var ports=[],via={},marks={},model={tech:tech,gb:gb,stroke:.704,ports:ports,marks:marks,paths:[],wind:[],counts:{cpu:0,gpu:0,cooled:0},circuits:via};
     I.model=model;
     function world(a){return [x+a[0],y+a[1],z+a[2]];}
     function mark(id,p,moving){marks[id]={p:world(p),tray:!!moving};}
@@ -22,7 +22,12 @@
       if(id==='tcs'&&door)id='rdhx';
       var o=opt(col,0,move,alpha||220);o.rackFlow=move?2:1;o.seg=6;
       var points=pts.map(world);
-      S.flow(X.gid[id],points,r,col,o);
+      if(id==='air'||id==='returnAir'){
+        var tint=id==='air'?ice:warm;
+        // Share the real tray polyline so rotation into the opposite row also rotates the waves.
+        model.wind.push({gr:X.gid[id],rack:true,tray:!!move,paths:[{pts:points}],size:move?.103:.16,
+          spd:move?.154:.31,per:2,c0:tint,c1:tint});
+      }else S.flow(X.gid[id],points,r,col,o);
       model.paths.push({id:id,pts:points,tray:!!move});
       via[id]=(via[id]||0)+1;
     }
@@ -95,7 +100,7 @@
       for(var i=0;i<5;i++){
         var yy=.35+i*(rh-.64)/5;
         trace('returnAir',[[rear,yy,rw*.52],[ax+.055,yy,rw*.52]],.018,warm,false,150);
-        trace('air',[[ax+.056,yy,rw*.52],[ax+.31,yy+.06,rw*.52]],.016,ice,false,156);
+        trace('air',[[ax+.055,yy,rw*.52],[ax+.31,yy+.06,rw*.52]],.016,ice,false,156);
       }
     }
     // Two feeds, metered distribution, server plugs and the local fabric.

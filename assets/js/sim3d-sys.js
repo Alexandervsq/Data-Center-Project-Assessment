@@ -480,12 +480,16 @@
         }
       }
       // One paired riser per building. All cooler banks and every CDU connect to it.
-      if (liq) {
-        g.DCHydronics.start(X,info).facility();
-        var dcs=info.roof.items.concat(info.east.items).filter(function(it){return it.k==='dry';});
-        dcs.forEach(function (it) { (it.fans || []).slice(0, 2).forEach(function (fq) { S.emitter({ type: 'plume', gr: gWm, p: [fq[0], fq[1], fq[2]], r: fq[3], n: 5, rise: 3.2, life: 2.2, size: 1, c: [246, 160, 120], a: 90, L: it.y > 1 ? 'roof' : 'site', f: it.y > 1 ? nf : 0 }); }); });
+      if (liq) g.DCHydronics.start(X,info).facility();
+      if (liq || air==='ACCH') {
+        var dcs=info.roof.items.concat(info.east.items).filter(function(it){return it.k==='dry'||it.k==='achill';});
+        dcs.forEach(function(it){
+          var paths=(it.fans||[]).map(function(v,j){
+            return {pts:[[v[0],v[1]+.035,v[2]],[v[0],v[1]+1.1,v[2]],[v[0]+(j%2?.36:-.36),v[1]+3.3,v[2]+.22]]};
+          });
+          if(paths.length)S.emitter({type:'wind',gr:gWm,paths:paths,per:2,spd:1.85,size:1.22,c0:X.AIRH,c1:X.AIRH,L:it.y>1?'roof':'site',f:it.y>1?nf:0});
+        });
       }
-      if (air === 'ACCH') info.roof.items.concat(info.east.items).filter(function (it) { return it.k === 'achill'; }).slice(0, full ? 8 : 2).forEach(function (it) { (it.fans || []).slice(0, 2).forEach(function (fq) { S.emitter({ type: 'plume', gr: gWm, p: [fq[0], fq[1], fq[2]], r: fq[3], n: 5, rise: 3.2, life: 2.2, size: 1, c: [246, 160, 120], a: 90, L: 'roof', f: nf }); }); });
 
       /* ---------------------------------------------------------------- fibre inside: entrance room → MDA → riser → hall switches → trays over the rows */
       var mda = info.fl[0].net.mda, fr = x0 + CORE + .3;
@@ -537,28 +541,70 @@
     /* ---------------------------------------------------------------- the showcase hall: heat-exchanger cutaways, smoke, gas, sprinklers, security route */
     showcase(X, { gCHW: gCHW, gFW: gFW, gTCS: gTCS, gRf: gRf, gAir: gAir, gSm: gSm, gAg: gAg, gSp: gSp, gSec: gSec, tS: tS, tR: tR, aS: aS, aR: aR, cws: cws });
   }
-  /* air streams: supply → cold aisle → through the racks → contained hot aisle → ceiling → back to the units */
-  function airStreams(X, hi, per, gAir) {
-    var S = X.S, G = X.G, rd = X.rd, unit = X.unit, paths = [], returns = [], yLo = hi.y + .9, yC = hi.yC - .6, src = unit === 'fanwall' ? 'wall' : (unit === 'inrow' ? 'row' : (G.raised ? 'floor' : 'overhead'));
-    hi.pods.forEach(function (pd) {
-      var xc = pd.px - G.COLD / 2, xhc = (pd.xh0 + pd.xh1) / 2;
-      for (var k3 = 0; k3 < 3; k3++) {
-        var zf = pd.za + (k3 + .5) * (pd.zA - pd.za) / 3, yr = hi.y + .6 + k3 * .5;
-        [[xc, pd.px + rd * .5, 1], [pd.xh1 + rd + G.COLD / 2, pd.xh1 + rd * .5, -1]].forEach(function (sd, six) {
-          if (six && (!pd.nB || zf > pd.zB)) return;
-          var xa = sd[0], xr = sd[1], pts;
-          if (src === 'wall') pts = [[xa, yLo, hi.hz0 - .2], [xa, yLo, zf - 1.2], [xa + .3 * sd[2], yr, zf], [xr, yr, zf], [xhc, yr + .2, zf], [xhc, yC, zf], [xhc, yC, hi.hz0 - 1.4], [xhc, hi.y + 1.2, hi.hz0 - 1.9]];
-          else if (src === 'overhead') pts = [[xa,yC-.7,hi.hz1-1],[xa,yC-.7,zf],[xa,yr,zf],[xr,yr,zf],[xhc,yr+.2,zf],[xhc,yC,zf],[xhc,yC,hi.hz1-1.2],[xhc,hi.y+2,hi.hz1-.9]];
-          else if (src === 'floor') pts = [[xa, hi.y - .25, hi.hz1 - 1.5], [xa, hi.y - .25, zf], [xa, yr, zf], [xr, yr, zf], [xhc, yr + .2, zf], [xhc, yC, zf], [xhc, yC, hi.hz1 - 1.2], [xhc, hi.y + 2, hi.hz1 - .9]];
-          else pts = [[xa, yr, zf - .8], [xr, yr, zf], [xhc, yr + .2, zf], [xhc, yr + .2, zf + .8], [xa, yr, zf + .8]];
-          var joint=src==='row'?1:3;
-          paths.push({pts:pts.slice(0,joint+1),hi:joint});
-          returns.push({pts:pts.slice(joint),hi:0});
-        });
-      }
+  /* Illustrative recirculation paths. Sources and returns follow the selected room
+     conditioning method (ASHRAE Handbook, Applications, ch. 20). A wave marks
+     direction only. It does not predict velocity, pressure or recirculation. */
+  function airStreams(X,hi,per,gAir){
+    var S=X.S,G=X.G,rd=X.rd,paths=[],returns=[],high=hi.yC-.47;
+    var iec=G.air==='IEC',wall=!iec&&X.unit==='fanwall',row=!iec&&X.unit==='inrow';
+    var floor=!wall&&!row&&!iec&&G.raised;
+    function nearest(x,z){
+      var best=null,d=Infinity;
+      hi.units.forEach(function(u){
+        var d2=Math.abs(x-u[0])+(row?Math.abs(z-u[2]):0);
+        if(d2<d){d=d2;best=u;}
+      });
+      return best;
+    }
+    hi.pods.forEach(function(pd,index){
+      var xh=(pd.xh0+pd.xh1)*.5;
+      // Sample distributed intakes on the two facing rows, including unequal last rows.
+      [0,1].forEach(function(side){
+        var n=side?pd.nB:pd.nA;
+        if(!n)return;
+        var face=side?pd.xh1+rd:pd.px,dir=side?-1:1;
+        var xa=face-dir*(G.COLD*.5-(side?-.14:.14)),xr=face+dir*rd*.52;
+        var samples=Math.min(n,X.big?2:3);
+        for(var k=0;k<samples;k++){
+          var cell=Math.floor((k+.5)*n/samples),z=pd.za+(cell+.5)*X.rw;
+          var y=hi.y+.55+((k+side)%3)*.47;
+          var u=nearest(xa,z),cold,hot,chip=[xr,y,z];
+          var coolTurn=[xa+dir*.26,y,z-dir*.035];
+          var rear=[face+dir*(rd+.16),y+.06,z],riser=[xh-dir*.12,y+.21,z];
+          var ceiling=[riser[0],high,z];
+          if(wall&&u){
+            var xfan=u[0]+(side?-.56:.56),l=hi.hz0;
+            cold=[[xfan,u[1]+Math.min(1.18,u[1]-hi.y-.42)*(k-1),u[2]+.053],[xfan,y,l+.46],[xa,y,l+1.02],
+              [xa,y,Math.max(l+1.18,z-.54)],coolTurn,chip];
+            hot=[chip,rear,riser,ceiling,[riser[0],high,l-.42],[u[0],high,l-2.12],
+              [u[0],u[1]+.4*(k-1),l-2.21],[u[0],u[1]+.4*(k-1),l-1.39]];
+          }else if(row&&u){
+            cold=[[u[0]-.025,y,u[2]+.15],[xa,y,u[2]+.15],coolTurn,chip];
+            hot=[chip,rear,riser,[riser[0],y+.18,u[2]+.15],[u[0]+rd+.05,y,u[2]+.15]];
+          }else{
+            var inlet=u&&!iec?u[0]:(hi.hx0+hi.hx1)*.5;
+            var back=u&&!iec?u[2]:hi.hz1-.85;
+            if(floor){
+              cold=[[inlet,hi.y+.14,back+.33],[inlet,hi.y-.25,back+.33],
+                [xa,hi.y-.25,back-.65],[xa,hi.y-.25,z],[xa,hi.y+.35,z],coolTurn,chip];
+              hot=[chip,rear,riser,ceiling,[inlet,high,back+.45],[inlet,hi.y+2.14,back+.45]];
+            }else{
+              cold=[[inlet,iec?hi.yC-.97:hi.y+2.13,back+(iec?0:.45)],
+                [xa,high-.72,back-.31],[xa,high-.72,z],[xa,y+.47,z],coolTurn,chip];
+              hot=[chip,rear,riser,ceiling,[inlet+(iec?1:0),high,back-.65],
+                [inlet+(iec?1:0),iec?hi.yC-.97:hi.y+1.58,back-(iec?0:.045)]];
+            }
+          }
+          paths.push({pts:cold,unit:u,face:face,side:side,cell:cell,pod:index});
+          returns.push({pts:hot,unit:u,face:face,side:side,cell:cell,pod:index});
+        }
+      });
     });
-    S.emitter({ type: 'stream', gr: gAir, f: hi.f, L: 'int', paths: paths, per: Math.max(2,Math.ceil(per*.55)), spd: X.liq ? 1.6 : 2.4, size: .32, c0: X.AIRC, c1: X.AIRC, a: 167 });
-    S.emitter({type:'stream',gr:X.GR('returnAir'),f:hi.f,L:'int',paths:returns,per:Math.max(2,Math.ceil(per*.66)),spd:X.liq?1.6:2.4,size:.34,c0:X.AIRH,c1:X.AIRH,a:167});
+    function air(gr,p,c){
+      S.emitter({type:'wind',gr:gr,f:hi.f,L:'int',paths:p,per:per*2,spd:X.liq?1.58:2.02,
+        size:1.19,c0:c,c1:c,method:wall?'wall':row?'row':floor?'floor':iec?'IEC':'overhead'});
+    }
+    air(gAir,paths,X.AIRC);air(X.GR('returnAir'),returns,X.AIRH);
   }
   /* heat-exchanger cutaways and the fire sequence in the showcase hall; the visitor's route through the security layers */
   function showcase(X, o) {
@@ -568,9 +614,7 @@
       var tag = function (gr, p, en, zh) { S.tag(gr, p, T(en, zh), { L: 'int', f: X.fTop }); };
       /* fan wall coil: hot air in from the gallery, through the coil, cold air out; water warms from supply to return in the coil */
       if (X.unit === 'fanwall' && hi.units[0]) {
-        var u = hi.units[0], cx = u[0], cy = u[1], cz = u[2] - .75, pts = [];
-        var ap = []; for (var j = 0; j < 5; j++) { var xx = cx - 1 + j * .5; ap.push({ pts: [[xx, cy - .4 + j * .2, cz - 2.6], [xx, cy - .4 + j * .2, cz - .3], [xx, cy - .4 + j * .2, cz + .3], [xx, cy - .6, cz + 2.4]], hi: 2 }); }
-        S.emitter({ type: 'stream', gr: o.gCHW, f: X.fTop, L: 'int', paths: ap, per: 6, spd: 1.8, size: .3, c0: X.AIRH, c1: X.AIRC, a: 170 });
+        var u = hi.units[0], cx = u[0], cy = u[1], cz = u[2] - .75;
         tag(o.gCHW, [cx, cy + 2.4, cz], 'Coil: return air ' + o.aR + ' °C → supply ' + o.aS + ' °C; water ' + o.tS + ' → ' + o.tR + ' °C', '盘管：回风' + o.aR + ' °C → 送风' + o.aS + ' °C；水' + o.tS + ' → ' + o.tR + ' °C');
       }
       /* smoke at a rack, clean agent filling the hall, sprinkler water from the heads */

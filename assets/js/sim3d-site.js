@@ -204,11 +204,20 @@
         S.count(A.hd ? 'gpurack' : 'rack', nA); if (B) S.count(B.hd ? 'gpurack' : 'rack', nB); S.count('rows', B ? 2 : 1);
         if (!q) { S.anchor(A.hd ? 'gpurack' : 'rack', [px + rd / 2, y + rh, (za + zA) / 2], f, 'int', m.b ? 0 : 4); S.anchor('rack', [px + rd / 2, y + rh, (za + zA) / 2], f, 'int', 0); }
         var xh0 = px + rd, xh1 = px + rd + G.HOT, zc = za + Math.min(nA, nB || nA) * rw;
-        if (B) {   /* contained hot aisle: roof panels and end doors */
-          S.box(xh0, y + rh, za, xh1, y + rh + .08, zc, { c: C.hot, a: .55, L: 'int', k: 'aisle', f: f, m: M.contain, pick: 1 });
+        if (B) {   /* hot aisle: glazed ends and an open throat to the return plenum */
+          var lip=Math.min(.16,G.HOT*.18),top=yC-.87;
+          [xh0,xh1-lip].forEach(function(xf){
+            S.box(xf,y+rh,za,xf+lip,y+rh+.08,zc,{c:C.steelL,L:'int',k:'aisle',f:f,m:M.steel,pick:1});
+            if(unit!=='inrow'&&top>y+rh+.08){
+              S.rect('x',xf+lip*.5,za,y+rh+.08,zc,top,{c:C.hot,a:.16,L:'int',k:'aisle',f:f,m:M.contain});
+              S.box(xf,top-.035,za,xf+lip,top,zc,{c:C.steelL,L:'int',k:'aisle',f:f,m:M.steel});
+            }
+          });
+          for(var strap=za+.13;strap<zc;strap+=3.6){
+            S.box(xh0,y+rh+.04,strap,xh1,y+rh+.09,strap+.055,{c:C.steel,L:'int',k:'aisle',f:f,m:M.steel});
+          }
           S.box(xh0, y, za - .04, xh1, y + rh, za, { c: C.hot, a: .4, L: 'int', k: 'aisle', f: f, m: M.contain });
           S.box(xh0, y, zc, xh1, y + rh, zc + .04, { c: C.hot, a: .4, L: 'int', k: 'aisle', f: f, m: M.contain });
-          if (det > 1) S.box(xh0, y + rh + .08, za, xh1, y + rh + .9, zc, { c: C.hot, a: .22, L: 'int', k: 'aisle', f: f, m: M.contain, s: 4 + 8 + 16 + 32 });
           S.count('aisle'); if (!q) S.anchor('aisle', [(xh0 + xh1) / 2, y + rh + .9, za + 1], f, 'int', m.b ? 0 : 3);
         }
         /* overhead: busway A over the rows' cold side, busway B over the hot side; fibre tray over the cold aisle */
@@ -283,7 +292,7 @@
       if (f === fTop) S.anchor('core', [x0 + CORE / 2, y + H - .3, z1 - 5], f, 'int', m.b ? 0 : 1);
       var po = { c: C.partW, L: 'int', k: 'slab', f: f, m: M.block }, ph = yF + Math.min(H - .5, 3.2);
       S.box(x0 + CORE, yF, zN - .1, x1 - CORE, ph, zN + .1, po);
-      if (GAL) S.box(x0 + CORE, yF, zG - .05, x1 - CORE, yF + .9, zG + .05, po);
+      if (GAL) S.box(x0 + CORE, yF, zG - .05, x1 - CORE, yF + (unit==='fanwall'?.075:.9), zG + .05, po);
       if (Ds) S.box(x0 + CORE, yF, zH - .1, x1 - CORE, ph, zH + .1, po);
       S.box(x0 + CORE, yF, zS - .1, x1 - CORE, ph, zS + .1, po);
       for (s = 1; s < hpf; s++) { var xw = x0 + CORE + s * (hallX + WT) - WT; S.box(xw, yF, zG, xw + WT, ph, zH, po); }

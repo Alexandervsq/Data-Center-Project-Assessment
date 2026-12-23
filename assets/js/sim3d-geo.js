@@ -36,7 +36,7 @@
   });
   /* material ids (renderer FS_MAIN) */
   var M = { plain: 0, wall: 1, clad: 2, louvre: 3, glass: 4, rack: 5, grille: 6, fins: 7, grass: 8, asphalt: 9, gravel: 10, tiles: 11, perf: 12, tray: 13, pave: 14, roof: 15,
-    insul: 16, screen: 17, contain: 18, cubicle: 19, batt: 20, gen: 21, cont: 22, leaf: 23, tank: 24, conc: 25, steel: 26, glow: 27, mesh: 28, winband: 29, mark: 30, tower: 31, water: 32, block: 33, coil: 34 };
+    insul: 16, screen: 17, contain: 18, cubicle: 19, batt: 20, gen: 21, cont: 22, leaf: 23, tank: 24, conc: 25, steel: 26, glow: 27, mesh: 28, winband: 29, mark: 30, tower: 31, water: 32, block: 33, coil: 34, rear: 44 };
   var NOEDGE = 1, NOAO = 2;
 
   /* object kinds: every slide maps them to its own panels */
@@ -306,12 +306,20 @@
   /* fan blades turning about an axis (0 up, 1 +z, 2 −z, 3 +x, 4 −x) */
   Scene.prototype.fan = function (cx, cy, cz, r, nb, o) {
     var L = o.L || 'site', B = this.buf('fan', L, false), k = KI[o.k || 'site'] || 0, f = o.f || 0, ax = o.ax || 0, sp = cl(Math.round(128 + (o.s || 3) * 20 * (o.rev ? -1 : 1)), 1, 254), c = o.c || C.blade, a0 = o.a0 || 0;
-    B.need(nb * 4, nb * 6);
-    for (var b = 0; b < nb; b++) {
-      var a = a0 + b / nb * TAU, dx = Math.cos(a), dy = Math.sin(a), px = -dy, py = dx;
-      var P = [[dx * .18 * r + px * .08 * r, dy * .18 * r + py * .08 * r], [dx * r + px * .24 * r, dy * r + py * .24 * r], [dx * r - px * .1 * r, dy * r - py * .1 * r], [dx * .18 * r - px * .08 * r, dy * .18 * r - py * .08 * r]];
-      var j = B.fn(cx, cy, cz, P[0][0], P[0][1], c, k, f, ax, sp); B.fn(cx, cy, cz, P[1][0], P[1][1], c, k, f, ax, sp); B.fn(cx, cy, cz, P[2][0], P[2][1], c, k, f, ax, sp); B.fn(cx, cy, cz, P[3][0], P[3][1], c, k, f, ax, sp);
-      B.tri(j, j + 1, j + 2); B.tri(j, j + 2, j + 3);
+    // Curved, pitched blade profile with three radial strips. The shader rotates
+    // the complete rotor about the fixed bearing. The front guard stays stationary.
+    B.need(nb*8,nb*18);
+    for(var b=0;b<nb;b++){
+      var base=a0+b/nb*TAU,prev;
+      for(var j=0;j<4;j++){
+        var t=j/3,rad=r*(.17+.82*t),angle=base+.49*t*t;
+        var half=(.36-.16*t)*Math.min(1,6/nb);
+        var l=angle-half,h=angle+half;
+        var left=B.fn(cx,cy,cz,rad*Math.cos(l),rad*Math.sin(l),c,k,f,ax,sp);
+        B.fn(cx,cy,cz,rad*Math.cos(h),rad*Math.sin(h),mul(c,.65+.21*t),k,f,ax,sp);
+        if(j){B.tri(prev,left,left+1);B.tri(prev,left+1,prev+1);}
+        prev=left;
+      }
     }
   };
   /* particles: emitters animated by the host (sim3d.js) */
@@ -322,7 +330,7 @@
   /* a row of racks along z from za, n racks of width rw, depth rd (x0 → x0 + rd), front facing −x ('w') or +x ('e') */
   EQ.rackRow = function (S, x0, y, za, n, rw, rd, rh, o) {
     var face = o.face || 'w', col = o.hd ? C.rackHd : C.rack, k = o.hd ? 'gpurack' : 'rack', zb = za + n * rw, x1 = x0 + rd, f = o.f || 0, L = o.L || 'int';
-    var fm = face === 'w' ? { mw: M.rack, me: M.cubicle } : { me: M.rack, mw: M.cubicle };
+    var fm = face === 'w' ? { mw: M.rack, me: M.rear } : { me: M.rack, mw: M.rear };
     S.box(x0, y, za, x1, y + rh, zb, { c: col, t: C.rackT, m: M.plain, mw: fm.mw, me: fm.me, cw: face === 'w' ? col : mul(col, 1.08), ce: face === 'e' ? col : mul(col, 1.08), k: k, f: f, L: L, pick: 1, fg:4 });
     var slots=S.cabinets||(S.cabinets=[]),row={start:slots.length,n:n,w:rw,z:za},rowNo=(S.rackRows||0)+1;
     S.rackRows=rowNo;
@@ -360,6 +368,7 @@
       S.disc(cx, cy, z1 + .014, r * 1.13, 'z', { c: C.steel, k: 'crah', f: f, L: L, m: M.steel, seg: 16 });
       S.disc(cx, cy, z1 + .026, r * 1.05, 'z', { c: C.fanD, k: 'crah', f: f, L: L, seg: 16 });
       if (o.fans) S.fan(cx, cy, z1 + .045, r * .96, 5, { k: 'crah', f: f, L: L, ax: 1, s: 4.5, a0: (i * 7 + j * 3) % 6, c: [166, 183, 194] });
+      S.rect('z',z1+.079,cx-r*1.07,cy-r*1.07,cx+r*1.07,cy+r*1.07,{c:C.steelL,k:'crah',f:f,L:L,m:45,fg:NOEDGE});
       S.disc(cx, cy, z1 + .061, r * .22, 'z', { c: C.steelL, k: 'crah', f: f, L: L, m: M.steel, seg: 9 });
     }
   };
@@ -439,6 +448,7 @@
       S.cyl(fx, y + h, fz, r, .35, { c: C.ring, k: k, f: f, L: L, seg: 14, cap: false, m: M.clad });
       S.disc(fx, y + h + .05, fz, r * .97, 'y', { c: C.blade, k: k, f: f, L: L, seg: 14 });
       if (o.fans !== false) S.fan(fx, y + h + .2, fz, r * .9, 5, { k: k, f: f, L: L, s: 3.6, a0: (a * 1.3 + b) % 6, c: [60, 70, 88] });
+      S.rect('y',y+h+.354,fx-r,fz-r,fx+r,fz+r,{c:C.steel,k:k,f:f,L:L,m:45,fg:NOEDGE});
       out.push([fx, y + h + .35, fz, r]);
     }
     return out;
