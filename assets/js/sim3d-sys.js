@@ -479,24 +479,10 @@
           if (info.east.mkp && pl.wcc && tw.length) { var mk = info.east.mkp, tw2 = tw[0]; S.pipe([[mk[0], 3.8, mk[1]], [mk[0], BH + .8, mk[1]], [tw2.x + tw2.w, BH + .8, mk[1]], [tw2.x + tw2.w, BH + .8, tw2.z + tw2.d / 2]], .08, { c: C.pipeG, L: 'site', k: 'makeup' }); S.flow(gMKP, [[mk[0], 3.8, mk[1]], [mk[0], BH + .8, mk[1]], [tw2.x + tw2.w, BH + .8, mk[1]], [tw2.x + tw2.w, BH + .8, tw2.z + tw2.d / 2]], .1, FC.mkp, o2(SP, 'makeup')); }
         }
       }
-      /* liquid cooling: facility water from the dry coolers down a riser to every floor's CDUs; technology loop to the racks */
+      // One paired riser per building. All cooler banks and every CDU connect to it.
       if (liq) {
-        var dcs = info.roof.items.filter(function (it) { return it.k === 'dry'; }).concat(info.east.items.filter(function (it) { return it.k === 'dry'; })), dc = dcs[0], fx = x1 - 2.4;
-        for (f = 0; f < nf; f++) {
-          var FLd = info.fl[f], cd = []; FLd.halls.forEach(function (hi) { cd = cd.concat(hi.cdus); });
-          if (!cd.length) continue;
-          var zc2 = FLd.halls[0].hz1 - (G.PER || 0) - .4, yF2 = f * H + H - 1.2, xmin = Math.min.apply(null, cd.map(function (q) { return q[0]; }));
-          S.pipe([[fx, yF2, zc2], [xmin, yF2, zc2]], .13, { c: C.pipeF, L: 'int', f:f, k: 'pipes', m: M.insul }); S.pipe([[fx - .6, yF2 + .45, zc2 - .45], [xmin, yF2 + .45, zc2 - .45]], .13, { c: C.pipeFR, L: 'int', f:f, k: 'pipes', m: M.insul });
-          if (dc) {
-            S.flow(gFW, [[dc.x + dc.w / 2, dc.y + .8, dc.z + dc.d / 2], [fx, dc.y + .8, dc.z + dc.d / 2], [fx, yF2, dc.z + dc.d / 2], [fx, yF2, zc2], [xmin, yF2, zc2]], .18, FC.fws, o2(SP, 'dry'));
-            S.flow(gFW, [[xmin, yF2 + .45, zc2 - .45], [fx - .6, yF2 + .45, zc2 - .45], [fx - .6, dc.y + 1.3, zc2 - .45], [fx - .6, dc.y + 1.3, dc.z + dc.d / 2 + .6], [dc.x + dc.w / 2, dc.y + 1.3, dc.z + dc.d / 2 + .6]], .18, FC.fwr, o2(SP, 'dry'));
-            if (full && f === X.fTop) { S.tag(gFW, [xmin + 3, yF2 + 1.4, zc2], T('Facility water 32 °C* → CDUs', '设施水32 °C* → CDU')); S.tag(gFW, [dc.x + dc.w / 2, dc.y + 3.6, dc.z], T('Warm return • 42 °C example → heat to air', '温水回流 • 示例42 °C → 空气散热')); }
-          }
-          FLd.halls.forEach(function (hi, hix) {
-            // Both sides of every manifold are generated together by DCDetail.
-            if (full && hix === 0 && f === X.fTop && hi.pods[0]) { S.tag(gTCS, [hi.pods[0].px, hi.y + rh + 1.4, hi.pods[0].za], T('Coolant 35 °C* → cold plates → 45 °C* return', '冷却液35 °C* → 冷板 → 45 °C*回CDU')); }
-          });
-        }
+        g.DCHydronics.start(X,info).facility();
+        var dcs=info.roof.items.concat(info.east.items).filter(function(it){return it.k==='dry';});
         dcs.forEach(function (it) { (it.fans || []).slice(0, 2).forEach(function (fq) { S.emitter({ type: 'plume', gr: gWm, p: [fq[0], fq[1], fq[2]], r: fq[3], n: 5, rise: 3.2, life: 2.2, size: 1, c: [246, 160, 120], a: 90, L: it.y > 1 ? 'roof' : 'site', f: it.y > 1 ? nf : 0 }); }); });
       }
       if (air === 'ACCH') info.roof.items.concat(info.east.items).filter(function (it) { return it.k === 'achill'; }).slice(0, full ? 8 : 2).forEach(function (it) { (it.fans || []).slice(0, 2).forEach(function (fq) { S.emitter({ type: 'plume', gr: gWm, p: [fq[0], fq[1], fq[2]], r: fq[3], n: 5, rise: 3.2, life: 2.2, size: 1, c: [246, 160, 120], a: 90, L: 'roof', f: nf }); }); });

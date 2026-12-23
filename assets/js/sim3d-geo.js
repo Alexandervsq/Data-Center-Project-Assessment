@@ -92,7 +92,7 @@
   function Scene() { this.ch = {}; this.picks = []; this.anch = {}; this.n = {}; this.bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; this.groups = []; this.gid = {}; this.emit = []; this.meta = {}; this.mod = -1; this.paths = []; this.nv = 0; }
   Scene.prototype.buf = function (type, L, tr) { var key = type + '|' + L + '|' + (tr ? 1 : 0) + (this.split && this.mod>=0 ?'|'+this.mod:''); return this.ch[key] || (this.ch[key] = new Buf(type, L, tr)); };
   Scene.prototype.grow = function (x0, y0, z0, x1, y1, z1) { var b = this.bb; if (x0 < b[0]) b[0] = x0; if (y0 < b[1]) b[1] = y0; if (z0 < b[2]) b[2] = z0; if (x1 > b[3]) b[3] = x1; if (y1 > b[4]) b[4] = y1; if (z1 > b[5]) b[5] = z1; };
-  Scene.prototype.pick = function (b, k, f, L) { this.picks.push({ b: b, k: KI[k], f: f || 0, m: LM[L || 'site'], mod: this.mod }); };
+  Scene.prototype.pick = function (b, k, f, L) { this.picks.push({ b: b, k: KI[k], f: f || 0, L: L || 'site', m: LM[L || 'site'], mod: this.mod }); };
   Scene.prototype.anchor = function (k, p, f, L, pri) { (this.anch[k] = this.anch[k] || []).push({ p: p, f: f || 0, m: LM[L || 'site'], pri: pri || 0, mod: this.mod }); };
   Scene.prototype.count = function (k, n) { this.n[k] = (this.n[k] || 0) + (n == null ? 1 : n); };
   /* flow groups: tags = panel keys that light the group, kind = what flows (colour, speed), sc = role in a scenario */

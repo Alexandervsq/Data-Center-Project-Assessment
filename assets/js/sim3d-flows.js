@@ -12,7 +12,7 @@
     ['water','Circulating water','循环水','#23bbf1','chw cw tes phe mkp',
      'chiller pumps coil reject','Blue supply • coral return • heat leaves through the condenser.','蓝色供水，橙红色回水。热量由冷凝器排出。'],
     ['liquid','Rack coolant','机柜冷却液','#00d8c0','fw tcs rdhx',
-     'reject exchange manifold hall','Facility water ⇄ CDU plates ⇄ IT loop. The two fluids remain separate.','设施水 ⇄ CDU板式换热器 ⇄ 设备回路。两种流体相互隔离。'],
+     'drybank waterPump exchange distribution manifold','Facility water and rack coolant exchange heat across the CDU plates.','设施水和机柜冷却液经CDU板片换热，两个回路相互隔离。'],
     ['air','Cold air','冷风送风','#73c8ff','air',
      'coil aisle hall','Supply fan → cold aisle → server intake → electronics.','送风机 → 冷通道 → 服务器进风口 → 电子元件。'],
     ['heat','Hot air & heat','热风与散热','#f5876b','returnAir plume warm',

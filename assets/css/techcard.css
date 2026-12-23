@@ -669,3 +669,32 @@ ol.tc-steps li.upd { border-color: #F2C66D; background: #FFFBF2; box-shadow: ins
 .tc3.kpiview .tc3-guide,.tc3.kpiview .tc3-lay,.tc3.kpiview .tc3-layer-hint,.tc3.kpiview .tc3-cap{display:none}
 .tc3.sm .tc3-in.tc3-kpi,.tc3.narrow .tc3-in.tc3-kpi,.pocket .tc3 .tc3-in.tc3-kpi{top:auto;width:auto;max-width:none;height:46%}
 .tc3.sm.kpiview .tc3-layers,.tc3.narrow.kpiview .tc3-layers,.pocket .tc3.kpiview .tc3-layers{display:none}
+
+/* The two coolant circuits can be followed independently in the installed equipment. */
+.tc3-circuit {position:absolute;z-index:3;bottom:4.72em;left:1em;padding:.62em .75em .58em;
+  color:#f6fbff;background:#112b3df5;border:1px solid #a4d7e14f;border-radius:.8em;box-shadow:0 3px 16px #06152938;
+  font-weight:630;font-size:.95em;line-height:1.44;pointer-events:auto;max-width:39%;box-sizing:border-box}
+.tc3-circuit[hidden],.tc3.with-circuit .tc3-layer-hint,.tc3.cap-on .tc3-circuit,.tc3.inspecting .tc3-circuit,
+.tc3.insideview .tc3-circuit,.tc3:has(.tc3-layer-list:not([hidden])) .tc3-circuit{display:none}
+.tc3-circuit>div{display:flex;gap:.44em;align-items:center}
+.tc3-circuit>div span{display:inline-flex;align-items:center;flex:1 1 50%;white-space:nowrap}
+.tc3-circuit>div span i{display:inline-block;border-radius:1em;width:.84em;height:.45em;background:var(--c);margin-right:.42em}
+.tc3-circuit>small{display:block;color:#c5d9e6;font-size:.92em;margin-top:.22em;font-weight:500}
+.tc3-circuit-f{margin-bottom:.43em}
+.tc3-circuit-j{margin-top:.48em}
+.tc3 .tc3-circuit button{border-radius:.45em;background:#25455b;color:#f8fdff;padding:.37em .52em;
+  border:1px solid #537285;flex:auto;white-space:nowrap;box-shadow:none;line-height:1.32;min-height:0;font-size:1em;font-weight:650}
+.tc3 .tc3-circuit-j button{background:transparent;border:none;padding:.17em .18em;font-size:.96em;color:#aee4ff}
+.tc3 .tc3-circuit button:hover,.tc3 .tc3-circuit button:focus-visible{background:#39748b;color:white}
+.tc3 .tc3-circuit-f [aria-pressed=true]{background:#7eebd7;color:#0a2737;border-color:#7eebd7}
+.tc3 .tc3-circuit-j [aria-pressed=true]{color:#83f0d9;background:#234957}
+.tc3.with-circuit .tc3-route{max-width:53%}
+.tc3-circuit .tc3-circuit-j{justify-content:space-between}
+.tc3.narrow .tc3-circuit,.tc3.sm .tc3-circuit,.tc3.tight .tc3-circuit,.pocket .tc3 .tc3-circuit{max-width:97%;font-size:.85em;padding:.38em .46em}
+.tc3.narrow .tc3-circuit>div:not(.tc3-circuit-f),.tc3.sm .tc3-circuit>div:not(.tc3-circuit-f),.tc3.tight .tc3-circuit>div:not(.tc3-circuit-f),
+.tc3.narrow .tc3-circuit small,.tc3.sm .tc3-circuit small,.tc3.tight .tc3-circuit small,.pocket .tc3 .tc3-circuit>div:not(.tc3-circuit-f),.pocket .tc3 .tc3-circuit small{display:none}
+.tc3.narrow .tc3-circuit-f,.tc3.sm .tc3-circuit-f,.tc3.tight .tc3-circuit-f,.pocket .tc3 .tc3-circuit-f{margin:0}
+.tc3.tight .tc3-circuit{bottom:9.2em}
+.tc3.tight.with-circuit .tc3-route{display:none}
+.pocket .tc3 .tc3-circuit{left:50%;transform:translateX(-50%);bottom:auto;top:calc(var(--dock) + 9.9em);width:max-content}
+.pocket .tc3.with-circuit .tc3-route{display:none}

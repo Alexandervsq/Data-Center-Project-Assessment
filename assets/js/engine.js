@@ -916,8 +916,8 @@
         '制冷：' + R.cool.obj.zh + '；总散热量约' + fmt(me.totalHeat / 1000, 1) + ' MW（' + fmt(me.tr, 0) + '冷吨）；' + fmt(R.cool.liquidShare * 100, 0) + '%的IT热量由液冷带走。');
     if (me.chN) add('ME', 'Chillers ' + (me.chN + me.chR) + ' × ' + fmt(me.chSize, 0) + ' kW (' + me.chLabel + ')' + (me.ctN ? ', cooling towers ' + (me.ctN + me.ctR) + ' cells' : '') + (me.tesM3 ? ', thermal storage ≈ ' + fmt(me.tesM3, 0) + ' m³' : '') + '.',
         '冷水机组' + (me.chN + me.chR) + '台×' + fmt(me.chSize, 0) + ' kW（' + me.chLabel + '）' + (me.ctN ? '，冷却塔' + (me.ctN + me.ctR) + '格' : '') + (me.tesM3 ? '，蓄冷罐约' + fmt(me.tesM3, 0) + ' m³' : '') + '。');
-    if (me.cduN) add('ME', 'Liquid cooling: ' + (me.cduN + me.cduR) + ' × ' + me.cduSize + ' kW CDUs, illustrative TCS 35–45 °C, ' + (me.dcN + me.dcR) + ' dry-cooler / tower units for the warm-water loop.',
-        '液冷：' + (me.cduN + me.cduR) + '台×' + me.cduSize + ' kW CDU，TCS 30–40 °C，温水环路配' + (me.dcN + me.dcR) + '台干冷器/冷却塔。');
+    if (me.cduN) add('ME', 'Liquid cooling: ' + (me.cduN + me.cduR) + ' × ' + me.cduSize + ' kW CDUs, illustrative TCS 35–45 °C, ' + (me.dcN + me.dcR) + ' heat rejection units. Verify the dry-bulb approach and supplemental cooling.',
+        '液冷：' + (me.cduN + me.cduR) + '台×' + me.cduSize + ' kW CDU，示例TCS供回液35–45 °C，温水环路配' + (me.dcN + me.dcR) + '台散热设备。校核干球逼近温差及补冷能力。');
     add('ME', 'Server inlet 18–27 °C (ASHRAE); estimated annual PUE ' + fmt(R.eff.pue, 2) + ' (design-day ' + fmt(R.eff.puePeak, 2) + '); WUE ≈ ' + fmt(R.eff.wue, 2) + ' L/kWh.',
         '服务器进风18–27 °C（ASHRAE）；预计年均PUE ' + fmt(R.eff.pue, 2) + '（设计日' + fmt(R.eff.puePeak, 2) + '）；WUE约' + fmt(R.eff.wue, 2) + ' L/kWh。');
     add('CS', 'White space ≈ ' + fmt(sp.ws, 0) + ' m² in ' + sp.halls + ' hall(s); GFA ≈ ' + fmt(sp.gfa, 0) + ' m² on ' + p.floors + ' floor(s); site ≈ ' + fmt(sp.siteNeed / 10000, 2) + ' ha.',

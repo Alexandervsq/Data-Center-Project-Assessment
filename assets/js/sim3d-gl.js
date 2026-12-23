@@ -191,9 +191,9 @@
     col=min(col,vec3(.67))+.33*(1.-exp(-max(vec3(0.),col-.67)*2.98));
     o=vec4(sqrt(max(col,0.)),a*(1.-.5*vS.x)*uA);if(o.a<.004)discard;}`;
 
-  var VS_DEPTH = HEAD + 'uniform vec3 uSpan;layout(location=0) in vec3 aP;layout(location=4) in uvec4 aI;uniform mat4 uLVP;uniform float uX;uniform float uCut;uniform vec4 uS[' + NK + '];' +
-    'void main(){vec3 p=aP;p.y+=(uSpan.x>0.?clamp(floor((aP.y+.08)/uSpan.x),0.,uSpan.y):float(aI.y))*uX;gl_Position=uLVP*vec4(p,1.);if(float(aI.y)>uCut||uS[aI.x].w>.5)gl_Position=vec4(2.,2.,2.,1.);}';
-  var FS_DEPTH = HEAD + 'out vec4 o;void main(){o=vec4(1.);}';
+  var VS_DEPTH = HEAD + 'out float vY;uniform vec3 uSpan;layout(location=0) in vec3 aP;layout(location=4) in uvec4 aI;uniform mat4 uLVP;uniform float uX;uniform float uCut;uniform vec4 uS[' + NK + '];' +
+    'void main(){vec3 p=aP;p.y+=(uSpan.x>0.?clamp(floor((aP.y+.08)/uSpan.x),0.,uSpan.y):float(aI.y))*uX;vY=p.y;gl_Position=uLVP*vec4(p,1.);if(float(aI.y)>uCut||uS[aI.x].w>.5)gl_Position=vec4(2.,2.,2.,1.);}';
+  var FS_DEPTH = HEAD + 'in float vY;uniform vec3 uSpan;out vec4 o;void main(){if(uSpan.x>0.&&vY>uSpan.z)discard;o=vec4(1.);}';
 
   /* fans: blade offsets turn about the axis (0 up, 1 +z, 2 −z, 3 +x, 4 −x) */
   var VS_FAN = HEAD + 'layout(location=0) in vec3 aP;layout(location=1) in vec2 aO;layout(location=2) in vec4 aC;layout(location=3) in uvec4 aI;' +
@@ -425,7 +425,7 @@
     function batch(P,F,b){
       if(P.u.uSpan){
         var m=R.scene.meta;
-        gl.uniform3f(P.u.uSpan,b.L==='span'?m.H:0,m.nf-1,F.cut<255?(F.cut+1)*m.H:1e6);
+        gl.uniform3f(P.u.uSpan,b.L==='span'?m.H:0,m.nf-1,F.cut<255?(F.cut+1)*m.H:(!F.mask('roof')&&m.BH?m.BH:1e6));
       }
       gl.bindVertexArray(b.va);
       gl.drawElements(gl.TRIANGLES,b.n,gl.UNSIGNED_INT,0);

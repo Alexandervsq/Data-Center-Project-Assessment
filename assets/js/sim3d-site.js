@@ -16,7 +16,7 @@
   var PI = Math.PI;
   /* flow colours */
   var FC = { hv: '#F4A62A', mv: '#E39B1B', lv: '#F2C14E', gen: '#E0762B', ups: '#F0B429', busA: '#E39B1B', busB: '#3F8FD0', batt: '#22C55E', fuel: '#8A5A22',
-    chws: '#1FA5DA', chwr: '#E8806E', cws: '#4A6FD0', cwr: '#D9776A', fws: '#1E8FC0', fwr: '#E08A5A', tcs: '#22B8D8', tcr: '#E86B5E', mkp: '#3FA7E0',
+    chws: '#1FA5DA', chwr: '#E8806E', cws: '#4A6FD0', cwr: '#D9776A', fws: '#1E8FC0', fwr: '#E08A5A', tcs: '#00c7aa', tcr: '#fb575e', mkp: '#3FA7E0',
     data: '#8745ED', txData: '#E94DA8', sec: '#22C55E', vesda: '#F43F5E', fire: '#DC2626', sig: '#6366F1' };
   Object.keys(FC).forEach(function (k) { FC[k] = rgb(FC[k]); });
   var AIRC = rgb('#4CC3EA'), AIRH = rgb('#F2836F');
@@ -224,13 +224,8 @@
             S.pipe([[px - G.COLD / 2 - .45, yC - .2, za - .8], [px - G.COLD / 2 - .45, yC - .2, zM + .6]], .03, { c: C.vesda, L: 'int', k: 'vesda', f: f, seg: 5 });
           }
         }
-        if (liq && (A.hd || (B && B.hd)) && det > 0) {   /* technology-loop supply and return over the rows, drops into the racks */
-          var yT = y + rh + .45;
-          S.pipe([[px + rd * .5 - .12, yT, za], [px + rd * .5 - .12, yT, zA]], .06, { c: C.manS, L: 'int', k: 'manifold', f: f, seg: 6, pick: 1 });
-          S.pipe([[px + rd * .5 + .12, yT + .02, za], [px + rd * .5 + .12, yT + .02, zA]], .06, { c: C.manR, L: 'int', k: 'manifold', f: f, seg: 6 });
-          if (B && B.hd) { S.pipe([[xh1 + rd * .5 - .12, yT, za], [xh1 + rd * .5 - .12, yT, zB]], .06, { c: C.manS, L: 'int', k: 'manifold', f: f, seg: 6 }); S.pipe([[xh1 + rd * .5 + .12, yT + .02, za], [xh1 + rd * .5 + .12, yT + .02, zB]], .06, { c: C.manR, L: 'int', k: 'manifold', f: f, seg: 6 }); }
-          if (!q) S.anchor('manifold', [px + rd * .5, yT + .1, (za + zA) / 2], f, 'int', m.b ? 0 : 2);
-        }
+        if (liq && (A.hd || (B && B.hd)) && !q)
+          S.anchor('manifold', [px + rd * .5, y + rh + .55, za + rw], f, 'int', m.b ? 0 : 2);
         pods.push({ px: px, xh0: xh0, xh1: xh1, za: za, zA: zA, zB: zB, nA: nA, nB: nB, hdA: A.hd, hdB: B && B.hd });
         if (zM > zmax) zmax = zM;
       }
@@ -330,6 +325,7 @@
     function roof(m, det) {
       var x0 = m.x, z0 = m.z, x1 = x0 + BL, z1 = z0 + BW, y = BH, f = nf, out = { items: [] };
       S.box(x0, y, z0, x1, y + .45, z1, { c: C.roof, L: 'ext', k: 'bldg', f: f, m: M.conc, mt: M.gravel, pick: 1 });
+      S.box(x0,y,z0,x1,y+.45,z1,{c:C.roof,L:'plantDeck',k:'bldg',f:f,m:M.conc,mt:M.gravel});
       var po = { c: C.parapet, L: 'ext', k: 'bldg', f: f, m: M.conc };
       S.box(x0, y + .45, z0, x1, y + 1.5, z0 + .3, po); S.box(x0, y + .45, z1 - .3, x1, y + 1.5, z1, po); S.box(x0, y + .45, z0 + .3, x0 + .3, y + 1.5, z1 - .3, po); S.box(x1 - .3, y + .45, z0 + .3, x1, y + 1.5, z1 - .3, po);
       S.box(x0, y, z0, x1, y + .45, z1, { c: C.ghost, a: .08, L: 'ghost', k: 'bldg', f: f, s: 1 });
@@ -342,7 +338,7 @@
       var pk = pl.roofPk[m.b], ox = x0 + CORE + 1.5, oz = z0 + 2;
       if (pk.at.length) {   /* plant screen around the rooftop plant */
         var mx = 0, mz = 0; pk.at.forEach(function (q) { mx = Math.max(mx, q.x + q.it.w); mz = Math.max(mz, q.z + q.it.d); });
-        var sx0 = ox - .8, sz0 = oz - .8, sx1 = ox + mx + .8, sz1 = oz + mz + .8, sy = y + .45, so = { c: C.louvre, L: 'roof', k: 'bldg', f: f, m: M.louvre };
+        var sx0 = ox - .8, sz0 = oz - .8, sx1 = liq ? x1-.94 : ox + mx + .8, sz1 = oz + mz + (liq?1.61:.8), sy = y + .45, so = { c: C.louvre, L: 'roof', k: 'bldg', f: f, m: M.louvre };
         S.box(sx0, sy, sz0, sx1, sy + 2.6, sz0 + .12, so); S.box(sx0, sy, sz1 - .12, sx1, sy + 2.6, sz1, so); S.box(sx0, sy, sz0, sx0 + .12, sy + 2.6, sz1, so); S.box(sx1 - .12, sy, sz0, sx1, sy + 2.6, sz1, so);
       }
       pk.at.forEach(function (q, ix) { out.items.push(equip(q.it, ox + q.x, y + .45, oz + q.z, f, 'roof', det, m, ix)); });
@@ -606,7 +602,7 @@
     if (g.DC3DLife) g.DC3DLife.actors(X);
 
     var F0 = M0.fl[fTop], hiS = F0.halls[0];
-    S.meta = { nb: nb, nf: nf, halls: G.halls, empty: empty, H: H, BH: BH, plan: pl, kv: sub.kv, gis: gis, big: big, fTop: fTop, hdHalls:hdHalls, rooms: ROOMS.length, roomList:ROOMS, stops: S.stops,
+    S.meta = { rearDoor:S.paths.some(function(p){return p.gr===S.gid.rdhx;}), coolingIssues:(S.cooling||[]).reduce(function(a,c){return a.concat(c.warnings);},[]), nb: nb, nf: nf, halls: G.halls, empty: empty, H: H, BH: BH, plan: pl, kv: sub.kv, gis: gis, big: big, fTop: fTop, hdHalls:hdHalls, rooms: ROOMS.length, roomList:ROOMS, stops: S.stops,
       fence: [fx0, 0, fz0, fx1, Math.max(BH + 6, 12), fz1],
       core: [bb[0] - 6, 0, bb[2] - 6, bb[3] + 6, Math.max(BH + 4, 10), pz1],
       show: [m0.x - 2, 0, m0.z - pl.Dy, m0.x + BL + pl.eastW, BH + 4, m0.z + BW + 18],

@@ -7,8 +7,8 @@
     var S=X.S, st=X.site, G=X.G, FC=X.FC, sub=X.sub, GR=X.GR, H=X.H, floor=0, stops=S.stops=[];
     var configured=(g.DCDB.platforms||[]).find(function(p){return p.id===X.p.hdPlat;});
     var rearDoor=configured&&configured.cool==='RDHX';
-    function stop(id,p,d,yaw,pit,cut) {
-      stops.push({id:id,mod:S.mod,f:cut==null?-1:cut,t:p,d:d,yaw:yaw,pit:pit});
+    function stop(id,p,d,yaw,pit,cut,angle) {
+      stops.push({id:id,mod:S.mod,f:cut==null?-1:cut,t:p,d:d,yaw:yaw,pit:pit,fov:angle?angle*Math.PI/180:undefined});
     }
     function material(c,k,m,L) {return {c:c,k:k,m:m||0,L:L||'int',f:floor,seg:8,fg:GE.NOEDGE};}
     function box(x,y,z,w,h,d,c,k,m,L){S.box(x,y,z,x+w,y+h,z+d,material(c,k,m,L));}
@@ -113,6 +113,11 @@
       var plant=info.roof.items.concat(info.east.items);
       var outdoor=plant.find(function(p){return p.k==='tower'||p.k==='dry'||p.k==='achill'||p.k==='cond'||p.k==='iec';});
       if(outdoor)stop('reject',[outdoor.x+outdoor.w/2,outdoor.y+2,outdoor.z+outdoor.d/2],28,.49,.62);
+      if(info.waterPlant){
+        var inlet=info.waterPlant.units[0][0],wp=info.waterPlant.pump;
+        stop('drybank',[inlet[0]+2.44,inlet[1]+.78,inlet[2]+.27],7.12,-.84,.727,null,51);
+        stop('waterPump',[wp[0],wp[1]+.26,wp[2]],2.58,-.09,.143,null,58);
+      }
       var pumps=info.an.pm.filter(function(p){return p[2]==='pump';});
       if(pumps.length)stop('pumps',[pumps[0][0]+.9,1,pumps[0][1]+1],13,.65,.54);
       info.an.ch.forEach(function(q,i){
@@ -236,58 +241,18 @@
               run([A,[A[0],A[1]+.4,hi.hz1+.35],[B[0]+.35,A[1]+.4,hi.hz1+.35],[B[0]+.35,B[1],hi.hz1+.35],B],'crah',FC.chws,'refr',.075,'span');
             }
           });
-          if(rearDoor&&hi.units.length){
-            // Chilled water to an indirect rear-door coil. These racks have no chip loop.
-            var u=hi.units[0], xm=u[0]+.38, zm=u[2]-.26, ym=y+X.rh+.45;
-            hi.pods.forEach(function(pod){
-              [pod.px,pod.xh1].forEach(function(base,side){
-                if(!(side?pod.hdB:pod.hdA))return;
-                var mid=base+X.rd/2, start=pod.za, end=side?pod.zB:pod.zA;
-                var back=base+(side?.08:X.rd-.08);
-                [0,1].forEach(function(j){
-                  var col=j?FC.tcr:FC.tcs, px=mid+(j?.12:-.12), Y=ym+j*.055;
-                  var route=[[u[0]+j*.35,u[1],u[2]],[xm+j*.18,Y,zm+j*.18],[px,Y,zm+j*.18],[px,Y,end],[px,Y,start]];
-                  run(j?route.reverse():route,'manifold',col,'rdhx',.046);
-                  for(var k=0;k<(side?pod.nB:pod.nA);k++){
-                    var z1=start+(k+(j?.68:.32))*X.rw;
-                    var branch=[[px,Y,z1],[back,Y-.11,z1],[back,y+X.rh-.16,z1]];
-                    run(j?branch.reverse():branch,'manifold',col,'rdhx',.028);
-                  }
-                });
-              });
-            });
-            var pd0=hi.pods.filter(function(d){return d.hdA||d.hdB;})[0];
-            if(pd0){
-              var near=pd0.hdA?pd0.px+X.rd:pd0.xh1;
-              stop('manifold',[near,ym-.42,pd0.za+.7],6.4,2.53,.4,f);
-              tag('rdhx',[near,ym+.45,pd0.za+.6],'Rear door • water cools exhaust air','后门换热器 • 水冷却排风');
-            }
-          }
           hi.cdus.forEach(function(q,i){
             var cx=q[0],cy=q[1],cz=q[2],z0=hi.hz1-G.PER-.4, top=(f+1)*H-1.2;
-            if(!i)stop('exchange',[cx,cy-1.03,cz-.37],4.8,3.13,.11,f);
+            if(!i)stop('exchange',[cx,cy-1.03,cz-.37],5.56,3.13,.11,f);
             g.DC3DCooling.unit(X,q,f,z0,top,i===0,!ix&&!i);
           });
-          hi.pods.forEach(function(pod,j){
-            if(!hi.cdus.length)return;
-            var c=hi.cdus[j%hi.cdus.length], ym=y+X.rh+.45;
-            [pod.px,pod.xh1].forEach(function(base,side){
-              if(!(side?pod.hdB:pod.hdA))return;
-              var mid=base+X.rd/2, end=side?pod.zB:pod.zA, start=pod.za, back=base+(side ? .08:X.rd-.08);
-              if(!stops.some(function(q){return q.id==='manifold'&&q.mod===S.mod&&q.f===f;})){
-                stop('manifold',[back,ym-.25,start+.7],6.2,2.65,.46,f);
-              }
-              {
-                run([c,[c[0],ym+.4,c[2]],[mid-.12,ym+.4,c[2]],[mid-.12,ym,end],[mid-.12,ym,start]],'manifold',FC.tcs,'tcs',.074);
-                run([[mid+.12,ym+.02,start],[mid+.12,ym+.02,end],[mid+.12,ym+.6,c[2]+.3],[c[0]+.3,ym+.6,c[2]+.3],[c[0]+.3,c[1],c[2]+.3]],'manifold',FC.tcr,'tcs',.074);
-              }
-              for(var i=0;i<(side?pod.nB:pod.nA);i++){
-                var z1=start+(i+.32)*X.rw, z2=start+(i+.68)*X.rw;
-                run([[mid-.12,ym,z1],[back,ym-.13,z1],[back,y+X.rh-.16,z1]],'manifold',FC.tcs,'tcs',.036);
-                run([[back,y+X.rh-.16,z2],[back,ym-.13,z2],[mid+.12,ym+.02,z2]],'manifold',FC.tcr,'tcs',.036);
-              }
-            });
-          });
+          if(X.liq||rearDoor){
+            (info.hydronics||g.DCHydronics.start(X,info)).distribute(hi,rearDoor&&!X.liq);
+            if(hi.rackView&&!stops.some(function(q){return q.id==='manifold'&&q.mod===S.mod&&q.f===f;}))
+              stop('manifold',hi.rackView,1.82,2.34,.41,f,57);
+            if(hi.cdus.length&&!stops.some(function(q){return q.id==='distribution'&&q.mod===S.mod&&q.f===f;}))
+              stop('distribution',[hi.cdus[0][0]+2.47,hi.y+3.51,hi.cdus[0][2]-1.48],6.38,-2.68,.355,f,67);
+          }
         });
       });
     });

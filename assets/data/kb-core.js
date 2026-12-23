@@ -80,7 +80,8 @@
     { c: 'ANSI/TIA-942-C (2024)', r: 'INT', a: 'DESIGN', en: 'Telecommunications Infrastructure Standard for Data Centers — Rated-1 to Rated-4 across telecom, architectural, electrical and mechanical.', zh: '数据中心电信基础设施标准——在通信、建筑、电气、机械方面分Rated-1至Rated-4。' },
     { c: 'ISO/IEC 22237 series (≈ EN 50600)', r: 'INT', a: 'DESIGN', en: 'Data centre facilities and infrastructures — availability classes, protection classes, energy efficiency enablement.', zh: '数据中心设施与基础设施——可用性等级、防护等级、能效保障。' },
     { c: 'ANSI/BICSI 002', r: 'INT', a: 'DESIGN', en: 'Data Center Design and Implementation Best Practices — Class F0–F4.', zh: '数据中心设计与实施最佳实践——F0–F4级。' },
-    { c: 'ASHRAE TC 9.9 Thermal Guidelines (5th ed.)', r: 'INT', a: 'MECH', en: 'Recommended inlet 18–27 °C; allowable classes A1–A4 and H1 (high density); liquid-cooling classes W17–W45+.', zh: '推荐进风18–27 °C；允许等级A1–A4及H1（高密度）；液冷等级W17–W45+。' },
+    { c: 'ISO/IEC 22237-4:2021', r: 'INT', a: 'MECH', url:'https://www.iso.org/standard/78552.html', en:'Environmental control in data centres. Select the design basis for temperature, humidity, fluid movement, particulates, vibration and physical security. Check the adopted edition and equipment ratings.', zh:'数据中心环境控制。确定温湿度、流体流动、颗粒物、振动和物理安全的设计依据，核对适用版本及设备额定工况。' },
+    { c: 'ASHRAE TC 9.9 Thermal Guidelines (5th ed.)', r: 'INT', a: 'MECH', url:'https://www.ashrae.org/file%20library/technical%20resources/bookstore/supplemental%20files/therm-gdlns-5th-r-e-refcard.pdf', en: 'Recommended air inlet range 18–27 °C for A1–A4 and 18–22 °C for H1. W17, W27, W32, W40, W45 and W+ refer to facility supply water. Verify the IT inlet after the CDU approach and protect against condensation.', zh: 'A1–A4类设备建议进风18–27 °C，H1类为18–22 °C。W17、W27、W32、W40、W45与W+按设施供水温度划分。计入CDU逼近温差后校核IT入口温度并防止凝露。' },
     { c: 'ASHRAE 90.4', r: 'INT', a: 'MECH', en: 'Energy Standard for Data Centers (mechanical & electrical loss components).', zh: '数据中心能效标准（机械及电气损耗指标）。' },
     { c: 'ISO/IEC 30134 series', r: 'INT', a: 'ENERGY', kpi: true, en: 'Data centre KPIs in nine parts: overview (-1), PUE (-2), REF (-3), ITEEsv (-4), ITEUsv (-5), ERF (-6), CER (-7), CUE (-8) and WUE (-9). Each part is also listed on its own.', zh: '数据中心关键性能指标，共九个部分：概述（-1）、PUE（-2）、REF（-3）、ITEEsv（-4）、ITEUsv（-5）、ERF（-6）、CER（-7）、CUE（-8）及WUE（-9）；各部分另行单独列出。' },
     { c: 'IEC 62040 series', r: 'INT', a: 'ELEC', en: 'Uninterruptible power systems — safety, EMC, performance classification.', zh: '不间断电源系统——安全、EMC、性能分类。' },
@@ -138,7 +139,7 @@
     { c: 'SNI 03-1745-2000 / SNI 1729:2020', r: 'ID', a: 'CIVIL', en: 'Standpipe & hydrant systems; structural steel design.', zh: '竖管及消火栓系统；钢结构设计。' },
     /* global additions */
     { c: 'IEC 62933 / UL 9540 / UL 9540A', r: 'INT', a: 'ELEC', en: 'Battery energy storage systems — safety, performance and thermal-runaway fire testing.', zh: '电池储能系统——安全、性能及热失控火灾测试。' },
-    { c: 'OCP Open Rack v3 & Advanced Cooling Solutions specs', r: 'INT', a: 'IT', en: 'Open Compute rack, power-shelf and liquid-cooling (cold plate, CDU) specifications.', zh: '开放计算机柜、电源架及液冷（冷板、CDU）规范。' },
+    { c: 'OCP Open Rack v3 & Advanced Cooling Solutions specs', url:'https://www.opencompute.org/documents/ocp-acs-liquid-cooling-cold-plate-requirements-pdf#page=9', r: 'INT', a: 'IT', en: 'Open Compute rack, power-shelf and liquid-cooling (cold plate, CDU) specifications.', zh: '开放计算机柜、电源架及液冷（冷板、CDU）规范。' },
     { c: 'NVIDIA DGX SuperPOD / MGX site-readiness guides', r: 'INT', a: 'IT', en: 'Vendor facility requirements for rack-scale AI: power, liquid cooling, weight, networking.', zh: '机架级AI的厂商设施要求：电力、液冷、重量、网络。' },
     { c: 'ISO 14644-1 / ANSI/ISA-71.04', r: 'INT', a: 'MECH', en: 'Air cleanliness classes; gaseous-corrosion severity levels (G1 target) for IT spaces.', zh: '空气洁净度等级；IT空间气态腐蚀等级（目标G1）。' },
     { c: 'IEEE 3006 series / IEEE 493', r: 'US', a: 'ELEC', en: 'Reliability and availability analysis of industrial and commercial power systems.', zh: '工业及商业电力系统可靠性与可用性分析。' },
@@ -290,7 +291,7 @@
       [['Redundancy (Tier III)', '冗余（Tier III）'], ['N+1 units per room, each an independent circuit', '每间N+1，每台独立回路'], ['N+1 units per hall + N+1 chillers and pumps + A/B or ring piping', '每厅N+1末端 + N+1冷机与水泵 + A/B或环网管路']],
       [['Watch-outs', '注意事项'], ['many compressors to maintain; pipe-length limits; noise outdoors', '压缩机多、维护量大；管长受限；室外噪声'], ['water near the white space → leak detection; plant CAPEX', '水管靠近白区 → 漏水检测；冷站投资']]],
     std: [
-      ['ASHRAE TC 9.9 Thermal Guidelines (5th ed.)', ['server inlet 18–27 °C recommended (classes A1–A4, H1 for high density), dew point and humidity limits', '服务器进风推荐18–27 °C（A1–A4级，高密度H1级），露点及湿度限值']],
+      ['ASHRAE TC 9.9 Thermal Guidelines (5th ed.)', ['recommended air inlet 18–27 °C for A1–A4 or 18–22 °C for H1. Check the equipment class, humidity and dew point.', 'A1–A4类建议进风18–27 °C，H1类为18–22 °C。核对设备等级、湿度和露点。']],
       ['ASHRAE 90.4', ['energy of the whole cooling system: maximum mechanical load component (MLC) by climate zone', '整个制冷系统能效：按气候区限定机械负荷分量（MLC）']],
       ['ASHRAE 127 | AHRI 1360 / 1361', ['how computer-room air conditioners are tested and rated (net sensible capacity, NSenCOP)', '机房空调的测试与额定（净显冷量、NSenCOP）']],
       ['ANSI/TIA-942-C', ['Rated-3: N+1 cooling units, concurrently maintainable; Rated-4: fault tolerant', 'Rated-3：N+1制冷末端、可同时维护；Rated-4：容错']],
@@ -384,7 +385,7 @@
     /* liquid cooling with the chilled-water plant (manufacturer reference design) */
     liquid: {
       split: ['≈ 65–70 % of the server heat goes to the cold plates (technology loop), ≈ 30–35 % stays air-cooled', '约65–70%服务器热量进入冷板（技术环路），约30–35%仍需风冷'],
-      fws: ['Facility-water classes W17, W28, W32, W40, W45 (°C supply to the CDU); hyperscale CDUs ≈ 1 MW with facility water 22 → 32 °C', '设施水等级W17、W28、W32、W40、W45（至CDU供水温度）；超大规模CDU约1 MW，设施水22→32 °C'],
+      fws: ['W17, W27, W32, W40 and W45 identify the maximum facility supply temperature in °C. W+ is above 45 °C. For 32 °C entering the CDU and a 3 K approach, check that the rack accepts 35 °C coolant.', 'W17、W27、W32、W40及W45的数值为最高设施供水温度（°C），W+高于45 °C。示例中CDU一次侧进水32 °C，逼近温差3 K，应核实机柜是否允许35 °C供液。'],
       design: ['Reference hybrid design: CDUs 60 % on closed-circuit coolers (facility water 32 → 44 °C, N+1, 2,700 kW each); fan walls 40 % on chilled water 19 → 27 °C (supply air 24 °C, hot aisle 34.5 °C) from water-cooled chillers (condenser 34.5 → 40 °C) or, where water is short, air-cooled chillers (N+2)', '参考混合设计：CDU承担60%，由闭式冷却器供水（设施水32→44 °C，N+1，每台2,700 kW）；风墙承担40%，冷冻水19→27 °C（送风24 °C，热通道34.5 °C），由水冷冷机（冷却水34.5→40 °C）或缺水时由风冷冷机（N+2）供冷']
     },
     /* chiller COP at given conditions (full load from the Carnot COP × eta, part load from the measured curve above; flooded or falling-film evaporator 1 K, condenser water range 5.5 K + 1 K, air-cooled condensing 14 K above ambient) */

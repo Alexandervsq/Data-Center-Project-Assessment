@@ -5,11 +5,11 @@
   'use strict';
   var G=g.DC3DGeo,M=G.M,C=G.C,P=g.DCPlant,rgb=G.rgb;
   var dark=rgb('#16212d'),alloy=rgb('#b3c2cc'),steel=rgb('#60748a'),brass=rgb('#eba851'),copper=rgb('#d07948'),chip=rgb('#121b21'),pcb=rgb('#185b50'),trim=rgb('#204958');
-  var cool=rgb('#00d3e8'),warm=rgb('#ff734c'),ice=rgb('#73c7ff'),pink=rgb('#ff8adc'),violet=rgb('#ab79ff'),green=rgb('#90ea7a'),amber=rgb('#ffc34c'),blue=rgb('#4f99ef');
+  var cool=rgb('#00cfb4'),warm=rgb('#fb575e'),ice=rgb('#73c7ff'),pink=rgb('#ff8adc'),violet=rgb('#ab79ff'),green=rgb('#90ea7a'),amber=rgb('#ffc34c'),blue=rgb('#4f99ef');
   function build(X,I,bays){
     var S=X.S,x=X.rackSlot.x,y=X.rackSlot.y,z=X.rackSlot.z,rw=X.rw,rd=X.rd,rh=X.rh,f=I.f,T=I.tray;
     var platform=I.plat||{},tech=platform.cool||'AIR',gb=/^NV-GB(200|300)$/.test(platform.id),dlc=tech==='DLC',door=tech==='RDHX',bath=tech==='IMM';
-    var ports=[],via={},marks={},model={tech:tech,gb:gb,ports:ports,marks:marks,paths:[],counts:{cpu:0,gpu:0,cooled:0},circuits:via};
+    var ports=[],via={},marks={},model={tech:tech,gb:gb,stroke:.704,ports:ports,marks:marks,paths:[],counts:{cpu:0,gpu:0,cooled:0},circuits:via};
     I.model=model;
     function world(a){return [x+a[0],y+a[1],z+a[2]];}
     function mark(id,p,moving){marks[id]={p:world(p),tray:!!moving};}
@@ -62,9 +62,9 @@
             mark(j?'outQD':'inQD',[back+.05,yy,tip]);
             // Pulses through the installed server's internal branches, separated at the dry breaks in the extended illustration.
             var port=[rear-.013,yy,tip], zz2=j?rw-.099:.099;
-            var run=[port,[rd-.24,yy,tip],[rd-.31,yy,zz2],[.76,yy,zz2]];
+            var run=[port,[rd-.24,yy,tip],[rd-.31,yy,zz2],[model.stroke+.055,v.y+.041,zz2]];
             if(j)run.reverse();
-            trace('tcs',run,.0055,col);
+            tube(run,.0046,trim);trace('tcs',run,.0055,col);
           }
         });
       });

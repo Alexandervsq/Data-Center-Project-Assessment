@@ -112,6 +112,40 @@
   function boxOf(list) { var b = null; list.forEach(function (x) { if (!b) b = x.slice(); else { b[0] = Math.min(b[0], x[0]); b[1] = Math.min(b[1], x[1]); b[2] = Math.min(b[2], x[2]); b[3] = Math.max(b[3], x[3]); b[4] = Math.max(b[4], x[4]); b[5] = Math.max(b[5], x[5]); } }); return b; }
   var SLABEL=true, NIGHT=0, NIGHT_T=0, PLAY=null, MENU=false;
   var LAYERS=g.DCFlowLayers.create();
+  // Optional isolation on the Rack coolant layer. Only heat crosses the plate pack.
+  var LOOP='both';
+  function coolingRoute(){
+    if(hasDoor())return ['chiller','pumps','manifold','hall'];
+    if(LOOP==='fw')return ['drybank','waterPump','exchange'];
+    if(LOOP==='tcs')return ['exchange','distribution','manifold'];
+    return g.DCFlowLayers.byId.liquid.route;
+  }
+  function circuitUI(single){
+    var pane=HOST.querySelector('.tc3-circuit');
+    var on=single&&single.id==='liquid'&&!INSIDE&&!KPI&&!RACKOPEN&&!hasDoor()&&SCN.gid.fw!=null;
+    pane.hidden=!on;HOST.classList.toggle('with-circuit',!!on);
+    if(!on){pane.innerHTML='';return;}
+    function filter(id,name){
+      return '<button type="button" data-loop="'+id+'" aria-pressed="'+(LOOP===id)+'">'+te(name)+'</button>';
+    }
+    function jump(id,name){
+      if(!SCN.meta.stops.some(function(p){return p.id===id&&(p.mod<0||p.mod===BUILD)&&(p.f<0||p.f===LEVEL);}))return '';
+      return '<button type="button" data-jump="'+id+'" aria-pressed="'+(TOUR===id)+'">'+te(name)+'</button>';
+    }
+    function path(color,v,name){
+      return '<span><i style="--c:'+color+'"></i>'+v+'° '+te(name)+'</span>';
+    }
+    var warning=SCN.meta.coolingIssues&&SCN.meta.coolingIssues.length;
+    var db=CTX&&CTX.R&&CTX.R.L&&+CTX.R.L.db;
+    var note=warning?['Check equipment coverage before sizing.','选型前请检查设备覆盖范围。']:
+      db>25&&LOOP!=='tcs'?['Example °C · Check trim cooling at '+db+' °C outdoors.','温度示例 °C · 室外'+db+' °C时应校核补冷。']:['Example °C · Only heat crosses the plates.','温度示例 °C · 两侧仅通过板片换热。'];
+    pane.innerHTML='<div class="tc3-circuit-f">'+filter('both',['Both loops','双回路'])+filter('fw',['Facility water','设施水'])+filter('tcs',['Rack loop','机柜回路'])+'</div>'+
+      (LOOP==='tcs'?'':'<div>'+path('#48b9f6',32,['to CDU','至CDU'])+path('#ffab56',42,['to dry cooler','至干冷器'])+'</div>')+
+      (LOOP==='fw'?'':'<div>'+path('#2be2ce',35,['to racks','至机柜'])+path('#ff817f',45,['to CDU','至CDU'])+'</div>')+
+      '<small>'+te(note)+'</small>'+
+      '<div class="tc3-circuit-j">'+(LOOP==='tcs'?'':jump('drybank',['Coolers','干冷器'])+jump('waterPump',['Pump','水泵']))+jump('exchange',['CDU','CDU'])+
+      (LOOP==='fw'?'':jump('distribution',['Headers','总管'])+jump('manifold',['Rack ports','机柜接口']))+'</div>';
+  }
   function layerUI(){
     if(!HOST||!SCN)return;
     var list=LAYERS.list(), sel=LAYERS.selected(), single=sel.length===1?g.DCFlowLayers.byId[sel[0]]:null;
@@ -162,10 +196,12 @@
     HOST.classList.toggle('at-night',!!NIGHT_T);
     var hint=HOST.querySelector('.tc3-layer-hint');
     hint.textContent=single?t(single.id==='liquid'&&hasDoor()?['Water cools server exhaust at the rear door. See the coil inside the rack.','水在机柜后门冷却服务器排风。打开机柜查看盘管。']:single.hint):'';
+    circuitUI(single);
     hint.style.borderColor=single?single.color:'transparent';
   }
   function showLayers(id,toggle){
     stopPlay();
+    LOOP='both';
     if(id==='kpi'){kpiMode(!KPI);return;}
     if(KPI)kpiMode(false);
     if(toggle)LAYERS.toggle(id);
@@ -191,7 +227,7 @@
     if(PLAY){stopPlay();return;}
     var seq=[],sel=LAYERS.selected();
     sel.forEach(function(k){
-      (k==='liquid'&&hasDoor()?['chiller','pumps','manifold','hall']:g.DCFlowLayers.byId[k].route).forEach(function(id){
+      (k==='liquid'?coolingRoute():g.DCFlowLayers.byId[k].route).forEach(function(id){
         if(seq.indexOf(id)<0&&SCN.meta.stops.some(function(s){return s.id===id&&(s.mod===BUILD||s.mod<0||id==='noc')&&(s.f<0||s.f===LEVEL||id==='mmr'||id==='noc');}))seq.push(id);
       });
     });
@@ -309,10 +345,15 @@
   function inLens(gp) { for (var i = 0; i < gp.tags.length; i++) if (PIDS[gp.tags[i]]) return true; return false; }
   function groupStates() {
     if (!SCN) return; GON = 0;
+    var single=onlyFlow(),door=single==='liquid'&&hasDoor();
     SCN.groups.forEach(function (gp, i) {
       var on = 0, dir = 1;
       if (INSIDE) { var lv = LIT && LIT[i]; on = lv ? 1 : (gp.idle ? (LIT ? .26 : .7) : 0); GST[i * 4] = on; GST[i * 4 + 1] = gp.spd; GST[i * 4 + 2] = gp.per; GST[i * 4 + 3] = gp.pl; if (on > 0) GON++; return; }
-      if (FLOWS && LAYERS.allows(gp.name)) {
+      var visible=LAYERS.allows(gp.name)||(door&&gp.name==='chw');
+      if(single==='liquid'&&!door&&!KPI){
+        if((LOOP==='fw'&&!RACKOPEN&&gp.name==='tcs')||((LOOP==='tcs'||RACKOPEN)&&gp.name==='fw'))visible=false;
+      }
+      if (FLOWS && visible) {
         var v=LIT && LIT[i];
         var outage=FLOWK && (FLOWK.join(',')==='gen,fuel'||FLOWK.some(function(k){return /^o[1-5]$/.test(k);}));
         var isolated=outage && /^(pln|mvring|txlv|lvups|bus|bess)$/.test(gp.name);
@@ -402,6 +443,7 @@
   /* ================================================================ drawing */
   var ROOFOFF = false, ROOFK = ['tower', 'dry', 'chiller', 'crah', 'cdu', 'fws', 'tes', 'chwp', 'cwp', 'wue', 'trim', 'makeup', 'wtreat', 'earth', 'resair'];
   function maskFn(Ly) {
+    if(Ly==='plantDeck')return MODE===2&&!ROOFOFF&&CUT===255&&!!TOUR;
     if(Ly==='relayLid')return MODE===2&&TOUR==='relay';
     if(Ly==='earthView')return MODE===2&&TOUR==='earthing';
     if(Ly==='txCore'||Ly==='txSkin'){
@@ -414,7 +456,11 @@
     if(Ly==='hallLid')return MODE===2 && CUT!==255 && eye(CAM)[1]<(CUT+1)*SCN.meta.H-.32;
     return ((LMODE[Ly] || 7) & MODE) !== 0 && !(Ly === 'roof' && ROOFOFF); }
   /* in the Inside view the rooftop plant would hide the top floor when you zoom in on it: it steps aside unless the step is about it */
-  function roofRule() { var need = KPI || FLOWK && FLOWK.some(function (k) { return ROOFK.indexOf(k) >= 0; }); ROOFOFF = MODE === 2 && !!SCN && (TOUR ? TOUR !== 'reject' : (CUT!==255 || !need && (!FLOWK || CAM.d < SCN.meta.BH * 3 + 45))); }
+  function roofRule() {
+    var need=KPI||FLOWK&&FLOWK.some(function(k){return ROOFK.indexOf(k)>=0;});
+    ROOFOFF=MODE===2&&!!SCN&&!INSIDE&&(TOUR?['reject','drybank','waterPump'].indexOf(TOUR)<0:
+      CUT!==255||!need&&(!FLOWK||CAM.d<SCN.meta.BH*3+45));
+  }
   function shadowView() {
     var R = cl(CAM.d * .9, 30, 1600), c = [CAM.t[0], 0, CAM.t[2]], far = R * 2 + 400, e = [c[0] + SUN[0] * (R + 200), SUN[1] * (R + 200), c[2] + SUN[2] * (R + 200)];
     return { R: R, c: c, LVP: mm.mul4(mm.ortho(-R, R, -R, R, 1, far), mm.lookAt(e, c, [0, 1, 0])), far: far };
@@ -424,7 +470,7 @@
     roofRule(); kindStates(); groupStates();
     var sv = SHV, R = cl(CAM.d * .9, 30, 1600), moved = !sv || Math.hypot(sv.c[0] - CAM.t[0], sv.c[2] - CAM.t[2]) > sv.R * .12 || Math.abs(sv.R - R) > sv.R * .15 || sv.exp !== EXP || sv.mode !== MODE || sv.scn !== SCN;
     var F0 = { cut: CUT, VP: VP, E: e, X: EXP, S: ST4, G: GST, T: TIME, sun: SUN, mask: maskFn };
-    var covered=maskFn('nocLid')+'-'+maskFn('hallLid')+'-'+maskFn('stationLid')+'-'+maskFn('txCore')+'-'+maskFn('relayLid');
+    var covered=ROOFOFF+'-'+maskFn('nocLid')+'-'+maskFn('hallLid')+'-'+maskFn('stationLid')+'-'+maskFn('txCore')+'-'+maskFn('relayLid');
     if(!sv||sv.covered!==covered||sv.cut!==CUT)moved=true;
     if (moved && !LITE) { SHV = shadowView(); SHV.covered=covered;SHV.cut=CUT;SHV.exp = EXP; SHV.mode = MODE; SHV.scn = SCN; F0.LVP = SHV.LVP; RD.shadow(F0); }
     var shOn = !LITE && !!SHV;
@@ -473,8 +519,11 @@
     coil:['Air handler','空气处理机','chw air refr','Warm air → cooling coil → cool supply air • heat leaves in the return fluid','热风 → 冷却盘管 → 冷风 • 回流介质带走热量'],
     pumps:['Water pumps','水泵','chw cw','Evaporator → pump → supply header → air handlers','蒸发器 → 水泵 → 供水总管 → 空气处理机'],
     chiller:['Chiller plant','冷站','chw cw refr','Evaporator → refrigerant cycle → condenser • blue cool / coral warm','蒸发器 → 制冷剂循环 → 冷凝器 • 蓝冷 / 橙热'],
+    drybank:['Dry cooler bank','干冷器组','fw warm','Warm water enters the high port. Fans move air across sealed coils. Cooled water leaves the low port.','温水从高位口流入，风机使室外空气掠过密闭盘管，冷却后的水从低位口流出。'],
+    waterPump:['Facility water pump','设施水循环泵','fw','The pump sends cooled water to the CDUs. A separate pipe carries warmed water back to the coils.','循环泵将冷水送往CDU。升温后的水通过独立回水管返回干冷器。'],
+    distribution:['CDU headers','CDU供回液总管','fw tcs','CDUs connect in parallel. The supply header feeds the rows. A parallel header collects the warm returns.','CDU并联接入供回液总管。供液总管向各列供液，另一根总管收集温回液。'],
     reject:['Heat rejection','室外散热','cw plume fw warm chw refr air','Heat from the facility passes to outdoor air','设施热量传给室外空气'],
-    manifold:['Rack headers','机柜分集水器','tcs rdhx','Supply header → paired connections → cooling duty → return header','供液总管 → 成对接头 → 机柜冷却 → 回液总管'],
+    manifold:['Rack headers','机柜分集水器','tcs rdhx','Each pair feeds one rack and returns warmed fluid. Open the rack to follow the branch.','成对的管道向单个机柜供液并回收温回液。打开机柜可查看内部支路。'],
     exchange:['CDU plate exchanger','CDU板式换热器','fw tcs','* Example temperatures • heat crosses plates from IT coolant to facility water. Fluids stay separate.','* 示例温度 • 热量经板片从设备冷却液传至设施水，两侧流体隔离。'],
     mmr:['Fibre & MMR','光纤与互联室','fibre fibre2','Purple IN / pink OUT • carrier fibre ⇄ patch panel ⇄ core switch','紫色入 / 粉色出 • 运营商光纤 ⇄ 配线架 ⇄ 核心交换机'],
     switch:['Server network','服务器网络','fibre fibre2','Cable tray ⇄ hall switch ⇄ rack switch ⇄ server network port','线缆桥架 ⇄ 机房交换机 ⇄ 柜顶交换机 ⇄ 服务器网口'],
@@ -545,7 +594,7 @@
   }
   function build() {
     HOST = document.createElement('div'); HOST.className = 'tc3 tc-abs';
-    HOST.innerHTML = '<div class="tc3-pins" aria-hidden="true"></div><div class="tc3-tags"></div><div class="tc3-labs"></div><div class="tc3-rack" hidden></div><div class="tc3-tb"></div><div class="tc3-tr"></div><div class="tc3-step" hidden></div><div class="tc3-lay"></div><div class="tc3-cap"></div><div class="tc3-hint"></div><div class="tc3-layers"></div><div class="tc3-proc" role="group"></div><div class="tc3-layer-hint"></div><div class="tc3-in" hidden></div><div class="tc3-in tc3-kpi" hidden></div><div class="tc3-inmenu" hidden></div><div class="tc3-layer-list" role="group" hidden></div><div class="tc3-guide"></div><div class="tc3-route" aria-live="polite"></div><div class="tc3-msg" hidden></div>';
+    HOST.innerHTML = '<div class="tc3-pins" aria-hidden="true"></div><div class="tc3-tags"></div><div class="tc3-labs"></div><div class="tc3-rack" hidden></div><div class="tc3-tb"></div><div class="tc3-tr"></div><div class="tc3-step" hidden></div><div class="tc3-lay"></div><div class="tc3-cap"></div><div class="tc3-hint"></div><div class="tc3-layers"></div><div class="tc3-proc" role="group"></div><div class="tc3-layer-hint"></div><div class="tc3-circuit" role="group" hidden></div><div class="tc3-in" hidden></div><div class="tc3-in tc3-kpi" hidden></div><div class="tc3-inmenu" hidden></div><div class="tc3-layer-list" role="group" hidden></div><div class="tc3-guide"></div><div class="tc3-route" aria-live="polite"></div><div class="tc3-msg" hidden></div>';
     HOST.insertBefore(CV, HOST.firstChild);
     CV.setAttribute('role', 'img');
     HOST.addEventListener('keydown',function(ev){
@@ -568,6 +617,13 @@
       } else if(k==='view') visit(ev.target.value);
     });
     HOST.addEventListener('click', function (ev) {
+      var loop=ev.target.closest('[data-loop]');
+      if(loop){
+        ev.stopPropagation();stopPlay();LOOP=loop.dataset.loop;
+        TAGSIG=LAB_SIG='';layerUI();kick();
+        var focus=HOST.querySelector('[data-loop="'+LOOP+'"]');if(focus)focus.focus({preventScroll:true});
+        return;
+      }
       var rb=ev.target.closest('[data-rack-view],[data-rack-flow],[data-rack-trace]');
       if(rb){
         ev.stopPropagation();
@@ -766,7 +822,7 @@
     if (!SCN) return null;
     var R = ray(p), o = R.o, iv = [1 / R.d[0], 1 / R.d[1], 1 / R.d[2]], best = null, bt = 1e9;
     SCN.picks.forEach(function (pk) {
-      if (pk.f>CUT || !(pk.m & MODE) || ST4[pk.k * 4 + 3] > .5) return;
+      if (pk.f>CUT || (pk.L&&!maskFn(pk.L)) || !(pk.m & MODE) || ST4[pk.k * 4 + 3] > .5) return;
       var b = pk.b, oy = pk.f * EXP, t1, t2, tn, tx;
       t1 = (b[0] - o[0]) * iv[0]; t2 = (b[3] - o[0]) * iv[0]; tn = Math.min(t1, t2); tx = Math.max(t1, t2);
       t1 = (b[1] + oy - o[1]) * iv[1]; t2 = (b[4] + oy - o[1]) * iv[1]; tn = Math.max(tn, Math.min(t1, t2)); tx = Math.min(tx, Math.max(t1, t2));
@@ -822,12 +878,12 @@
       return out;
     }
     if(!FLOWK && (CARD==='DC'||LAYERS.filtered())){
-      var single=LAYERS.selected(), ids=single.length===1?(single[0]==='liquid'&&hasDoor()?['chiller','pumps','manifold','hall']:g.DCFlowLayers.byId[single[0]].route):
+      var single=LAYERS.selected(), ids=single.length===1?(single[0]==='liquid'?coolingRoute():g.DCFlowLayers.byId[single[0]].route):
         (MODE===1?['gate','grid','front','gen','reject']:['grid','hall','noc','chiller','gen','exchange']);
       var guides=[];
       ids.forEach(function(id){
         var q=SCN.meta.stops.find(function(s){return s.id===id && (s.mod<0||s.mod===BUILD||s.id==='noc') && (s.f<0||s.f===LEVEL||s.id==='mmr'||s.id==='noc');});
-        if(!q||!STOPS[id])return;
+        if(!q||!STOPS[id]||id==='distribution'&&SCN.meta.stops.some(function(v){return v.id==='exchange'&&v.mod===BUILD&&v.f===LEVEL;})||ROOFOFF&&q.t[1]>=SCN.meta.BH&&/^(drybank|waterPump|reject)$/.test(id))return;
         var label=id==='grid'?[SCN.meta.kv+' kV intake',SCN.meta.kv+' kV进线']:STOPS[id].slice(0,2);
         guides.push({key:'',kind:'room',nm:label,stop:id,a:{f:q.f,p:q.t}});
       });
@@ -838,7 +894,7 @@
     return out;
   }
   function labels() {
-    var box = HOST.querySelector('.tc3-labs'), sig = [LBL, SLABEL, TOUR, MODE, CARD, lang(), SIG, Object.keys(HOTS).length, RACKOPEN, KPI ? [KPI.id, KPI.kpi, KPI.it, CUT] : ''].join('|');
+    var box = HOST.querySelector('.tc3-labs'), sig = [LBL, SLABEL, ROOFOFF, LOOP, TOUR, MODE, CARD, lang(), SIG, Object.keys(HOTS).length, RACKOPEN, KPI ? [KPI.id, KPI.kpi, KPI.it, CUT] : ''].join('|');
     if (sig === LAB_SIG) return; LAB_SIG = sig;
     LABS = (KPI||(TOUR==='floor'?SLABEL:LBL)) && SCN && !RACKOPEN && !INSIDE && (!TOUR||TOUR==='floor') ? labelList() : [];
     box.innerHTML = LABS.map(function (l, i) {
@@ -852,7 +908,7 @@
   function placeLabels(VP) {
     if (!LABS.length) { LABRC = []; return; }
     var placed = LABRC = [], k = 1 / Math.max(.2, SCALE), lift0 = 22 * k;
-    ['.tc3-tb', '.tc3-tr', '.tc3-proc', '.tc3-cap', '.tc3-hint', '.tc3-lay', '.tc3-step', '.tc3-guide', '.tc3-route', '.tc3-layers', '.tc3-layer-hint', '.tc3-layer-list', '.tc3-kpi'].forEach(function (s) { var u = HOST.querySelector(s); if (u && u.offsetWidth && !u.hidden) placed.push([u.offsetLeft, u.offsetTop - CV.offsetTop, u.offsetLeft + u.offsetWidth, u.offsetTop + u.offsetHeight - CV.offsetTop]); });
+    ['.tc3-tb', '.tc3-tr', '.tc3-proc', '.tc3-cap', '.tc3-hint', '.tc3-lay', '.tc3-step', '.tc3-guide', '.tc3-route', '.tc3-layers', '.tc3-layer-hint', '.tc3-circuit', '.tc3-layer-list', '.tc3-kpi'].forEach(function (s) { var u = HOST.querySelector(s); if (u && u.offsetWidth && !u.hidden) placed.push([u.offsetLeft, u.offsetTop - CV.offsetTop, u.offsetLeft + u.offsetWidth, u.offsetTop + u.offsetHeight - CV.offsetTop]); });
     var pts = LABS.map(function (l) { var a = l.a, v = mm.xf(VP, [a.p[0], a.p[1] + (a.f||0) * EXP, a.p[2]]); return { l: l, v: v }; });
     pts.sort(function (a, b) { return (b.l.on ? 1 : 0) - (a.l.on ? 1 : 0) || a.v[3] - b.v[3]; });
     pts.forEach(function (q) {
@@ -998,7 +1054,7 @@
     var I=g.DC3DRack.info,b=I.box,off=I.f*EXP,east=I.side<0;
     var a=DOOR*DOOR*(3-2*DOOR);
     return {min:[b[0]-.034,b[1]+off-.002,b[2]-.0001],max:[b[3]+.034,b[4]+off+.002,b[5]+.0001],
-      hinge:[b[east?3:0],b[east?5:2],(1-a)*105*PI/180,PULL],show:PULL,pull:I.side*.704*(1-PULL*PULL*(3-2*PULL))};
+      hinge:[b[east?3:0],b[east?5:2],(1-a)*105*PI/180,PULL],show:PULL,pull:I.side*I.model.stroke*(1-PULL*PULL*(3-2*PULL))};
   }
   function cabinetName(q){
     return 'B'+(q.mod+1)+' · '+t(['Floor ','楼层 '])+(q.f+1)+' · '+t(['Row ','列 '])+q.row+' · '+t(['Rack ','机柜 '])+q.number;
@@ -1035,9 +1091,10 @@
   /* In-place cabinet inspection. The service position illustrates the internal path.
      No actions are sent to equipment and the assessment is untouched. */
   var SHELF='front',PINS=[];
-  function hasDoor(){return !!(SCN&&SCN.paths.some(function(p){return p.gr===SCN.gid.rdhx;}));}
+  function hasDoor(){return !!(SCN&&SCN.meta.rearDoor);}
   function onlyFlow(){var s=LAYERS.selected();return s.length===1?s[0]:'';}
   function rackTrace(){
+    if(LOOP==='fw')LOOP='both';
     INMENU=false;insideMenu();
     var slot=sameFloor().find(function(q){return q.hd;})||SCN.cabinets.find(function(q){return q.mod===BUILD&&q.hd;})||SCN.cabinets.find(function(q){return q.hd;});
     if(!RACKOPEN||onlyFlow()==='liquid'&&!g.DC3DRack.info.hd)chooseCabinet(onlyFlow()==='liquid'?slot:null);
@@ -1073,7 +1130,7 @@
     var face=SHELF, tray=face==='tray'||face==='plate',title,copy,marks=[],card=HOST.querySelector('.tc3-rack'),panel=card.querySelector('.tc3-reading');
     if(!panel)return;
     function pin(id,en,zh,color){if(M[id])marks.push({id:id,t:[en,zh],c:color||'#b8e5ee'});}
-    var inC='#51e7ff',outC='#ff9a73',net='#ccadff',power='#ffd27b';
+    var inC='#49edce',outC='#ff8c91',net='#ccadff',power='#ffd27b';
     if(face==='front'){
       title=['Installed cabinet','在用机柜'];
       copy=wet?['Liquid enters at the rear. Each compute tray takes a branch. Inspect the connectors or pull out a tray to follow it to the chips.','冷却液由机柜背面进入，各计算托盘并联取液。查看接头或拉出托盘，沿管路追踪至芯片。']:
@@ -1121,7 +1178,7 @@
       pin('cpu','CPU sensor','CPU传感器','#b4e494');pin('nic','Management link','管理链路','#b4e494');
     }else if(wet&&sel!=='air'&&sel!=='heat'){
       title=['Direct-to-chip cooling','芯片冷板液冷'];
-      copy=['Cyan branches supply the CPU and GPU cold plates. Heat passes through metal to the liquid. Orange branches collect the warmer coolant and carry it back to the rack. Fans cool the remaining air-cooled parts.','青色支路向CPU和GPU冷板供液。热量经金属壁传给液体，橙色支路汇集温液并返回机柜。其余风冷部件由风扇散热。'];
+      copy=['Teal branches supply the CPU and GPU cold plates. Heat passes through metal to the liquid. Coral branches collect the warmer coolant and carry it back to the rack. Fans cool the remaining air-cooled parts.','青绿色支路向CPU和GPU冷板供液。热量经金属壁传给液体，珊瑚红色支路汇集温液并返回机柜。其余风冷部件由风扇散热。'];
       pin('branchIn','Supply','供液',inC);pin('cpu','CPU','CPU');pin('gpu','GPU','GPU');pin('branchOut','Return','回液',outC);
     }else{
       title=imm?['Immersion cooling','浸没冷却']:['Air through the tray','托盘气流'];
@@ -1321,7 +1378,7 @@
   var STEL = null, LASTCARD = null;
   function rebuild(ctx) {
     var t0 = performance.now();
-    PLAN = LY.designPlan(ctx, PREV); SCN = SITE.build(ctx, PLAN); LAYERS.available(SCN); FLOWS=!!LAYERS.selected().length; RD.upload(SCN); SHV = null; RACKOPEN = false; TAGSIG = '';
+    LOOP='both';PLAN = LY.designPlan(ctx, PREV); SCN = SITE.build(ctx, PLAN); LAYERS.available(SCN); FLOWS=!!LAYERS.selected().length; RD.upload(SCN); SHV = null; RACKOPEN = false; TAGSIG = '';
     var rc0 = HOST && HOST.querySelector('.tc3-rack'); if (rc0) rc0.hidden = true;
     EXP_FULL = Math.max(SCN.meta.H * 1.35, 10);
     if (g.DC3D_DEBUG) console.log('3D build', Math.round(performance.now() - t0) + ' ms', SCN.nv + ' vertices');
@@ -1366,8 +1423,8 @@
     var ids={grid:'grid',mvsg:'mv',cable:'mv',tx:'tx',lv:'ups',ups:'ups',battu:'ups',gen:'gen',fuel:'gen',fuelsys:'gen',
       o1:'ups',o2:'gen',o3:'gen',o4:'ups',o5:'gen',o6:'grid',bwy:'ports',rpdu:'ports',aipow:'ports',hall:'hall',airack:'hall',gpu:'hall',
       mmr:'mmr',crah:'coil',air:'aisle',crac:'coil',iec:'coil',aisle:'aisle',resair:'coil',rdhx:'coil',
-      chwp:'pumps',pipes:'pumps',cwp:'pumps',chiller:'chiller',tower:'reject',dry:'reject',fws:'reject',makeup:'reject',
-      cdu:'exchange',manifold:'exchange',coolant:'exchange',firezone:'heads',vesda:'heads',preact:'valve',agent:'heads',
+      chwp:'pumps',pipes:'pumps',cwp:'pumps',chiller:'chiller',tower:'reject',dry:'drybank',fws:'waterPump',makeup:'reject',
+      cdu:'exchange',manifold:'manifold',coolant:'exchange',firezone:'heads',vesda:'heads',preact:'valve',agent:'heads',
       fap:'noc',monzone:'noc',bms:'noc',dcim:'noc',epms:'noc',firepump:'pump',secsite:'gate',access:'gate'};
     var order=(keys||[]).map(function(k){return ids[k];}).filter(Boolean);
     if(keys&&keys.indexOf('f5')>=0)order.unshift('heads');
@@ -1452,5 +1509,5 @@
     inside: function (id, step) { if (id) { if (!INSIDE || INSIDE.id !== id) enterInside(id); if (step != null) insideStep(step, true); } else exitInside(true); return INSIDE ? { id: INSIDE.id, step: INSIDE.step, steps: INSIDE.info.steps.length, nv: SCN.nv } : null; },
     lit: function (keys) { var L2 = litFor(keys); return L2 ? SCN.groups.filter(function (gp, i) { return L2[i]; }).map(function (gp) { return gp.name; }) : []; },
     find: function (kind) { if (!SCN) return null; var l = []; SCN.picks.forEach(function (pk) { if (KIND[pk.k] === kind && pk.mod <= 0) l.push(pk.b); }); return boxOf(l); }, step: function (keys) { flow(keys, keys ? { t: ['Test', 'Test'], i: 0, n: 1 } : null); }, rack: function (on) { if(on)chooseCabinet();else openRack(false); },
-    state: function () { return { building:BUILD,level:LEVEL,particles:NP,time:TIME,rackView:RACKOPEN?SHELF:null,cabinet:RACKOPEN&&g.DC3DRack.info?g.DC3DRack.info.slot:null,door:DOOR,pull:PULL,zone:TOUR||'campus',flowFilter:LAYERS.selected(),night:NIGHT,playing:!!PLAY, flying:!!(GOAL&&GOAL.legs),tour:TOUR, cut:CUT, cam: CAM, mode: MODE, card: CARD, meta: SCN && SCN.meta, counts: SCN && SCN.n, nv: SCN && SCN.nv, study: STUDY, plan: PLAN && { n: PLAN.n, b: PLAN.b, L: PLAN.L, W: PLAN.W }, groups: SCN && SCN.groups.map(function (gp, i) { return gp.name + ':' + GST[i * 4].toFixed(2); }), paths: SCN && SCN.paths.reduce(function (o, pa) {  var nm = SCN.groups[pa.gr] ? SCN.groups[pa.gr].name : pa.gr; o[nm] = o[nm] || {}; o[nm][pa.mod || 0] = (o[nm][pa.mod || 0] || 0) + 1; return o; }, {}) }; } };
+    state: function () { return { building:BUILD,level:LEVEL,particles:NP,time:TIME,rackView:RACKOPEN?SHELF:null,cabinet:RACKOPEN&&g.DC3DRack.info?g.DC3DRack.info.slot:null,door:DOOR,pull:PULL,zone:TOUR||'campus',flowFilter:LAYERS.selected(),coolantLoop:LOOP,roofVisible:!ROOFOFF,night:NIGHT,playing:!!PLAY, flying:!!(GOAL&&GOAL.legs),tour:TOUR, cut:CUT, cam: CAM, mode: MODE, card: CARD, meta: SCN && SCN.meta, counts: SCN && SCN.n, nv: SCN && SCN.nv, study: STUDY, plan: PLAN && { n: PLAN.n, b: PLAN.b, L: PLAN.L, W: PLAN.W }, groups: SCN && SCN.groups.map(function (gp, i) { return gp.name + ':' + GST[i * 4].toFixed(2); }), paths: SCN && SCN.paths.reduce(function (o, pa) {  var nm = SCN.groups[pa.gr] ? SCN.groups[pa.gr].name : pa.gr; o[nm] = o[nm] || {}; o[nm][pa.mod || 0] = (o[nm][pa.mod || 0] || 0) + 1; return o; }, {}) }; } };
 })(window);
