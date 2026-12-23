@@ -241,7 +241,7 @@
         var pw = (hallX - 1) / units, uw = Math.min(2.8, pw - .2), uh = Math.min(3.6, H - 1.6);
         for (a = 0; a < units; a++) {
           var ux = hx0 + .5 + a * pw + (pw - uw) / 2;
-          EQ.fanWall(S, ux, y, hz0 - 1.35, uw, uh, 1.2, { f: f, fans: det > 1 && !m.b });
+          EQ.fanWall(S, ux, y, hz0 - 1.35, uw, uh, 1.2, { f: f, fans: true });
           info.units.push([ux + uw / 2, y + uh / 2, hz0 - .1]);
           if (!a) S.anchor('crah', [ux + uw / 2, y + uh, hz0 - .7], f, 'int', m.b ? 0 : 3);
         }

@@ -7,12 +7,23 @@ for(const [,path] of fs.readFileSync('index.html','utf8').matchAll(/<script src=
 function check(r){
   const ctx=DCPropose.resolve(JSON.parse(JSON.stringify(r.input)));
   const plan=DCLayout.designPlan(ctx),s=DC3DSite.build(ctx,plan);
+  const fanFloors=new Set();
   for(const buf of Object.values(s.ch)){
     const stride=buf.s/4;
     for(let i=0;i<buf.n*stride;i+=stride){
       if(!Number.isFinite(buf.f[i]+buf.f[i+1]+buf.f[i+2]))throw Error(r.id+' invalid position in '+buf.type);
+      // Catch interchanged height and depth, even when the misplaced vertices are off-screen.
+      if(buf.L==='int' && (buf.type==='main'||buf.type==='fan')){
+        const attr=i*4+(buf.type==='main'?36:24);
+        if(buf.u8[attr]===DC3DGeo.KI.crah){
+          const f=buf.u8[attr+1],base=f*plan.H;
+          assert.ok(buf.f[i+1]>=base-.06&&buf.f[i+1]<=base+plan.H,r.id+' cooling equipment outside level '+f);
+          if(buf.type==='fan'&&buf.u8[attr+2]===1)fanFloors.add(f);
+        }
+      }
     }
   }
+  if(r.id==='A07')assert.equal(fanFloors.size,plan.n);
   assert.ok(DC3DGeo.KIND.length<=DC3DGL.NK);
   assert.ok(DC3DRack.info.u<=DC3DRack.info.uMax);
   assert.equal(s.cabinets.length,ctx.R.cap.racks);

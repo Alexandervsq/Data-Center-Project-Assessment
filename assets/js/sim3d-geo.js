@@ -356,9 +356,11 @@
     var nx = Math.max(1, Math.round(uw / 1.15)), ny = Math.max(2, Math.round(h / 1.15)), r = Math.min(uw / nx, h / ny) * .4;
     for (var i = 0; i < nx; i++) for (var j = 0; j < ny; j++) {
       var cx = x0 + (i + .5) * uw / nx, cy = y + (j + .5) * h / ny;
-      S.cyl(cx, z1, cy, r * 1.08, .02, { c: C.fanD, k: 'crah', f: f, L: L, fg: NOEDGE, cap: false, seg: 12 });
-      S.disc(cx, cy, z1 + .03, r * 1.05, 'z', { c: mul(C.fanD, 1.3), k: 'crah', f: f, L: L, sg: 1, seg: 12 });
-      if (o.fans) S.fan(cx, cy, z1 + .06, r, 5, { k: 'crah', f: f, L: L, ax: 1, s: 4.5, a0: (i * 7 + j * 3) % 6, c: [205, 214, 226] });
+      // All four parts share a centre in the XY plane. z1 is the discharge face, not an elevation.
+      S.disc(cx, cy, z1 + .014, r * 1.13, 'z', { c: C.steel, k: 'crah', f: f, L: L, m: M.steel, seg: 16 });
+      S.disc(cx, cy, z1 + .026, r * 1.05, 'z', { c: C.fanD, k: 'crah', f: f, L: L, seg: 16 });
+      if (o.fans) S.fan(cx, cy, z1 + .045, r * .96, 5, { k: 'crah', f: f, L: L, ax: 1, s: 4.5, a0: (i * 7 + j * 3) % 6, c: [166, 183, 194] });
+      S.disc(cx, cy, z1 + .061, r * .22, 'z', { c: C.steelL, k: 'crah', f: f, L: L, m: M.steel, seg: 9 });
     }
   };
   /* perimeter CRAH (chilled water) or CRAC (DX) unit, front facing −z */
