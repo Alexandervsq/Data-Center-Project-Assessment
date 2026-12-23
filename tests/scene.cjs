@@ -179,6 +179,34 @@ for(const hvKV of columns){
   for(const name of ['grid','mv'])present(name);
   for(const name of ['breaker','meter','termination'])present(name,hvKV===20);
   for(const name of ['gis','drive','primary','windings','oil','relay','earthing','auxiliary'])present(name,hvKV>20);
+  present('intakeMV',hvKV===20);
+  present('gisHall',hvKV>20);
+  present('gis150',!!h.ibt);
+  assert.ok(DCStation.parts(hvKV).some(x=>x.id==='roomMV'));
+  assert.equal(DCStation.parts(hvKV).some(x=>x.id==='roomGIS'),hvKV>20);
+  assert.ok(q.layout.refs.includes(hvKV>20?'indoor':'airMV'));
+  const mainRoom=scene.stationRooms.find(r=>r.id===(hvKV===20?'intakeMV':'gisHall'));
+  assert.ok(mainRoom&&mainRoom.kv===hvKV);
+  if(hvKV>20){
+    assert.ok(mainRoom.ports.some(p=>p[0]===mainRoom.b[0]),hvKV+' missing incoming wall interface');
+    assert.ok(mainRoom.ports.some(p=>p[0]===mainRoom.b[3]),hvKV+' missing outgoing wall interface');
+  }
+  for(const room of scene.stationRooms.filter(x=>x.id)){
+    assert.equal(Object.keys(room.sides).length,5);
+    const layers=Object.values(room.sides);
+    assert.ok(layers.every(L=>scene.picks.some(pk=>pk.L===L&&pk.entry===room.id&&pk.m===7)));
+    const local=room.id==='gisHall'?['gis','drive',...(h.bays.diam?['diameter']:[])]:
+      room.id==='intakeMV'?['termination','meter','breaker']:[];
+    for(const id of [room.id,...local]){
+      const p=scene.meta.stops.find(t=>t.id===id),d=p.d*Math.cos(p.pit);
+      const eye=[p.t[0]+d*Math.sin(p.yaw),p.t[1]+p.d*Math.sin(p.pit),p.t[2]+d*Math.cos(p.yaw)];
+      assert.ok(eye.every((v,i)=>v>room.b[i]+.36&&v<room.b[i+3]-.4),hvKV+' kV '+id+' camera outside room');
+    }
+  }
+  const mv=scene.stationRooms.find(r=>r.id==='mv').b;
+  for(const p of scene.paths.filter(q=>scene.groups[q.gr].name==='mon')){
+    assert.ok(!p.pts.some(v=>v[0]>mv[0]+3&&v[0]<mv[3]-3&&v[2]>mv[2]&&v[2]<mv[5]&&v[1]>.3),'monitor cable in switchroom aisle');
+  }
   present('cableBay',hvKV===230);
   present('terminal',hvKV!==20&&hvKV!==230);
   present('diameter',!!h.bays.diam);

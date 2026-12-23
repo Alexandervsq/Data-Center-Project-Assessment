@@ -86,8 +86,6 @@
   function eye(cm) { var cp = Math.cos(cm.pit); return [cm.t[0] + cm.d * cp * Math.sin(cm.yaw), cm.t[1] + cm.d * Math.sin(cm.pit), cm.t[2] + cm.d * cp * Math.cos(cm.yaw)]; }
   function matVP(cm) {
     var e = eye(cm), V = mm.lookAt(e, cm.t, [0, 1, 0]), n = Math.max(cm.d<2?.025:.145, cm.d * .015), fa = cm.d * 9 + 3000;
-    if(TOUR==='grid' && SCN.meta.kv===20 && cm.d>6)n=Math.max(n,cm.d-2.53);
-    if(TOUR==='drive' && cm.d<7.5)n=Math.max(n,cm.d-1.616);
     if((TOUR==='windings'||TOUR==='oil')&&cm.d<17)n=Math.max(n,cm.d-3.279);
     if(TOUR==='exchange' && cm.d<5.8)n=Math.max(n,cm.d-1.37);
     if(RACKOPEN&&SHELF==='back'&&cm.d<2.5)n=Math.max(n,cm.d-.6);
@@ -490,6 +488,27 @@
 
   /* ================================================================ drawing */
   var ROOFOFF = false, ROOFK = ['tower', 'dry', 'chiller', 'crah', 'cdu', 'fws', 'tes', 'chwp', 'cwp', 'wue', 'trim', 'makeup', 'wtreat', 'earth', 'resair'];
+  function roomVisit(){
+    if(!SCN||!SCN.stationRooms||!TOUR||MODE!==2)return null;
+    var id=({meter:'intakeMV',termination:'intakeMV',breaker:'intakeMV',drive:'gisHall',gis:'gisHall',diameter:'gisHall'})[TOUR]||TOUR;
+    return SCN.stationRooms.find(function(room){return room.id===id;})||null;
+  }
+  // Keep rooms closed by default, including the campus Inside and Floors views.
+  // When the viewer orbits out of a focused room, clear only the face between
+  // the viewer and the selected bay. Adjacent building envelopes stay intact.
+  var OPEN_SIDES={};
+  function stationVisibility(e){
+    OPEN_SIDES={};
+    var room=roomVisit();if(!room)return '';
+    var box=room.b,ly=room.sides;
+    if(GOAL&&GOAL.legs&&GOAL.time<GOAL.duration*.72)return '';
+    if(e[0]<box[0]+.31)OPEN_SIDES[ly.W]=true;
+    if(e[0]>box[3]-.31)OPEN_SIDES[ly.E]=true;
+    if(e[2]<box[2]+.36)OPEN_SIDES[ly.N]=true;
+    if(e[2]>box[5]-.39)OPEN_SIDES[ly.S]=true;
+    if(e[1]>box[4]-.11)OPEN_SIDES[ly.T]=true;
+    return Object.keys(OPEN_SIDES).join('.');
+  }
   function maskFn(Ly) {
     if(Ly==='plantDeck')return MODE===2&&!ROOFOFF&&CUT===255&&!!TOUR;
     if(Ly==='relayLid')return MODE===2&&TOUR==='relay';
@@ -498,7 +517,7 @@
       var exposed=MODE===2&&(TOUR==='windings'||TOUR==='oil');
       return Ly==='txCore'?exposed:!exposed;
     }
-    if(Ly==='stationLid')return MODE===2&&['gis','drive','breaker','meter','termination','mv','diameter'].indexOf(TOUR)>=0&&eye(CAM)[1]<3.67;
+    if(Ly&&Ly.slice(0,2)==='sg')return !OPEN_SIDES[Ly];
     if(Ly==='casework')return RACKOPEN;
     if(Ly==='nocLid')return MODE===1 || (MODE===2 && eye(CAM)[1]<3.98);
     if(Ly==='hallLid')return MODE===2 && CUT!==255 && eye(CAM)[1]<(CUT+1)*SCN.meta.H-.32;
@@ -518,7 +537,7 @@
     roofRule(); kindStates(); groupStates();
     var sv = SHV, R = cl(CAM.d * .9, 30, 1600), moved = !sv || Math.hypot(sv.c[0] - CAM.t[0], sv.c[2] - CAM.t[2]) > sv.R * .12 || Math.abs(sv.R - R) > sv.R * .15 || sv.exp !== EXP || sv.mode !== MODE || sv.scn !== SCN;
     var F0 = { cut: CUT, VP: VP, E: e, X: EXP, S: ST4, G: GST, T: TIME, sun: SUN, mask: maskFn };
-    var covered=ROOFOFF+'-'+maskFn('nocLid')+'-'+maskFn('hallLid')+'-'+maskFn('stationLid')+'-'+maskFn('txCore')+'-'+maskFn('relayLid');
+    var covered=ROOFOFF+'-'+maskFn('nocLid')+'-'+maskFn('hallLid')+'-'+stationVisibility(e)+'-'+maskFn('txCore')+'-'+maskFn('relayLid');
     if(!sv||sv.covered!==covered||sv.cut!==CUT)moved=true;
     if (moved && !LITE) { SHV = shadowView(); SHV.covered=covered;SHV.cut=CUT;SHV.exp = EXP; SHV.mode = MODE; SHV.scn = SCN; F0.LVP = SHV.LVP; RD.shadow(F0); }
     var shOn = !LITE && !!SHV;
@@ -543,6 +562,9 @@
     cableBay:['230 kV cable entrance','230 kV电缆进线','pln','Cable trench → three sealing ends → GIS. Sheath bonds run separately to the link box.','电缆沟 → 三相终端 → GIS。金属护层单独连接至接地箱。'],
     linegear:['Line equipment','进线设备','pln','Instrument transformers sense voltage. Arresters divert surges to earth. Bushings bring power to the GIS.','互感器测量电压，避雷器将过电压引向大地，电能经套管进入GIS。'],
     drive:['Breaker drive','断路器机构','pln mon','Current transformer → protection relay → trip coil. The trace shows power in normal operation.','电流互感器 → 保护继电器 → 跳闸线圈。动态路线表示正常运行时的功率传递。'],
+    intakeMV:['Indoor 20 kV intake','户内20 kV进线室','pln','Indoor air-insulated example • cable termination, switchgear compartments, metering and outgoing protection.','户内空气绝缘示例 • 电缆终端、开关柜隔室、计量与出线保护。'],
+    gisHall:['Inside GIS hall','进入GIS大厅','pln','Indoor GIS example • enclosed bus ducts cross the wall. The crane serves the switchgear bays.','户内GIS示例 • 封闭母线穿墙连接，桥式起重机用于间隔检修。'],
+    gis150:['150 kV GIS hall','150 kV GIS大厅','pln','Interbus transformers feed this second indoor GIS. Outgoing bays supply the 150/20 kV transformers.','联络变压器接入第二座户内GIS。出线间隔向150/20 kV变压器供电。'],
     gis:['GIS bay','GIS间隔','pln','Disconnector • circuit breaker • current transformer • busbars','隔离开关 • 断路器 • 电流互感器 • 母线'],
     diameter:['Breaker-and-a-half diameter','一个半断路器串','pln','Bus A → breaker → line ‖ centre breaker ‖ transformer → breaker → bus B','A母线 → 断路器 → 线路 ‖ 中间断路器 ‖ 变压器 → 断路器 → B母线'],
     interbus:['Interbus transformers','联络变压器','pln','EHV in → interbus bank → 150 kV out • fire walls separate the units','超高压输入 → 联络变压器 → 150 kV输出 • 设备之间设防火墙'],
@@ -555,7 +577,7 @@
     earthing:['Yard & earthing','站区与接地','','Copper overlay shows the buried earth grid and test pits. No normal load current.','铜色叠加显示地下接地网与测试井，正常时不承载负荷电流。'],
     breaker:['PLN switching substation','PLN开闭所','pln','PLN feeders in → load-break cubicles → metering → outgoing breaker','PLN馈线进 → 负荷开关柜 → 计量 → 出线断路器'],
     meter:['Revenue metering','结算计量','pln','CT and VT → sealed PLN kWh meter','CT与PT → 加封的PLN电度表'],
-    mv:['MV switchroom','中压开关室','mvring','Incoming board → outgoing 20 kV cable trenches → building transformers','进线柜 → 20 kV出线电缆沟 → 楼栋变压器'],
+    mv:['Customer switchroom','用户开关室','mvring','Indoor 20 kV board → feeder protection → outgoing cables in trenches → building transformers','户内20 kV开关柜 → 馈线保护 → 电缆沟出线 → 楼栋变压器'],
     tx:['Transformer','配电变压器','mvring txlv','20 kV primary → transformer → 400 V secondary → LV board','20 kV一次侧 → 变压器 → 400 V二次侧 → 低压柜'],
     gen:['Standby generation','备用发电','','Standby • fuel tank → generator → transfer switch on utility loss','备用 • 市电中断时油罐 → 发电机 → 转换开关'],
     ups:['UPS room','UPS室','txlv lvups bus','LV board → UPS → protected output to the hall','低压柜 → UPS → 受保护的机房电源'],
@@ -887,6 +909,7 @@
   function hoverAt(p, ev) {
     var now = Date.now(); if (now - HT < 30) return; HT = now;
     var hit = pickAt(p), key = hit ? keyOf(KIND[hit.k]) : null;
+    if(hit&&hit.entry&&roomVisit()?.id!==hit.entry){CV.classList.add('hov');showText(ev,STOPS[hit.entry].slice(0,2).map(function(x,i){return x+(i?' — 点击进入室内':' — Click to enter the room');}));return;}
     if(hit && hit.slot){CV.classList.add('hov');showText(ev,cabinetName(hit.slot)+' · '+t(['Click to inspect','点击查看']));return;}
     if (hit && hit.tip) { if (key !== HOVER) { HOVER = key; kick(); } CV.classList.toggle('hov', !!key); showText(ev, hit.tip); return; }
     if (key !== HOVER) { HOVER = key; kick(); }
@@ -909,7 +932,7 @@
     o.t.style.left = Math.max(6, x) + 'px'; o.t.style.top = Math.max(6, y) + 'px';
   }
   function hideTip() { var o = tipEl(); if (o && o.t && String(o.t.__k || '').indexOf('k3:') === 0) { o.t.hidden = true; o.t.__k = null; } if (CV) CV.classList.remove('hov'); }
-  function clickAt(p) { var hit = pickAt(p); if (!hit) return; if(hit.slot){if(RACKOPEN&&g.DC3DRack.info.slot===hit.slot)openRack(false);else chooseCabinet(hit.slot);return;}if(KIND[hit.k]==='rackopen'){openRack(false);toolbar();kick();return;} var key = keyOf(KIND[hit.k]); if (key) go(key); }
+  function clickAt(p) { var hit = pickAt(p); if (!hit) return; if(hit.entry&&roomVisit()?.id!==hit.entry){hideTip();visit(hit.entry);return;}if(hit.slot){if(RACKOPEN&&g.DC3DRack.info.slot===hit.slot)openRack(false);else chooseCabinet(hit.slot);return;}if(KIND[hit.k]==='rackopen'){openRack(false);toolbar();kick();return;} var key = keyOf(KIND[hit.k]); if (key) go(key); }
   function go(key) { hideTip(); HOVER = null; if (key.indexOf('/') > 0) { var q = key.split('/'); TC.route([q[0], q[1]]); TC.render(); return; } TC.open(key); }
   /* labels: one per panel of the slide, at the best anchor visible in this view */
   function bestAnchor(kind) { var list = SCN.anch[kind], best = null; if (!list) return null; list.forEach(function (a) { if ((a.m & MODE) && !(ROOFOFF && a.p[1] > SCN.meta.BH - .5 && a.m === 7) && (!best || a.pri > best.pri)) best = a; }); return best; }
@@ -1094,7 +1117,15 @@
     if (sig !== TAGSIG) {
       TAGSIG = sig; TAGL = [];
       if (!sig) { box.innerHTML = ''; return; }
-      var list = SCN.tags.filter(function (q) { return maskFn(q.L) && LIT[q.gr] && GST[q.gr*4]>0 && q.f<=CUT && (!TOUR || q.mod<0 || q.mod===BUILD); })
+      var current=roomVisit();
+      var list = SCN.tags.filter(function (q) {
+        if(SCN.stationRooms){
+          var room=SCN.stationRooms.find(function(o){
+            var p=q.p,b=o.b;return p[0]>=b[0]&&p[0]<=b[3]&&p[1]<=b[4]&&p[2]>=b[2]&&p[2]<=b[5];
+          });
+          if((room||current)&&(room||null)!==current)return false;
+        }
+        return maskFn(q.L) && LIT[q.gr] && GST[q.gr*4]>0 && q.f<=CUT && (!TOUR || q.mod<0 || q.mod===BUILD); })
         .sort(function(a,b){function distance(o){return Math.hypot(o.p[0]-CAM.t[0],o.p[1]-CAM.t[1],o.p[2]-CAM.t[2]);}return distance(a)-distance(b);}).slice(0,TOUR?5:22);
       box.innerHTML = list.map(function (q) { return '<span class="tc3-tag">' + te(q.t) + '</span>'; }).join('');
       TAGL = list.map(function (q, i) { return { q: q, el: box.children[i] }; });
@@ -1591,15 +1622,15 @@
   g.DC3D = { kpi: function (on, id, kpi) { if (on != null) kpiMode(on, id, kpi); return KPI ? { id: KPI.id, kpi: KPI.kpi, pts: KPI.pts } : null; },
     ok: ok, attach: attach, motion: motion, flow: flow, preview: preview, kick: function () { if (HOST && HOST.isConnected) kick(); }, icon: IC.cube,
     view: function (v) { if (v) { CAM = { t: (v.t || CAM.t).slice(), d: v.d || CAM.d, yaw: v.yaw != null ? v.yaw : CAM.yaw, pit: v.pit != null ? v.pit : CAM.pit }; GOAL = null; kick(); } return CAM; },
-    inspectStation: function () {
+    inspectStation: function (insideHall) {
       if (INSIDE) exitInside(true);
       if (!SCN) return;
       showLayers('power');
-      visit('grid',true);
+      visit(insideHall===true?(SCN.meta.kv===20?'intakeMV':'gisHall'):'grid',insideHall!==true);
     },
     mode: function (m) { setMode(m, true); },
     inside: function (id, step) { if (id) { if (!INSIDE || INSIDE.id !== id) enterInside(id); if (step != null) insideStep(step, true); } else exitInside(true); return INSIDE ? { id: INSIDE.id, step: INSIDE.step, steps: INSIDE.info.steps.length, nv: SCN.nv } : null; },
     lit: function (keys) { var L2 = litFor(keys); return L2 ? SCN.groups.filter(function (gp, i) { return L2[i]; }).map(function (gp) { return gp.name; }) : []; },
     find: function (kind) { if (!SCN) return null; var l = []; SCN.picks.forEach(function (pk) { if (KIND[pk.k] === kind && pk.mod <= 0) l.push(pk.b); }); return boxOf(l); }, step: function (keys) { flow(keys, keys ? { t: ['Test', 'Test'], i: 0, n: 1 } : null); }, rack: function (on) { if(on)chooseCabinet();else openRack(false); },
-    state: function () { return { building:BUILD,level:LEVEL,particles:NP+NW,wind:{cold:WINDCOUNT[0],warm:WINDCOUNT[1],rack:WINDCOUNT[2]},time:TIME,rackView:RACKOPEN?SHELF:null,cabinet:RACKOPEN&&g.DC3DRack.info?g.DC3DRack.info.slot:null,door:DOOR,pull:PULL,zone:TOUR||'campus',flowFilter:LAYERS.selected(),coolantLoop:LOOP,roofVisible:!ROOFOFF,night:NIGHT,playing:!!PLAY, flying:!!(GOAL&&GOAL.legs),tour:TOUR, cut:CUT, cam: CAM, mode: MODE, card: CARD, meta: SCN && SCN.meta, counts: SCN && SCN.n, nv: SCN && SCN.nv, study: STUDY, plan: PLAN && { n: PLAN.n, b: PLAN.b, L: PLAN.L, W: PLAN.W }, groups: SCN && SCN.groups.map(function (gp, i) { return gp.name + ':' + GST[i * 4].toFixed(2); }), paths: SCN && SCN.paths.reduce(function (o, pa) {  var nm = SCN.groups[pa.gr] ? SCN.groups[pa.gr].name : pa.gr; o[nm] = o[nm] || {}; o[nm][pa.mod || 0] = (o[nm][pa.mod || 0] || 0) + 1; return o; }, {}) }; } };
+    state: function () { return { building:BUILD,level:LEVEL,stationRoom:roomVisit()?.id||null,openWalls:Object.keys(OPEN_SIDES),particles:NP+NW,wind:{cold:WINDCOUNT[0],warm:WINDCOUNT[1],rack:WINDCOUNT[2]},time:TIME,rackView:RACKOPEN?SHELF:null,cabinet:RACKOPEN&&g.DC3DRack.info?g.DC3DRack.info.slot:null,door:DOOR,pull:PULL,zone:TOUR||'campus',flowFilter:LAYERS.selected(),coolantLoop:LOOP,roofVisible:!ROOFOFF,night:NIGHT,playing:!!PLAY, flying:!!(GOAL&&GOAL.legs),tour:TOUR, cut:CUT, cam: CAM, mode: MODE, card: CARD, meta: SCN && SCN.meta, counts: SCN && SCN.n, nv: SCN && SCN.nv, study: STUDY, plan: PLAN && { n: PLAN.n, b: PLAN.b, L: PLAN.L, W: PLAN.W }, groups: SCN && SCN.groups.map(function (gp, i) { return gp.name + ':' + GST[i * 4].toFixed(2); }), paths: SCN && SCN.paths.reduce(function (o, pa) {  var nm = SCN.groups[pa.gr] ? SCN.groups[pa.gr].name : pa.gr; o[nm] = o[nm] || {}; o[nm][pa.mod || 0] = (o[nm][pa.mod || 0] || 0) + 1; return o; }, {}) }; } };
 })(window);

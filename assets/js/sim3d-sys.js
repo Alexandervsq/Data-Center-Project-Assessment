@@ -528,8 +528,11 @@
     S.mod = -1;
     S.tag(gMon, [nocP[0], 6, nocP[2]], T('NOC: BMS, EPMS, DCIM and fire alarms, 24/7', 'NOC：BMS、EPMS、DCIM与火警，7×24'));
     S.tag(gAl, [OFC.fap[0], 3.2, OFC.fap[2]], T('Fire alarm control panel: detection → release', '火灾报警控制器：探测 → 释放'));
-    /* plumes from the other parts of the campus, monitoring of the MV room and fire pumps */
-    [[X.sub.mvx0 + X.sub.mvW / 2, 5.5, X.sub.mvz0 + X.sub.mvL / 2], [fp.fpx + 5, 4.8, fp.fpz + 4.5]].forEach(function (q) {
+    // MV relay telemetry leaves the panel in its cable trench below the operating aisle.
+    var mx=X.sub.mvx0+8.33,mz=X.sub.mvz0+1.4;
+    signal([[mx,1.62,mz],[mx+.38,1.62,mz],[mx+.38,.09,mz],[mx+.38,.09,mz-2.52],
+      [nocP[0],.09,mz-2.52],[nocP[0],.09,nocP[2]],nocP],gMon,'noc');
+    [[fp.fpx + 5, 4.8, fp.fpz + 4.5]].forEach(function (q) {
       signal([q, [q[0],.21,q[2]], [nocP[0],.21,q[2]], [nocP[0],.21,nocP[2]], nocP],gMon,'noc');
     });
     var alarmX=nocP[0]-1.33;

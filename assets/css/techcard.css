@@ -531,6 +531,8 @@ ol.tc-steps li.upd { border-color: #F2C66D; background: #FFFBF2; box-shadow: ins
 .tc-intake{font-size:.78rem;font-weight:650;color:#193855}
 .tc-intake select,.tc-intake button{color:inherit;border:1px solid #bed2da;border-radius:.48rem;background:white;padding:.4rem;font:inherit;cursor:pointer}
 .tc-intake button{padding:.42rem .64rem;background:#1c4c57;color:white;border-color:#1c4c57}
+.tc-intake .tc-enter{background:#deeeed;border-color:#8fbdba;color:#0d4c52}
+.tc-intake .tc-enter:hover,.tc-intake .tc-enter:focus-visible{background:#123f4b;color:white}
 .tc-intake button:hover,.tc-intake button:focus-visible{background:#0e3439}
 .tc-study-links{display:flex;flex-wrap:wrap;gap:.42rem;align-items:center;margin:0 0 .6rem}
 .tc-study-links>a{color:#195d61;padding:.41rem .73rem;border:1px solid #c5dddb;background:#f2f9f8;border-radius:.5rem;text-decoration:none;font-size:.79rem;font-weight:650;line-height:1.2}

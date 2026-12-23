@@ -23,15 +23,39 @@
   function kitOf(kv) { var D = g.DCStation; return (D && D.kit(kv)) || { bay: 1.8, hallW: 14, hallH: 10.5, gantry: 15, ph: 3.3, sa: 1.9, cvt: 2.6, lt: 1, cond: 2, tower: 40 }; }
   function op(c, L, m, k, x) { var r = { c: c, L: L || 'site', k: k || 'sub', m: m || 0 }; if (x) for (var q in x) r[q] = x[q]; return r; }
   function tip(S, b, txt, L, k) { S.pick(b, k || 'sub', 0, L || 'site'); S.picks[S.picks.length - 1].tip = txt; }
-  function shell(S, x0, z0, x1, z1, h, o) {
-    var w = { c: o.c || C.wall, L: 'ext', k: o.k, m: o.m || M.wall };
-    S.box(x0, 0, z0, x1, h, z0 + .25, w); S.box(x0, 0, z1 - .25, x1, h, z1, w); S.box(x0, 0, z0 + .25, x0 + .25, h, z1 - .25, w); S.box(x1 - .25, 0, z0 + .25, x1, h, z1 - .25, w);
-    S.box(x0 - .15, h, z0 - .15, x1 + .15, h + .35, z1 + .15, { c: o.t || C.roof, L: 'ext', k: o.k, m: M.conc, mt: M.roof });
-    S.box(x0, 0, z0, x1, h, z1, { c: C.ghost, a: .1, L: 'ghost', k: o.k, s: 1 + 4 + 8 + 16 + 32 });
-    S.box(x0 + .25, 0, z0 + .25, x1 - .25, .12, z1 - .25, { c: C.slab, L: 'int', k: o.k, m: M.conc, s: 1 });
-    tip(S, [x0, 0, z0, x1, h + .35, z1], o.tip || T('Building', '建筑'), 'ext', o.k);
+  // Keep substation enclosures in both campus modes. The five faces of a room
+  // are independent so orbiting one bay cannot uncover other buildings.
+  function shell(S,x0,z0,x1,z1,h,o){
+    var rooms=S.stationRooms||(S.stationRooms=[]),key='sg'+rooms.length;
+    var id=o.entry||'', k=o.k, col=o.c||C.wall, skin=o.m||M.clad;
+    var room={id:id,key:key,b:[x0,0,z0,x1,h,z1],kv:o.kv||0,title:o.tip,ports:[],sides:{}};
+    rooms.push(room);
+    function face(side,b,c,m){
+      var layer=key+side;room.sides[side]=layer;
+      var a=op(c,layer,m,k);if(side==='T')a.mt=M.roof;
+      S.box(b[0],b[1],b[2],b[3],b[4],b[5],a);
+      tip(S,b,o.tip,layer,k);
+      var pk=S.picks[S.picks.length-1];pk.m=7;pk.entry=id;
+    }
+    face('N',[x0,0,z0,x1,h,z0+.25],col,skin);
+    face('S',[x0,0,z1-.25,x1,h,z1],col,skin);
+    face('W',[x0,0,z0+.25,x0+.25,h,z1-.25],col,skin);
+    face('E',[x1-.25,0,z0+.25,x1,h,z1-.25],col,skin);
+    face('T',[x0-.15,h,z0-.15,x1+.15,h+.35,z1+.15],o.t||C.roof,M.conc);
+    S.box(x0+.25,0,z0+.25,x1-.25,.12,z1-.25,op(C.slab,'int',M.conc,k,{s:1}));
+    // The switchgear board and the external protection room have separate access.
+    if(id){
+      var accent=rgb('#2e5864'),L=room.sides.N;
+      S.box(x0-.03,h-.41,z0-.06,x1+.03,h-.15,z0,op(accent,L,M.steel,k));
+      S.box(x0+.17,0,z0-.075,x0+1.36,2.26,z0,op(C.door,L,M.steel,k));
+      S.box(x0+.38,1.32,z0-.095,x0+1.15,1.94,z0-.07,op(C.glass,L,M.glass,k));
+      S.box(x0+1.142,.912,z0-.147,x0+1.174,1.17,z0-.097,op(C.steelL,L,M.steel,k));
+      S.box(x0+.42,2.29,z0-.124,x0+1.11,2.39,z0-.062,op(C.lamp,L,M.glow,k));
+      S.box(x0+.143,.028,z0-.62,x0+1.4,.117,z0,op(CONC,L,M.conc,k));
+    }
+    return room;
   }
-  function louvres(S, x, z0, z1, y0, y1, sx, k) { for (var z = z0 + 1; z + 2.2 < z1; z += 3.2) S.box(Math.min(x, x + sx * .1), y0, z, Math.max(x, x + sx * .1), y1, z + 2.2, { c: C.louvre, L: 'ext', k: k, m: M.louvre }); }
+  function louvres(S, x, z0, z1, y0, y1, sx, k,L) { for (var z = z0 + 1; z + 2.2 < z1; z += 3.2) S.box(Math.min(x, x + sx * .1), y0, z, Math.max(x, x + sx * .1), y1, z + 2.2, { c: C.louvre, L: L||'ext', k: k, m: M.louvre }); }
   function cubicles(S, x, y, z0, n, face, h, d, k, col, w) {   /* a line-up along z facing +x or −x; status lamps on the doors */
     w = w || .8; var o = { c: col || C.mv, L: 'int', k: k, m: M.plain }; if (face > 0) o.me = M.cubicle; else o.mw = M.cubicle;
     S.box(x, y, z0, x + d, y + h, z0 + n * w, o);
@@ -100,13 +124,13 @@
     var cz = z0 + L * .3; S.box(x0 + .5, H - 1.95, cz, x0 + W - .5, H - 1.3, cz + .9, op(YEL, 'int', M.steel)); S.box(x0 + W / 2 - .55, H - 2.7, cz, x0 + W / 2 + .55, H - 1.95, cz + .9, op(DRV, 'int', M.steel));
     S.pipe([[x0 + W / 2, H - 2.7, cz + .45], [x0 + W / 2, H - 4.8, cz + .45]], .03, op(C.wire, 'int', 0, 'sub', { seg: 4, fg: NOEDGE }));
   }
-  function gisHall(S, x0, z0, W, L, H, kv, door) {
-    shell(S, x0, z0, x0 + W, z0 + L, H, { k: 'sub', t: C.subR, tip: T(kv + ' kV GIS hall — sealed SF6 switchgear, overhead crane for maintenance', kv + ' kV GIS室 — SF6密封开关设备，检修用桥式起重机') });
-    for (var z = z0 + 3; z + 3.5 < z0 + L; z += 6.5) { S.box(x0 + W + .02, H * .64, z, x0 + W + .12, H * .84, z + 3.2, op(C.glass, 'ext', M.glass)); S.box(x0 - .12, H * .64, z, x0 - .02, H * .84, z + 3.2, op(C.glass, 'ext', M.glass)); }
-    if (door) S.box(x0 + W * .3, 0, z0 + L + .02, x0 + W * .7, H * .62, z0 + L + .14, op(C.door, 'ext', M.louvre));
-    SG.hall(S,x0,z0,W,L,H,false,'sub');
+  function gisHall(S, x0, z0, W, L, H, kv, door, entry) {
+    var room=shell(S, x0, z0, x0 + W, z0 + L, H, { entry:entry||'gisHall',kv:kv,k: 'sub', t: C.subR, tip: T(kv + ' kV indoor GIS — enter the hall to inspect the bays and bridge crane', kv + ' kV户内GIS — 点击进入大厅查看间隔与桥式起重机') });
+    for (var z = z0 + 3; z + 3.5 < z0 + L; z += 6.5) { S.box(x0 + W + .02, H * .64, z, x0 + W + .12, H * .84, z + 3.2, op(C.glass,room.sides.E,M.glass)); S.box(x0 - .12, H * .64, z, x0 - .02, H * .84, z + 3.2, op(C.glass,room.sides.W,M.glass)); }
+    if (door) S.box(x0 + W * .3, 0, z0 + L + .02, x0 + W * .7, H * .62, z0 + L + .14, op(C.door,room.sides.S,M.louvre));
+    SG.hall(S,x0,z0,W,L,H,false,'sub',room);
     SG.bridge(S,x0,z0+L*.3,W,H);
-    P.sign(S,x0+W*.5,H*.782,z0-.092,Math.min(W*.32,3.1),.95,8,({70:120,150:118,230:121,275:122,500:119})[kv],'ext');
+    P.sign(S,x0+W*.5,H*.782,z0-.092,Math.min(W*.32,3.1),.95,8,({70:120,150:118,230:121,275:122,500:119})[kv],room.sides.N);
     crane(S, x0, z0, W, L, H);
   }
   var gisBay=SG.smaller,diameter=SG.diameter;
@@ -153,9 +177,9 @@
          cubicle and the outgoing breaker to the customer; battery box for the breaker trip; customer cable to the MV room */
       var nIn = Math.max(1, circ), gw = 6.2, gd = 2.4 + (nIn + 3) * .8;
       kx0 = gx1 - 16 - mvW; kz0 = gz0 + 2;
-      shell(S, kx0, kz0, kx0 + gw, kz0 + gd, 3.8, { k: 'sub', t: C.subR, m: M.block, tip: T('PLN switching substation (Gardu Hubung) — PLN feeders in, revenue metering, outgoing breaker to the customer', 'PLN开闭所（Gardu Hubung）— PLN馈线进线、结算计量、至用户出线断路器') });
-      louvres(S, kx0 - .02, kz0, kz0 + gd, .4, 2.8, -1, 'sub');
-      S.box(kx0 + gw + .02, 2.9, kz0 + 1, kx0 + gw + .12, 3.5, kz0 + 3.6, op(C.brand2, 'ext', M.glow));   /* PLN sign */
+      var airRoom=shell(S, kx0, kz0, kx0 + gw, kz0 + gd, 3.8, {entry:'intakeMV',kv:20,k: 'sub', t: C.subR, m: M.block, tip: T('PLN switching substation (Gardu Hubung) — PLN feeders in, revenue metering, outgoing breaker to the customer', 'PLN开闭所（Gardu Hubung）— PLN馈线进线、结算计量、至用户出线断路器') });
+      louvres(S, kx0 - .02, kz0, kz0 + gd, .4, 2.8, -1, 'sub',airRoom.sides.W);
+      S.box(kx0 + gw + .02, 2.9, kz0 + 1, kx0 + gw + .12, 3.5, kz0 + 3.6, op(C.brand2,airRoom.sides.E,M.glow));   /* PLN sign */
       var cz = kz0 + 1.2, roles = [];
       for (i = 0; i < nIn; i++) roles.push(['in', T('Incoming cubicle ' + (i + 1) + ' — PLN 20 kV feeder, load-break switch and earthing switch', (i + 1) + '号进线柜 — PLN 20 kV馈线，负荷开关及接地开关')]);
       roles.push(['vt', T('VT & arrester cubicle — busbar voltage and surge protection', 'PT及避雷器柜 — 母线电压测量及过电压保护')]);
@@ -173,7 +197,7 @@
       mvx0 = kx0 + 8; mvz0 = kz0;
       S.tag(gP, [kx0 + gw / 2, 4.8, kz0 + gd / 2], T('PLN 20 kV in → Gardu Hubung: metering → outgoing breaker', 'PLN 20 kV进 → 开闭所：计量 → 出线断路器'));
       S.grow(kx0,0,kz0,kx0+gw,3.8,kz0+gd);
-      SG.hall(S,kx0,kz0,gw,gd,3.8,true,'sub');
+      SG.hall(S,kx0,kz0,gw,gd,3.8,true,'sub',airRoom);
       var endZ=cz+(nIn+2.5)*.8;
       var circuit=[[kx0+4.407,1.862,cz+.4],[kx0+4.407,1.862,endZ]];
       SG.trace(S,circuit,.052);
@@ -182,7 +206,8 @@
       SG.trench(S,[kx0+gw+.519,.09,endZ],[kx0+gw+.519,.09,mvz0+1.39]);
       SG.trench(S,[kx0+gw+.519,.09,mvz0+1.39],[mvx0,.09,mvz0+1.39]);
       out.kiosk=[kx0,kz0];
-      out.stops.push(['grid',[kx0+3.37,1.26,kz0+gd*.5],Math.max(9.6,gd*1.25),-1.868,.53],
+      out.stops.push(['grid',[kx0+4.7,1.59,kz0+gd*.41],Math.max(17,gd*1.72),-2.49,.389,48],
+        ['intakeMV',[kx0+3.61,1.28,kz0+gd*.57],3.02,-2.18,.129,67],
         ['breaker',[kx0+3.647,1.128,endZ-.15],3.061,-1.799,.084],
         ['meter',[kx0+3.59,1.259,endZ-.81],2.952,-1.637,.053],
         ['termination',[kx0+3.91,.941,cz+.421],3.147,-1.474,.098]);
@@ -372,7 +397,8 @@
         S.box(ibtX + ibtL + 4.5, 0, sz0 + 6, ibtX + ibtL + 7.5, .8, sz0 + 9, op(rgb('#5E6676'), 'site', M.steel));
         tip(S, [ibtX + ibtL + 4.5, 0, sz0 + 6, ibtX + ibtL + 7.5, .8, sz0 + 9], T('Oil tank — collects spilled oil drained from every oil pit', '事故油罐 — 收集各油坑排出的泄漏油'));
         /* 150 kV GIS for the campus transformers */
-        gisHall(S, gis2x, hz0, hW2, gisL2, 9, 150, true);
+        gisHall(S, gis2x, hz0, hW2, gisL2, 9, 150, true,'gis150');
+        out.stops.push(['gis150',[gis2x+6.47,2.7,hz0+7.5],8.22,2.421,.194,66]);
         var xb2 = gis2x + hW2 / 2;
         for(var b4=0;b4<2;b4++)SG.rails(S,xb2,hz0+2,hz0+gisL2-2,2.6+b4,.28,126+b4,b4?'upper':'lower');
         SG.trunk(S,xb2,hz0+5,hz0+5+2.7*(nPos2-1),2.6,.28);
@@ -426,8 +452,8 @@
       S.tag(gP, [gxa + hW / 2, hH + 1.5, hz0 + gisL / 2], oneHalf ? T('GIS ' + kv + ' kV: ' + diam + ' breaker-and-a-half diameters between bus A and bus B', 'GIS ' + kv + ' kV：A、B母线间' + diam + '个一个半断路器串') : T('GIS ' + kv + ' kV: ' + (dbl ? 'double busbar' : 'single busbar') + ', ' + nPos + ' bays', 'GIS ' + kv + ' kV：' + (dbl ? '双母线' : '单母线') + '，' + nPos + '个间隔'));
       /* control building: relay & control, AC/DC, batteries, telecom, 20 kV station service */
       var cbx = gxa, h1 = 4.2, cbH = cbStorey * h1;
-      shell(S, cbx, cbz, cbx + cbL, cbz + cbW, cbH, { k: 'sub', tip: T('Control building — relay & control room, AC/DC room, batteries, telecom room' + (big ? ', 20 kV room' : ''), '控制楼 — 继电保护及控制室、交直流室、蓄电池、通信室' + (big ? '、20 kV室' : '')) });
-      for (var wz = cbx + 2; wz + 2.4 < cbx + cbL; wz += 3.6) for (var st = 0; st < cbStorey; st++) S.box(wz, st * h1 + 1.2, cbz + cbW + .02, wz + 2.2, st * h1 + 2.8, cbz + cbW + .12, op(C.glass, 'ext', M.glass));
+      var control=shell(S, cbx, cbz, cbx + cbL, cbz + cbW, cbH, {entry:'relay',k: 'sub', tip: T('Control building — relay & control room, AC/DC room, batteries, telecom room' + (big ? ', 20 kV room' : ''), '控制楼 — 继电保护及控制室、交直流室、蓄电池、通信室' + (big ? '、20 kV室' : '')) });
+      for (var wz = cbx + 2; wz + 2.4 < cbx + cbL; wz += 3.6) for (var st = 0; st < cbStorey; st++) S.box(wz, st * h1 + 1.2, cbz + cbW + .02, wz + 2.2, st * h1 + 2.8, cbz + cbW + .12, op(C.glass, control.sides.S, M.glass));
       var yR = cbStorey > 1 ? h1 : 0;
       if (cbStorey > 1) { S.box(cbx + .25, h1 - .25, cbz + .25, cbx + cbL - .25, h1, cbz + cbW - .25, op(C.slab, 'int', M.conc, 'sub', { a: .45 })); }
       var part2 = function (x) { S.box(x - .1, yR, cbz + .25, x + .1, yR + 3.4, cbz + cbW - .25, op(C.partW, 'int', M.wall, 'sub', { a: .5 })); };
@@ -476,9 +502,11 @@
       out.stops.push(['linegear',[(xC+xB)*.5,sup+K.cvt*.46,zl0],ehv?28:18,-.395,.233]);
       out.stops.push(['terminal',[xg-2.71,gH-1.26,zl0],ehv?15:10,-.864,.184]);
       }
-      out.stops.push(['gis',[xb,2.74,hz0+(oneHalf?6:6.65)],oneHalf?27:18,-2.59,.478]);
-      out.stops.push(['drive',[oneHalf?xb:xb-2.414,1.71,hz0+(oneHalf?6:5)],oneHalf?6.49:5.44,.047,.196]);
-      if(oneHalf)out.stops.push(['diameter',[xb,2.34,hz0+6],oneHalf?32:21,3.103,.882]);
+      // Near the personnel door, looking down the maintenance aisle into the enclosed bay.
+      out.stops.push(['gisHall',[xb-.61,oneHalf?3.87:2.9,hz0+(oneHalf?10.65:7.5)],oneHalf?11.52:8.22,oneHalf?2.85:2.421,oneHalf?.51:.194,66]);
+      out.stops.push(['gis',[xb,2.46,hz0+6.18],oneHalf?7.46:5.75,-2.55,oneHalf?.66:.251,64]);
+      out.stops.push(['drive',[oneHalf?xb:xb-2.414,1.435,hz0+(oneHalf?6:5)],oneHalf?(kv===500?2.6:2.21):Math.min(2.45,pitch-.54),.158,.118,68]);
+      if(oneHalf)out.stops.push(['diameter',[xb,2.54,hz0+6],Math.min(hH-3.65,11.4),.012,1.21,62]);
       if (stopI) out.stops.push(['interbus', stopI, 34, 2.272, .492]);
       if (stopT) out.stops.push(['primary', stopT, 23.6, 2.306, .418]);
       if (stopB || stopT) out.stops.push(['bund', stopB || [stopT[0], 1.5, stopT[2] + htPitch / 2], 18, .9, .5]);
@@ -487,12 +515,12 @@
       out.stops.push(['earthing', [sx0 + 30, 0, sz1 - 20], 70, .55, .58]);
     }
     /* customer MV switchroom: section A and section B facing each other across the aisle, cable trench below */
-    shell(S, mvx0, mvz0, mvx0 + mvW, mvz0 + mvL, 5, { k: 'mvsg', t: C.subR, tip: T('Customer 20 kV switchroom — sections A | B, incomers, bus couplers and feeders to every building', '用户20 kV开关室 — A|B段、进线、母联及至各楼栋馈线') });
-    louvres(S, mvx0 + mvW + .02, mvz0, mvz0 + mvL, 2.4, 4.2, 1, 'mvsg');
+    var distribution=shell(S, mvx0, mvz0, mvx0 + mvW, mvz0 + mvL, 5, {entry:'mv',kv:20,k: 'mvsg', t: C.subR, tip: T('Customer 20 kV switchroom — sections A | B, incomers, bus couplers and feeders to every building', '用户20 kV开关室 — A|B段、进线、母联及至各楼栋馈线') });
+    louvres(S, mvx0 + mvW + .02, mvz0, mvz0 + mvL, 2.4, 4.2, 1, 'mvsg',distribution.sides.E);
     var nCub = Math.max(5, Math.floor((mvL - 2) / .8));
     cubicles(S, mvx0 + 1, .12, mvz0 + 1, nCub, 1, 2.3, 1.6, 'mvsg'); cubicles(S, mvx0 + mvW - 2.6, .12, mvz0 + 1, nCub, -1, 2.3, 1.6, 'mvsg');
     S.grow(mvx0,0,mvz0,mvx0+mvW,5,mvz0+mvL);
-    SG.hall(S,mvx0,mvz0,mvW,mvL,5,true,'mvsg');
+    SG.hall(S,mvx0,mvz0,mvW,mvL,5,true,'mvsg',distribution);
     SG.customer(S,mvx0,mvz0,nCub);
     S.box(mvx0+3,.02,mvz0+.6,mvx0+mvW-3,.14,mvz0+mvL-.6,{c:rgb('#5A6070'),L:'int',k:'mvsg',m:M.grille,s:1,fg:NOEDGE});
     S.anchor('mvsg', [mvx0 + mvW / 2, 5, mvz0 + mvL / 2], 0, 'site', 3);

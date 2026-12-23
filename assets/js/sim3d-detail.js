@@ -27,7 +27,7 @@
     }
     S.mod=-1;
     // Substation instrument transformers, flanged compartments, drives and local protection controls.
-    if(sub.detailed) (sub.stops||[]).forEach(function(s){stop(s[0],s[1],s[2],s[3],s[4]);});
+    if(sub.detailed) (sub.stops||[]).forEach(function(s){stop(s[0],s[1],s[2],s[3],s[4],null,s[5]);});
     else if(sub.gis) {
       var n=sub.circ+sub.txs.length+1, gx=sub.gxa;
       for(var i=0;i<n;i++) {
@@ -54,7 +54,7 @@
         stop('grid',[t[0]-5,3,t[2]],31,.67,.53);
       }
     } else stop('grid',[sub.kx0+3,1.8,sub.kz0+4],20,.56,.65);
-    stop('mv',[sub.mvx0+sub.mvW*.5,1.5,sub.mvz0+5],18,.4,.69);
+    stop('mv',[sub.mvx0+sub.mvW*.47,1.45,sub.mvz0+6],5.06,3.018,.067,null,66);
     // Pump suction, discharge, gauges, isolation handwheels and the duty flow.
     var x=X.fp.fpx,z=X.fp.fpz;
     stop('pump',[x+5,1.45,z+4],19,.26,.64);

@@ -117,12 +117,12 @@
     tap(S,[x-.385,y+.395,z],.45,.46,16,106+phase,'site');
     return [end-.23,y,z];
   }
-  function hall(S,x,z,w,d,h,mv,k){
+  function hall(S,x,z,w,d,h,mv,k,room){
     var gx=mv?3.6:5.8,a=k||'sub',n=Math.ceil((d-.9)/gx);
-    // Existing open inspection view retains columns, the far wall, a low wall and marking tape.
+    // Indoor switchgear hall with sill, structural columns and access aisles.
     box(S,x+.26,.125,z+.24,.16,.37,d-.48,concrete,'int',M.conc,a);
     box(S,x+w-.42,.125,z+.24,.16,.37,d-.48,concrete,'int',M.conc,a);
-    box(S,x+.24,.126,z+d-.39,w-.48,h-.15,.11,panelColor(),'int',M.wall,a);
+    box(S,x+.24,.126,z+d-.39,w-.48,h-.15,.11,panelColor(),room.sides.S,M.wall,a);
     function panelColor(){return mv?rgb('#e3e6e3'):rgb('#d7dedd');}
     box(S,x+.26,.17,z+d-.42,w-.52,.96,.028,mat,'int',M.steel,a);
     for(var j=0;j<=n;j++){
@@ -152,21 +152,51 @@
       box(S,x+w*.5-1.3,.123,z+d-.51,2.6,4.3,.118,C.door,'int',M.louvre,a);
       tap(S,[x+w*.5,4.9,z+d-.498],1.09,.38,8,137,'int',a);
     }
-    // The gantry crane and wall structure are visible from below. The cover disappears overhead.
-    box(S,x+.21,h-.045,z+.23,w-.42,.044,d-.46,panelColor(),'stationLid',M.wall,a);
-    box(S,x+.21,0,z+.23,.075,h,d-.46,panelColor(),'stationLid',M.wall,a);
-    box(S,x+w-.29,0,z+.23,.075,h,d-.46,panelColor(),'stationLid',M.wall,a);
-    box(S,x+.26,0,z+.26,w-.52,h,.04,panelColor(),'stationLid',M.wall,a);
-    if(mv){
-      for(var j=0;j<3;j++){
-        var zz=z+.82+j*(d-1.68)/2;
-        box(S,x+.56,h-.11,zz,w-1.12,.065,.187,steel,'stationLid',M.steel,a);
-        box(S,x+.88,h-.132,zz+.036,w-1.76,.031,.115,frameLight(),'stationLid',M.glow,a);
+    // The structural envelope remains around the switchgear. Bay lights and
+    // roof trusses share the roof layer so the cladding and its fittings move together.
+    var skin=room.sides;
+    box(S,x+.21,h-.045,z+.23,w-.42,.044,d-.46,panelColor(),skin.T,M.wall,a);
+    box(S,x+.21,0,z+.23,.075,h,d-.46,panelColor(),skin.W,M.wall,a);
+    box(S,x+w-.29,0,z+.23,.075,h,d-.46,panelColor(),skin.E,M.wall,a);
+    box(S,x+.26,0,z+.26,w-.52,h,.04,panelColor(),skin.N,M.wall,a);
+    box(S,x+.28,.122,z+.304,w-.56,.87,.047,mat,skin.N,M.steel,a);
+    box(S,x+.3,.989,z+.303,w-.6,.071,.05,ac,skin.N,M.steel,a);
+    box(S,x+w*.5-1.05,.121,z+.36,2.1,mv?2.3:4.3,.128,C.door,skin.N,M.louvre,a);
+    box(S,x+.8,.158,z+.36,.98,2.1,.075,mat,skin.N,M.steel,a);
+    box(S,x+.855,.177,z+.435,.874,2.02,.018,steel,skin.N,M.steel,a);
+    box(S,x+1.026,1.25,z+.46,.427,.64,.019,C.glass,skin.N,M.glass,a);
+    box(S,x+.893,1.059,z+.492,.034,.233,.039,bright,skin.N,M.steel,a);
+    box(S,x+.966,2.32,z+.375,.632,.19,.076,green,skin.N,M.glow,a);
+    for(var j=0;j<n;j++){
+      var zz=z+.76+(d-1.52)*(j+.5)/n,by=h-(mv?.16:.73);
+      box(S,x+.36,by,zz-.08,w-.72,.095,.16,steel,skin.T,M.steel,a);
+      if(!mv) {
+        box(S,x+.38,h-.184,zz-.082,w-.76,.098,.164,steel,skin.T,M.steel,a);
+        var count=Math.ceil((w-.84)/1.8),stride=(w-.84)/count;
+        for(var b=0;b<count;b++){
+          var start=x+.42+b*stride;
+          rod(S,[start,b%2?by+.06:h-.164,zz],[start+stride,b%2?h-.164:by+.06,zz],.046,bright,skin.T,a);
+        }
       }
+      for(var col=1;col<=2;col++){
+        var xx=x+w*col/3;
+        box(S,xx-.74,by-.092,zz-.17,1.48,.111,.34,mat,skin.T,M.steel,a);
+        box(S,xx-.677,by-.109,zz-.129,1.354,.018,.258,frameLight(),skin.T,M.glow,a);
+      }
+      if(!mv){
+        for(var end=0;end<2;end++){
+          var side=end?skin.E:skin.W,sy=h*.655,xx=end?x+w-.33:x+.295;
+          box(S,xx,sy,zz-1.26,.042,1.62,2.52,C.glass,side,M.glass,a);
+          for(var pin=-1;pin<=1;pin++)box(S,xx-.025,sy,zz+pin*1.25,.082,1.62,.069,steel,side,M.steel,a);
+          box(S,xx-.04,sy-.054,zz-1.28,.147,.084,2.59,steel,side,M.steel,a);
+        }
+      }
+    }
+    if(mv){
       for(var b=0;b<2;b++){
-        var xx=x+(b?w-2.05:1.83);
-        box(S,xx-.606,1.951,z+.32,1.212,.933,.103,steel,'stationLid',M.steel,a);
-        box(S,xx-.549,2.033,z+.423,1.097,.791,.025,C.door,'stationLid',M.louvre,a);
+        var xx=x+(b?w-1.48:1.48);
+        box(S,xx-.606,2.368,z+.32,1.212,.74,.103,steel,skin.N,M.steel,a);
+        box(S,xx-.549,2.426,z+.423,1.097,.61,.025,C.door,skin.N,M.louvre,a);
       }
     }
     for(var j=0;j<2;j++){
@@ -178,20 +208,20 @@
         for(var dz=1;dz<d-.45;dz+=1.16)box(S,u+.1*edge,.169,z+dz,.45*edge,.019,.031,steel,'int',M.steel,a);
       }
     }
-    // Corrugated cladding, edge flashings, downpipes, sill and entrance.
+    // Edge flashings, downpipes, sill and entrance.
     [-1,1].forEach(function(s){
       var u=x+(s<0?-.035:w+.035);
-      box(S,u-.04,.1,z,.08,.68,d,mat,'ext',M.conc,a);
-      box(S,u-.055,h-.4,z,.11,.4,d,ac,'ext',M.steel,a);
+      box(S,u-.04,.1,z,.08,.68,d,mat,(s<0?skin.W:skin.E),M.conc,a);
+      box(S,u-.055,h-.4,z,.11,.4,d,ac,(s<0?skin.W:skin.E),M.steel,a);
       for(var dz=.5;dz<d;dz+=8.6){
         var xx=u+s*.161;
-        S.cyl(xx,.22,z+dz,.073,h-.35,o(steel,'ext',M.steel,a));
-        pipe(S,[[xx,.35,z+dz],[xx,.2,z+dz],[xx+s*.21,.124,z+dz]],.076,steel,'ext',a);
+        S.cyl(xx,.22,z+dz,.073,h-.35,o(steel,(s<0?skin.W:skin.E),M.steel,a));
+        pipe(S,[[xx,.35,z+dz],[xx,.2,z+dz],[xx+s*.21,.124,z+dz]],.076,steel,(s<0?skin.W:skin.E),a);
       }
     });
-    box(S,x+w*.27,0,z-.065,w*.46,h*.67,.09,C.door,'ext',M.louvre,a);
-    box(S,x+w*.245,h*.67,z-.84,w*.51,.11,.88,mat,'ext',M.steel,a);
-    tap(S,[x+w*.5,h*.78,z-.072],Math.min(w*.32,3),Math.min(.86,h*.131),8,mv?117:116,'ext',a);
+    box(S,x+w*.27,0,z-.065,w*.46,h*.67,.09,C.door,skin.N,M.louvre,a);
+    box(S,x+w*.245,h*.67,z-.84,w*.51,.11,.88,mat,skin.N,M.steel,a);
+    tap(S,[x+w*.5,h*.78,z-.072],Math.min(w*.32,3),Math.min(.86,h*.131),8,mv?117:116,skin.N,a);
   }
   function bridge(S,x,z,w,h){
     var yy=h-1.25;
@@ -214,6 +244,18 @@
     pipe(S,[[a,h-4.59,z+.45],[a,h-4.78,z+.45],[a+.128,h-4.94,z+.45],[a,h-5.06,z+.45],[a-.13,h-4.96,z+.45]],.042,dark);
   }
   // Junctions repeated on the sealed breaker compartments. Detail density is highest on the lead bay.
+  // Visible strap lands on a bolted floor stud. A concealed bond runs
+  // to the longitudinal strip in the cable trench on the nearer wall.
+  function earthStud(S,x,z){
+    var room=(S.stationRooms||[]).find(function(q){return q.kv>20&&x>q.b[0]&&x<q.b[3]&&z>q.b[2]&&z<q.b[5];});
+    box(S,x-.109,.12,z-.082,.218,.026,.164,mat,'int',M.steel);
+    for(var j=-1;j<=1;j+=2)S.cyl(x+j*.073,.142,z,.02,.021,o(brass));
+    S.cyl(x,.071,z,.042,.097,o(braid));
+    if(room){
+      var u=x<(room.b[0]+room.b[3])*.5?room.b[0]+1.37:room.b[3]-1.37;
+      pipe(S,[[x,.081,z],[u,.081,z],[u,.155,z]],.016,braid,'int');
+    }
+  }
   function breaker(S,x,y,z,r,h,index,detail){
     var cap=.12+h,rz=z+r+.64;
     P.turn(S,x,cap,z,'y',[[0,r,steel],[.036,r,enamel],[.093,r*.91,bright],[.139,r*.6,enamel],[.16,0,steel]],o(enamel),16);
@@ -232,6 +274,7 @@
     blockInd(S,x+.26,.94,rz+.068,green);
     S.cylH('z',z+r*.48,z+r+.114,x,1.49,.19,o(steel));
     pipe(S,[[x-r*.71,.63,z+r*.7],[x-r-.12,.56,z+r*.75],[x-r-.12,.174,z+.48],[x-r-.4,.155,z+.48]],.027,braid);
+    earthStud(S,x-r-.4,z+.48);
     var y1=cap-.414;
     S.cylH('z',z+r*.72,z+r+.18,x,y1,.155,o(mat));
     tap(S,[x,y1,z+r+.186],.262,.262,4,101);
@@ -266,6 +309,28 @@
     var along=Math.abs(dx)>.99*len?'x':Math.abs(dz)>.99*len?'z':Math.abs(dy)>.99*len?'y':null;
     pipe(S,[p0,p1],r,enamel,L);
     if(!along||len<r*1.3)return;
+    // A horizontal gas-insulated connection passes through a bonded metal sleeve.
+    // Use its real crossing point. These collars are visual details, not fire ratings.
+    if(along==='x'&&L==='site')(S.stationRooms||[]).forEach(function(room){
+      if(!(room.kv>20))return;
+      var b=room.b,y=p0[1],z=p0[2];
+      if(z<b[2]+.25||z>b[5]-.25||y<.45||y>b[4]-.35)return;
+      [b[0],b[3]].forEach(function(x,j){
+        if((p0[0]-x)*(p1[0]-x)>0)return;
+        var side=j?-1:1,matLayer=j?room.sides.E:room.sides.W;
+        if(room.ports.some(function(q){return Math.abs(q[0]-x)+Math.abs(q[1]-y)+Math.abs(q[2]-z)<.012;}))return;
+        room.ports.push([x,y,z]);
+        var size=r*1.76;
+        box(S,x+(side>0?-.046:-.296),y-size,z-size,.342,size*2,size*2,steel,matLayer,M.steel);
+        rod(S,[x-side*.126,y,z],[x+side*.408,y,z],r*1.32,shadow,matLayer);
+        [-.114,.398].forEach(function(off){
+          var u=x+side*off;
+          P.collar(S,u,y,z,'x',r*1.25,matLayer,fine?12:0);
+          rod(S,[u,y-r*1.32,z],[u,y-size,z+size*.71],.022,braid,matLayer);
+        });
+      });
+    });
+
     var n=Math.max(1,Math.round(len/3.5)),u=.11;
     for(var j=0;j<n;j++){
       var t=(j+.5)/n;
@@ -330,7 +395,7 @@
           ['Bus A breaker and current transformers','Shared centre breaker between two circuits','Bus B breaker and current transformers'][i],
           ['A母线侧断路器和电流互感器','两条回路共用中间断路器','B母线侧断路器和电流互感器'][i]);
       }
-      tap(S,[x+.279,1.558,z+r+.724],.123,.134,4,107+phase);
+      tap(S,[x+.248,.628,z+r+.704],.132,.151,4,107+phase);
     });
     [left,right].forEach(function(x){
       S.cyl(x,y,z,rp,top-y,o(enamel));
@@ -344,6 +409,7 @@
       box(S,x-.22,y+1.71,z+.497,.44,.451,.31,mat);
       blockInd(S,x,y+1.94,z+.808,green);
       pipe(S,[[x,y+.62,z-.8],[x,.38,z-.8],[x,.15,z-.956]],.033,braid);
+      earthStud(S,x,z-.956);
     });
     return {n1:left,n2:right,y:top,a:a,b:b};
   }
@@ -422,6 +488,7 @@
     box(S,es-.212,y+.2,z-.67,.424,.405,.29,shadow);
     box(S,es-.11,y+.875,z-.106,.22,.15,.212,mat);
     pipe(S,[[es,y+.25,z-.481],[es,.218,z-.481],[es+.36,.148,z-.481]],.025,braid);
+    earthStud(S,es+.36,z-.481);
     if(role==='line'){
       S.cyl(xb+s*5,.197,z,r*1.36,y-.197,o(enamel));
       P.collar(S,xb+s*5,.27,z,'y',r*1.36,'int',0);
@@ -699,7 +766,7 @@
     trace(S,signal,.028,'int','mon',rgb('#95ec91'));
     S.tag(S.gid.mon,[x+3.898,y+1.752,desk+.22],['Station HMI','站控人机界面'],{L:'int'});
     S.tag(S.gid.mon,[x+6.56,y+2.27,last],['Protection relays','保护继电器'],{L:'int'});
-    return [[x+4.26,y+1.338,desk-.839],9.38,.345,.179];
+    return [[x+4.26,y+1.395,desk-.839],5.02,.942,.164,66];
   }
   // A station auxiliary pair with separated feeder trenches and automatic transfer panel.
   function auxiliaries(S,x,z,feedX,returnX,yr){

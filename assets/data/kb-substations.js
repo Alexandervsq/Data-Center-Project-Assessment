@@ -23,6 +23,8 @@
     sg:['SP Group · App. 17.5–17.6','https://www.spgroup.com.sg/dam/jcr%3A66289889-80d2-4559-a479-a804d5323f19/How%20to%20Apply%20for%20Electricity%20Connection%20-%20Nov%2026.pdf#page=91'],
     mv:['Siemens · NXAIR S 24 kV','https://cache.industry.siemens.com/dl/files/481/109972481/att_1290483/v1/NXAirS_24kV_medium_voltage_switchgear_up_to_31.5kA_EN_2023.pdf#page=24'],
     gis:['Siemens Energy · GIS 72.5–550 kV','https://assets.siemens-energy.com/dam/a1651504-1468-482f-b02b-b0820124012b/Gas-insulated-switchgear-72-550kV-EN-pdf_Original%20file.pdf#page=4'],
+    indoor:['Hitachi Energy · GIS locations','https://www.hitachienergy.com/products-and-solutions/substations/gis-substations'],
+    airMV:['Siemens · indoor NXAIR M, p. 11','https://cache.industry.siemens.com/dl/files/288/109972288/att_1289673/v1/ha_25.75_NXAIR_M_en.pdf?download=true#page=11'],
     gisHV:['Hitachi Energy · ELK-3','https://www.hitachienergy.com/us/en/products-and-solutions/high-voltage-switchgear-and-breakers/gas-insulated-switchgear/gis-for-72-5-1200-kv/gis-elk-3-up-to-550-kv'],
     gisMV:['Hitachi Energy · IGA ≤170 kV','https://www.hitachienergy.com/content/dam/documents/external/application_guide_iga_1hc0151157_ad_en.pdf#page=11'],
     mvSpec:['IEC 62271-200','https://webstore.iec.ch/en/publication/96236'],
@@ -43,10 +45,10 @@
   };
   var cases=[
     [20,24,'Distribution intake','中压配电进线','Cable → incomer → metered bus → 20 kV feeders','电缆 → 进线柜 → 计量母线 → 20 kV馈线',
-     'Use a metal-enclosed board. Separate the incoming cable and earth switch, vacuum breaker, current sensors, bus VT, metering and feeder panels. A tie can divide supply sections. No upstream HV transformer is counted here.',
-     '采用金属封闭开关柜。区分进线电缆与接地开关、真空断路器、电流互感器、母线电压互感器、计量柜及馈线柜。母联可分隔供电段，本级不计上级高压主变。',
+     'The illustration uses indoor, air-insulated, metal-enclosed switchgear. Separate the incoming cable and earth switch, vacuum breaker, current sensors, bus VT, metering and feeder panels. A tie can divide supply sections. No upstream HV transformer is counted here.',
+     '本例采用户内空气绝缘金属封闭开关柜。区分进线电缆与接地开关、真空断路器、电流互感器、母线电压互感器、计量柜及馈线柜。母联可分隔供电段，本级不计上级高压主变。',
      'Coordinate feeder and incomer overcurrent and earth-fault protection. Confirm ownership of the revenue meter, supply capacity and neutral treatment.',
-     '核对进线与馈线过流、接地故障保护的配合，确认结算计量权属、供电容量和中性点接地方式。','mv mvSpec ct id tariff'],
+     '核对进线与馈线过流、接地故障保护的配合，确认结算计量权属、供电容量和中性点接地方式。','mv mvSpec airMV ct id tariff'],
     [70,72.5,'Regional high-voltage intake','地区高压进线','Line bays → 70 kV bus → 70/20 kV → MV bus','进线间隔 → 70 kV母线 → 70/20 kV → 中压母线',
      'PLN planning documents include 70/20 kV. The cited Grid Code table uses 66/20 kV. Obtain the actual nominal voltage, maximum system voltage and transformer ratio before selecting equipment. A compact GIS is shown.',
      'PLN规划资料列有70/20 kV，而引用的电网规范保护表采用66/20 kV。选型前须确认实际标称电压、系统最高电压和变比。图示为紧凑型GIS。',
@@ -72,7 +74,7 @@
      '一个半断路器接线每串在两条母线之间设三台断路器，两回引出线共用中间断路器。设有带避雷器、电压互感器及阻波器的进线构架，至GIS室的气体绝缘线路，防火墙分隔的联络变压器组，以及两层控制楼。',
      'For Java–Madura–Bali, review Grid Code CCA1 2.3.2–2.3.7 for transformer, bus, diameter, breaker-failure and transfer-trip protection. Verify independent DC supplies and optical paths.',
      '爪哇、马都拉及巴厘地区按电网规范CCA1 2.3.2至2.3.7复核变压器、母线、串、失灵及远方跳闸保护，核实独立直流电源及光路。','grid plan gisHV gisSpec ref']
-  ].map(function(v){return {kv:v[0],ur:v[1],name:v.slice(2,4),route:v.slice(4,6),plant:v.slice(6,8),check:v.slice(8,10),refs:v[10].split(' ')};});
+  ].map(function(v){return {kv:v[0],ur:v[1],name:v.slice(2,4),route:v.slice(4,6),plant:v.slice(6,8),check:v.slice(8,10),refs:v[10].split(' ').concat(v[0]>20?['indoor']:[])};});
   function get(kv){return cases.find(function(c){return c.kv===Number(kv);});}
 
   /* Typical dimensions for the 3D model (metres). Bay width per breaker position, hall width and crane height, gantry height,
@@ -80,7 +82,7 @@
      reviewed 500 kV design (GIS hall roof +13.2 m, crane rail above). Not design inputs. */
   var KIT={
     20:{bay:.8,hallW:0,hallH:0,gantry:0,ph:0,sa:.6,cvt:0,lt:0,cond:1,tower:12},
-    70:{bay:1.1,hallW:11,hallH:8,gantry:11,ph:2.2,sa:1.0,cvt:1.6,lt:0,cond:1,tower:30},
+    70:{bay:1.1,hallW:13.6,hallH:8,gantry:11,ph:2.2,sa:1.0,cvt:1.6,lt:0,cond:1,tower:30},
     150:{bay:1.8,hallW:14,hallH:10.5,gantry:15,ph:3.3,sa:1.9,cvt:2.6,lt:1,cond:2,tower:40},
     230:{bay:2.4,hallW:16,hallH:12,gantry:19,ph:4.5,sa:2.6,cvt:3.4,lt:1,cond:2,tower:46},
     275:{bay:2.6,hallW:17,hallH:12.5,gantry:21,ph:5,sa:2.9,cvt:3.8,lt:1,cond:2,tower:48},
@@ -167,6 +169,8 @@
 
   var parts=[
     // id, equipment, applies from kV, names, duty, references and camera stop
+    ['roomMV','EL-15',20,'Indoor MV switchroom','户内中压开关室','This example uses indoor air-insulated switchgear in metal enclosures, with cable trenches and separate metering. Verify the internal arc classification, accessible sides, pressure relief and equipment clearances with the manufacturer.','本例采用户内空气绝缘金属封闭开关柜，设电缆沟及独立计量。应与厂家核实内部电弧等级、可接近侧、泄压措施与设备净距。','airMV mvSpec','mv'],
+    ['roomGIS','EL-24',70,'GIS building and wall entries','GIS建筑及穿墙接口','Gas insulation describes the equipment. GIS can be indoors, outdoors or underground. The study encloses the bays and provides a maintenance crane, wall entries and a separate relay room. Confirm access, ventilation, gas management and lifting duties for the actual site.','气体绝缘是设备特征，GIS可设于户内、户外或地下。本例间隔位于室内，设检修起重机、穿墙接口及独立继保室。实际项目需核实通行、通风、气体管理及起吊要求。','indoor gisHV gisSpec','gisHall'],
     ['entry','EL-15',20,'Incoming connection','进线接口','Trace the cable sealing ends or overhead gantry to the point of connection. Check phasing, route diversity, sheath bonding and the utility boundary.','追踪电缆终端或架空进线构架到接入点，核对相序、路由独立性、护层接地和产权界面。','station ins','grid'],
     ['cableEnd','EL-15',20,'Cable terminations & screens','电缆终端与屏蔽层','The conductor enters its termination through stress control and insulation. Cable screens follow a separate bonding design. Check earthing, induced voltage and sectionalisation.','导体经过应力控制及绝缘进入电缆终端。屏蔽层按独立接地方案连接，核查接地、感应电压与分段方式。','ins station sg','cableBay'],
     ['surge','EL-29',20,'Surge protection & insulation','过电压保护与绝缘','A surge arrester diverts overvoltage to earth. It is a shunt device. Its location and rating follow insulation coordination.','避雷器并联于带电端和大地之间，泄放过电压。安装位置和额定值由绝缘配合确定。','ins arrest station','entry'],

@@ -8,7 +8,7 @@
     network:'mmr fibre mda rack gpurack',fire:'fire agent vesda sprk fap hydrant',control:'noc access cctv gate fence mantrap fap'};
   var layers=[
     ['power','Electricity','电力','#f4ad34','pln mvring txlv lvups bess bus upsbat gen fuel exhaust',
-     'grid cableBay terminal linegear termination breaker meter gis diameter drive interbus primary windings mv tx ups ports','Utility → transformers → UPS → racks. Generator on standby.','市电 → 变压器 → UPS → 机柜。发电机待机。'],
+     'grid intakeMV cableBay terminal linegear termination breaker meter gisHall gis diameter drive interbus gis150 primary windings mv tx ups ports','Utility → transformers → UPS → racks. Generator on standby.','市电 → 变压器 → UPS → 机柜。发电机待机。'],
     ['water','Circulating water','循环水','#23bbf1','chw cw tes phe mkp',
      'chiller pumps coil reject','Blue supply • coral return • heat leaves through the condenser.','蓝色供水，橙红色回水。热量由冷凝器排出。'],
     ['liquid','Rack coolant','机柜冷却液','#00d8c0','fw tcs rdhx',

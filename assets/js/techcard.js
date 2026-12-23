@@ -764,7 +764,8 @@
       '<select data-station-kv><option value="base">'+te(['Design','设计'])+' · '+base+' kV</option>'+
       [20,70,150,230,275,500].map(function(k){return '<option value="'+k+'"'+(+changed===k?' selected':'')+'>'+k+' kV'+
         (k===230?te([' · international',' · 国际']):'')+'</option>';}).join('')+
-      '</select></label><button type="button" data-inspect-grid>'+te(['Visit substation','查看变电站'])+'</button></div>';
+      '</select></label><button type="button" data-inspect-grid>'+te(['Visit substation','查看变电站'])+'</button>'+
+      '<button type="button" class="tc-enter" data-enter-station>'+te(hv.kv>20?['Enter GIS hall','进入GIS大厅']:['Enter 20 kV room','进入20 kV室'])+'</button></div>';
   }
   var BTN_EXPAND = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
   var BTN_ROT = '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>';
@@ -1204,6 +1205,7 @@
     el.addEventListener('click', function (ev) {
       var tg = ev.target;
       if (tg.closest('[data-lang-btn]')) { var nl = lang() === 'en' ? 'zh' : 'en'; if (g.DCApp && g.DCApp.setLang) g.DCApp.setLang(nl); else { g.I18N.set(nl); render(); } return; }
+      if(tg.closest('[data-enter-station]')){g.DC3D.inspectStation(true);return;}
       if(tg.closest('[data-inspect-grid]')){g.DC3D.inspectStation();return;}
       var cb = tg.closest('[data-card]'); if (cb) { var cid = cb.getAttribute('data-card'); if (ST.open) closePanel(); ST.card = cid; ST.open = null; save(); render(); return; }
       if (tg.closest('[data-expand]')) { setFocus(true); return; }
