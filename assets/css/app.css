@@ -76,6 +76,12 @@ nav.tabs { position: relative; display: flex; gap: 2px; flex-wrap: nowrap; overf
 .tab:hover { color: #fff; }
 .tab.on { color: #fff; border-bottom-color: var(--cyan); }
 .tab .zh { color: #9fe6f6; font-weight: 500; }
+/* narrower windows: app.js (fitTabs) takes the first step that keeps the menu on one line */
+.tabs:is([data-fit="1"], [data-fit="3"]) .tab { padding-left: 10px; padding-right: 10px; gap: 6px; }
+.tabs:is([data-fit="2"], [data-fit="4"], [data-fit="5"]) .tab { font-size: .84rem; padding-left: 8px; padding-right: 8px; gap: 5px; }
+.tabs:is([data-fit="2"], [data-fit="4"]) .tab svg { width: 15px; height: 15px; }
+.tabs[data-fit="5"] { padding-left: 12px; padding-right: 12px; }
+.tabs[data-fit="5"] .tab svg { display: none; }
 
 /* ------------------------------------------------------------------ layout */
 main { flex: 1; width: 100%; margin: 0; padding: 22px clamp(16px, 2.2vw, 36px) 60px; }

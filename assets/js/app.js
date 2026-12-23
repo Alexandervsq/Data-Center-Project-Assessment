@@ -85,7 +85,7 @@
   function saveCur() { try { localStorage.setItem('dcpa_cur2', JSON.stringify({ cur: S.cur, cny: S.cny })); } catch (e) { } }
   /* changes are kept as a draft in this browser (keepDraft) until the user saves them to the workspace (or discards them) */
   function touch() { S.dirty = true; markDirtyUI(); keepDraft(); }
-  function markDirtyUI() { var t = document.querySelector('.tab[data-view="assess"]'); if (t) t.classList.toggle('dirty', !!S.dirty); }
+  function markDirtyUI() { var t = document.querySelector('.tab[data-view="assess"]'); if (t && t.classList.contains('dirty') !== !!S.dirty) { t.classList.toggle('dirty', !!S.dirty); fitTabs(); } }
   function discardWS() { DBS = loadDB(); S.base = sig(lsGet(LS_DB)); S.dirty = false; dropDraft(); markDirtyUI(); recompute(); renderHome(); renderAssess(); }
   function active() { return find(DBS.projects, DBS.active); }
   function inp() { return active().input; }
@@ -103,9 +103,20 @@
   function safeName(s) { return String(s || 'project').replace(/[^\w\-]+/g, '_').slice(0, 60); }
 
   /* ------------------------------------------------------------ header & routing */
-  var TABS = [['home', 'home', 'Overview', '概览'], ['sim', 'cards', 'Project Technology Simulation', '项目技术模拟'], ['assess', 'gauge', 'Project Assessment', '项目评估'],
-              ['equip', 'cpu', 'Equipment & Racks', '设备与机柜'], ['know', 'book', 'Knowledge Base', '知识库'], ['std', 'scale', 'Standards & Regulations', '标准与法规'],
+  /* id, icon, name, and a short name for windows that are too narrow for the full ones */
+  var TABS = [['home', 'home', 'Overview', '概览'], ['sim', 'cards', 'Project Technology Simulation', '项目技术模拟', 'Simulation', '技术模拟'], ['assess', 'gauge', 'Project Assessment', '项目评估', 'Assessment', '评估'],
+              ['equip', 'cpu', 'Equipment & Racks', '设备与机柜', 'Equipment', '设备'], ['know', 'book', 'Knowledge Base', '知识库'], ['std', 'scale', 'Standards & Regulations', '标准与法规', 'Standards', '标准'],
               ['gloss', 'list', 'Glossary', '术语表'], ['about', 'info', 'About', '关于']];
+  /* keeps the menu on one line at any window width, zoom and font: takes the first step that fits. 0 as designed, 1 closer together,
+     2 smaller, 3 and 4 the same with the short names, 5 also without icons (app.css, .tabs[data-fit]) */
+  function fitTabs() {
+    var n = $('#tabs'), b = $$('.tab'), step;
+    for (step = 0; step < 6; step++) {
+      n.setAttribute('data-fit', step);
+      b.forEach(function (x, i) { var t = TABS[i], s = step > 2 && t[4]; x.lastElementChild.innerHTML = s ? L(t[4], t[5]) : L(t[2], t[3]); x.title = s ? Lt(t[2], t[3]) : ''; });
+      if (n.scrollWidth <= n.clientWidth) break;
+    }
+  }
   function renderHeader() {
     $('.credit').innerHTML = I18N.lang() === 'zh' ? '由 <b>乔书亚 Alexander</b> 荣誉呈献 — 都市环保印尼公司 | CCEPC Indonesia' : 'proudly presented by <b>乔书亚 Alexander</b> — CCEPC Indonesia | 都市环保印尼公司';
     $('#brandTitle').innerHTML = L('Data Center Project Assessment', '数据中心项目评估');
@@ -113,7 +124,7 @@
     $('#langs').innerHTML = I18N.switcher();
     setTimeout(markDirtyUI, 0);
     $('#tabs').innerHTML = TABS.map(function (t) { return '<button class="tab' + (S.view === t[0] ? ' on' : '') + '" data-view="' + t[0] + '">' + ic(t[1]) + '<span>' + L(t[2], t[3]) + '</span></button>'; }).join('');
-    document.documentElement.lang = I18N.lang() === 'zh' ? 'zh-CN' : 'en';
+    document.documentElement.lang = I18N.lang() === 'zh' ? 'zh-CN' : 'en'; fitTabs();
     $('#footer').innerHTML = L('Planning-stage indications (±25–30%) — verify with site studies, PLN and qualified consultants.', '规划阶段参考（±25–30%）——须经场地研究、PLN及专业顾问核实。') + ' | <a href="https://github.com/Alexandervsq/Data-Center-Project-Assessment" target="_blank" rel="noopener">GitHub</a>';
   }
   function show(view) {
@@ -1336,6 +1347,7 @@
     if (id === 'eqSys') { S.eq.sys = ev.target.value; renderEquip(); } if (id === 'stdR') { S.std.r = ev.target.value; renderStd(); } if (id === 'stdA') { S.std.a = ev.target.value; renderStd(); }
   });
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeModal(); });
+  if (window.ResizeObserver) new ResizeObserver(fitTabs).observe($('.bar')); else window.addEventListener('resize', fitTabs);
   window.addEventListener('hashchange', function () {
     var hv = viewOf(location.hash);
     if (S.view === 'assess' && S.dirty && hv !== 'assess') { var hh = location.hash; leaveAssess(hv, function () { history.replaceState(null, '', hh); var v2 = route(hh); freshView(v2); }); return; }
