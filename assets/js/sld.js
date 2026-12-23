@@ -445,7 +445,7 @@
       [T('UPS / batteries', 'UPS/电池'), el.upsTotal + ' × ' + F(el.upsSize) + ' kW (' + el.upsLabel + '), ' + F(el.battKWh) + ' kWh'], [T('Generators', '发电机'), el.genTotal + ' × ' + F(el.genSize) + ' kWe (' + el.genLabel + '), ' + (el.genV === 'MV' ? '20 kV' : d.lvV + ' V')],
       [T('Earthing', '接地'), T('TN-S; transformer neutral earthed at the main switchboard', 'TN-S；变压器中性点在总配电柜接地')]]]);
     out.push([T('Design basis', '设计依据'), [[T('IT load / Tier', 'IT负载/等级'), F(d.R.cap.itMW, 2) + ' MW, Tier ' + d.p.tier], [T('Maximum demand', '最大需量'), F(el.mva, 1) + ' MVA, PF ' + F(gi.pfEst || 0.95, 2)], [T('Fault level at PCC', '接入点短路电流'), F(hv.pccIk, 1) + ' kA ' + T('(planning value)', '（规划值）')],
-      [T('Standards', '标准'), 'IEC 62271, 60076, 61869, 60099-4, 60909, 61439, 60364, 60502-2; applicable grid code and local rules']]]);
+      [T('Standards', '标准'), 'IEC 62271, 60076, 61869, 60099-4, 60909, 61439, 60364, 60502-2' + T('; applicable grid code and local rules', '；适用的电网规范及当地规定')]]]);
     return out;
   }
   var SHEETS = [[594, 420, 'A2'], [841, 594, 'A1'], [1189, 841, 'A0']];
@@ -749,7 +749,7 @@
   function sheetSchedule(doc, d, P, no, total) {
     var meas = new Sym({ textW: TW }), sch = schedules(d, P), el = d.el;
     var boq = d.R.boq.filter(function (b) { return /^EL-(0[1-9]|1[0-9]|2[0-8])$/.test(b.id) && ['EL-12', 'EL-14', 'EL-16', 'EL-18', 'EL-19', 'EL-20', 'EL-21', 'EL-22'].indexOf(b.id) < 0; }).slice(0, 26)
-      .map(function (b) { return [b.id + ' ' + T(b.en, b.zh), F(b.qty) + ' ' + T(b.unit, b.unitZh && b.unitZh !== b.unit ? b.unitZh : (UNIT[b.unit] || b.unit)) + (b.rating ? ' — ' + b.rating : '')]; });
+      .map(function (b) { return [b.id + ' ' + T(b.en, b.zh), F(b.qty) + ' ' + T(b.unit, b.unitZh && b.unitZh !== b.unit ? b.unitZh : (UNIT[b.unit] || b.unit)) + (b.rating ? ' — ' + T(b.rating, b.ratingZh || b.rating) : '')]; });
     var items = sch.concat([[T('Electrical equipment (bill of quantities)', '电气设备清单'), boq]]), lay = null;
     for (var i = 0; i < SHEETS.length && !lay; i++) {
       var W = SHEETS[i][0], H = SHEETS[i][1], cw = (W - 32 - 8) / 3, col = [40, 40, 40], pos = [];

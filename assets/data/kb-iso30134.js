@@ -83,7 +83,7 @@
       ask: ['How much of the energy is used again outside the site?', '有多少能量在场外被再次利用？'], f: ['ERF = E_reuse ÷ E_DC', 'ERF = E_reuse ÷ E_DC'], unit: '–', ideal: ['rises towards 1.0', '越接近1.0越好'],
       count: [['Heat or other energy that someone outside the data center boundary uses.', '由数据中心边界以外的用户使用的热量或其他能量。'], ['Heat used again inside the boundary is not counted here. It lowers PUE instead.', '边界内的热量再利用不计入ERF，其效果体现为PUE降低。']],
       meas: [['Meter the energy where it crosses the boundary, in kWh, over the same 12 months.', '在边界交接点以kWh计量，周期为同一12个月。']],
-      rep: [['Report it beside PUE. This is mandatory when electricity is used to export heat.', '与PUE并列报告；若为外送热量而耗电，则必须报告。']],
+      rep: [['Report it beside PUE. Part 2 (clause 5.1) makes this mandatory when electricity is used to export heat.', '与PUE并列报告；若为外送热量而耗电，第2部分（5.1）规定必须报告。']],
       ex: ['PUE₂ (2030-12-31) = 1.38, ERF = 0.06', 'PUE₂ (2030-12-31) = 1.38，ERF = 0.06'],
       not: [['Do not subtract the reused energy from PUE. ERE = (1 − ERF) × PUE is a separate figure from The Green Grid.', '不得从PUE中扣除再利用能量。ERE = (1 − ERF) × PUE是The Green Grid提出的另一项指标。']],
       here: ['Zero by default, because the lowland tropics have little demand for low-grade heat. Nearby industry, drying or desalination can change that.', '默认为零，因为热带低地对低品位热的需求很小。邻近工业、烘干或海水淡化可改变这一情况。'] },
@@ -136,7 +136,7 @@
     [['Shared buildings', '共用建筑'], ['Subtract the other uses, or report a partial PUE', '扣除其他用途的能耗，或报告局部PUE'], ['mPUE added, with rules for sharing out the common energy', '新增mPUE及公共能耗分摊规则']]
   ];
 
-  /* ------------------------------------------------ rules at a glance: [topic, must / should, rule, part, clause] */
+  /* ------------------------------------------------ rules at a glance: [topic, must / should, rule, part, clause, second source] */
   var rules = [
     ['PUE', 1, ['E_DC and E_IT cover the same 12 months without a gap', 'E_DC与E_IT覆盖同一连续12个月'], 2, '6.1.3'],
     ['PUE', 0, ['Record both every month, on a rolling 12 months', '两项电量每月记录，按滚动12个月计算'], 2, '6.1.3'],
@@ -156,7 +156,7 @@
     ['REF', 1, ['Only renewable energy whose certificates are retired for the site counts. Maximum 1.00', '仅计入绿证已为本数据中心注销的可再生能源，最高1.00'], 3, '5'],
     ['ITEE_sv', 1, ['One benchmark per server group', '每个服务器组采用同一基准测试'], 4, '–'],
     ['ITEU_sv', 1, ['CPU use read every 1 min to 1 h, averaged over the year', 'CPU利用率按1 min至1 h间隔读取，取全年平均'], 5, '–'],
-    ['ERF', 1, ['Meter reused energy where it leaves the boundary, and report it beside PUE', '在离开边界处计量再利用能量，并与PUE并列报告'], 6, '5, 6'],
+    ['ERF', 1, ['Meter reused energy where it crosses the boundary, and report ERF beside PUE', '在离开边界处计量再利用能量，ERF与PUE并列报告'], 6, '6', '30134-2, 5.1'],
     ['CER', 1, ['Measure the heat in the cooling fluid. Count all cooling electricity', '在冷却介质中实测热量，并计入全部制冷用电'], 7, '–'],
     ['CUE', 1, ['At least 12 months, same period as E_IT, factors per Annex C', '至少12个月，周期与E_IT一致，因子按附录C'], 8, '6.2.1'],
     ['WUE', 1, ['At least 12 months of water and IT energy over the same period', '水量与IT电量在同一周期内至少12个月'], 9, '6.2.1'],

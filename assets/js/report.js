@@ -41,7 +41,7 @@
     var p = x.p, R = x.R, L = R.L, c = R.cap, el = R.el, me = R.me, sp = R.sp, cx = R.capex, op = R.opex, f = R.fin;
     var money = opt.money, cur = opt.cur;
     var B = [];
-    function h1(t) { B.push({ t: 'h1', text: t }); }
+    function h1(t, np) { B.push({ t: 'h1', text: t, np: np }); }   /* np: start on a new page */
     function h2(t) { B.push({ t: 'h2', text: t }); }
     function para(t) { B.push({ t: 'p', text: t }); }
     function bullets(a) { B.push({ t: 'bullets', items: a }); }
@@ -82,15 +82,14 @@
         : T('Adopt ' + tierName + ': ', '采用' + tierName + '：') + TP(x.why.tier)),
       T('IT platform: ', 'IT平台：') + T(R.stdP.en, R.stdP.zh) + (c.hdR ? ' + ' + hdTxt : '') + T('. ', '。') + TP(x.why.hdPlat),
       T('Cooling: ', '制冷：') + T(R.cool.obj.en, R.cool.obj.zh) + ' — ' + T('see the decision matrix in Section 5.', '见第5节决策矩阵。'),
-      T('Power: PLN ', '电力：PLN ') + F(el.mva, 1) + ' MVA ' + T('with ', '，') + el.feeds + T(' feed(s); generators ', '路进线；发电机') + el.genLabel + T(' with ', '，储油') + p.fuelH + ' h' + T(' fuel; ', '；') + (p.battery === 'LI' ? 'LFP' : 'VRLA') + ' UPS ' + p.upsMin + ' min' + (el.bess ? T('; BESS ', '；储能') + F(el.bess.mw, 1) + ' MW' : '') + '.',
+      T('Power: PLN ', '电力：PLN ') + F(el.mva, 1) + ' MVA' + T(' with ', '，') + el.feeds + T(' feed(s); generators ', '路进线；发电机') + el.genLabel + T(' with ', '，储油') + p.fuelH + ' h' + T(' fuel; ', '；') + (p.battery === 'LI' ? 'LFP' : 'VRLA') + ' UPS ' + p.upsMin + ' min' + (el.bess ? T('; BESS ', '；储能') + F(el.bess.mw, 1) + ' MW' : '') + T('.', '。'),
       T('Sustainability: target PUE ', '可持续：目标PUE ') + F(p.targetPUE, 2) + T(', renewable share ', '，可再生能源占比') + F(op.ref * 100) + '% ' + T('(PLN REC + rooftop solar). Section 6 gives the KPIs to ISO/IEC 30134 and their meters.', '（PLN绿证+屋顶光伏）。第6节给出ISO/IEC 30134各项指标及所需表计。')
     ]);
     h2(T('Principal risks', '主要风险'));
     table([T('Level', '等级'), T('Risk', '风险'), T('Mitigation', '应对措施')], R.risks.filter(function (r) { return r.lv !== 'L'; }).slice(0, 6).map(function (r) { return [r.lv, T(r.en, r.zh), TP(r.m)]; }), [8, 50, 42]);
 
     /* 1 definition */
-    B.push({ t: 'pb' });
-    h1(T('1. Project Definition & Owner Requirements', '1. 项目定义与业主要求'));
+    h1(T('1. Project Definition & Owner Requirements', '1. 项目定义与业主要求'), 1);
     para(T('Values marked “Owner” were entered by the owner; “Proposed” were derived by the assessment from references and standards; “Manual” are owner overrides of a proposal.', '“业主”为业主输入值；“建议”为评估依据参考及标准推导的值；“手动”为业主对建议值的修改。'));
     var defs = [
       ['name', 'Project name', '项目名称'], ['loc', 'Location', '地点'], ['type', 'Facility type', '设施类型'], ['crit', 'Workload criticality', '业务关键程度'], ['itMW', 'Design IT load (MW)', '设计IT负载（MW）'],
@@ -126,7 +125,7 @@
     /* 2 site */
     h1(T('2. Site & Regional Assessment', '2. 场地与区域评估'));
     kv([
-      [T('Province / location', '省份/地点'), T(L.provEn + ' — ' + L.en, L.provZh + '——' + L.zh)], [T('Island / PLN system', '岛屿/PLN电网'), T(L.island + ' | ' + R.grid.en, L.island + ' | ' + R.grid.zh)],
+      [T('Province / location', '省份/地点'), T(L.provEn + ' — ' + L.en, L.provZh + '——' + L.zh)], [T('Island / PLN system', '岛屿/PLN电网'), T(L.island + ' | ' + R.grid.en, ((g.DCDB.islandZh || {})[L.island] || L.island) + ' | ' + R.grid.zh)],
       [T('Climate', '气候'), T(R.clim.en, R.clim.zh) + ' | ' + L.db + ' °C DB / ' + L.wb + ' °C WB | ' + F(L.elev) + ' m'],
       [T('Seismic / flood (planning)', '地震/洪水（规划级）'), T(({ low: 'Low', med: 'Medium', high: 'High' }[p.seismic]) + ' / ' + ({ low: 'Low', med: 'Medium', high: 'High' }[p.flood]), ({ low: '低', med: '中', high: '高' }[p.seismic]) + '/' + ({ low: '低', med: '中', high: '高' }[p.flood]))],
       [T('DC market status', '数据中心市场'), T({ major: 'Major hub', emerging: 'Emerging hub', none: 'No established hub' }[L.hub], { major: '主要枢纽', emerging: '新兴枢纽', none: '尚无成熟枢纽' }[L.hub])],
@@ -148,7 +147,7 @@
     /* 4 power */
     h1(T('4. Resilience, Power & Energy Storage', '4. 韧性、供电与储能'));
     para((p.ov && p.ov.tier && x.prop.tier !== p.tier ? T('Owner selection: ' + tierName + ' (assessment proposal: Tier ' + ['I', 'II', 'III', 'IV'][x.prop.tier - 1] + '). Basis of the proposal: ', '业主选择：' + tierName + '（评估建议：Tier ' + ['I', 'II', 'III', 'IV'][x.prop.tier - 1] + '）。建议依据：') : '') + TP(x.why.tier));
-    table([T('Standard', '标准'), T('Level', '等级'), T('Key requirements for this level', '该等级主要要求')], x.tierStd.map(function (r) { return [r[0], r[1], T(r[2], r[3])]; }), [24, 20, 56]);
+    table([T('Standard', '标准'), T('Level', '等级'), T('Key requirements for this level', '该等级主要要求')], x.tierStd.map(function (r) { return [T(r[0], r[4] || r[0]), T(r[1], r[5] || r[1]), T(r[2], r[3])]; }), [24, 20, 56]);
     kv([
       [T('Maximum demand', '最大需量'), F(el.demandKW) + ' kW | ' + F(el.mva, 1) + ' MVA | ' + T(el.volt[0], el.volt[1])], [T('Utility circuits', '市电进线回路'), el.hv.circ + (el.hv.gis ? ' | ' + el.hv.name + ' GIS (Ur ' + el.hv.ur + ' kV) | ' + el.hv.ik + ' kA' + (el.hv.ibt ? ' | ' + el.hv.ibt.total + ' × ' + el.hv.ibt.mva + ' MVA ' + el.hv.ibt.ratio : '') + ' | ' + el.hv.ht.total + ' × ' + el.hv.ht.mva + ' MVA ' + el.hv.ht.ratio + ' (' + el.hv.ht.lab + ')' + ' | uk ' + el.hv.ht.uk + ' %' : '') + ' — ' + T(el.hv.asm.en, el.hv.asm.zh)],
       [T('PLN grid impact (Grid Code)', 'PLN电网影响（电网规范）'), R.gimp ? F(R.gimp.pccIk, 1) + ' kA | ' + F(R.gimp.ssc) + ' MVA | Isc/IL ' + F(R.gimp.scr) + ' | TDD ' + F(R.gimp.tdd, 1) + ' % / ' + F(R.gimp.tddLimit, 1) + ' %' + (R.gimp.ahf ? T(' with active filters', '（含有源滤波）') : '') + ' | ' + T('AI step ', 'AI阶跃') + F(R.gimp.dvAi, 2) + ' % | ' + R.gimp.studies.length + T(' studies, ≈ ', '项研究，约') + R.gimp.months + T(' months', '个月') : '–'],
@@ -200,11 +199,10 @@
 
     /* 9 BOQ */
     h1(T('9. Major & Secondary Equipment List', '9. 主要及次要设备清单'));
-    table([T('Ref.', '编号'), T('Equipment', '设备'), T('Qty', '数量'), T('Unit', '单位'), T('Rating', '规格'), T('Note', '备注')], R.boq.map(function (b) { return [b.id, T(b.en, b.zh), F(b.qty), T(b.unit, b.unitZh || b.unit), b.rating, T(b.note, b.noteZh || b.note)]; }), [8, 36, 9, 10, 20, 17], [2]);
+    table([T('Ref.', '编号'), T('Equipment', '设备'), T('Qty', '数量'), T('Unit', '单位'), T('Rating', '规格'), T('Note', '备注')], R.boq.map(function (b) { return [b.id, T(b.en, b.zh), F(b.qty), T(b.unit, b.unitZh || b.unit), T(b.rating, b.ratingZh || b.rating), T(b.note, b.noteZh || b.note)]; }), [7, 36, 8, 10, 19, 20], [2]);
 
     /* 10 cost */
-    B.push({ t: 'pb' });
-    h1(T('10. Cost Estimate & Financial Analysis', '10. 投资估算与财务分析'));
+    h1(T('10. Cost Estimate & Financial Analysis', '10. 投资估算与财务分析'), 1);
     para(T('Amounts in ', '金额单位：') + cur + T(' (engine in USD; exchange rate Rp' + F(p.fx) + '/USD).', '（引擎以美元计算；汇率' + F(p.fx) + '印尼盾/美元）。'));
     var capRows = cx.breakdown.map(function (b) { return [T(b.en, b.zh), money(b.usd), F(b.share * 100, 0) + '%']; });
     capRows.push([T('Facility subtotal', '设施小计'), money(cx.facility), '100%'], [T('Utility connection & substation', '电网接入及变电站'), money(cx.utility), ''], [T('Land', '土地') + ' (' + F(cx.landArea) + ' m²)', money(cx.land), ''],
@@ -273,24 +271,26 @@
       '.bar{position:sticky;top:0;background:#17153f;color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;font-size:13px}.bar button{background:#0ea5c6;color:#04202a;border:0;border-radius:6px;padding:7px 14px;font-weight:700;cursor:pointer}' +
       '.doc{max-width:190mm;margin:0 auto;padding:10mm 0}h1{font-size:16pt;color:#2a2785;border-bottom:2px solid #0ea5c6;padding-bottom:4px;margin:22px 0 10px;break-after:avoid}h2{font-size:12.5pt;color:#3f3cbb;margin:14px 0 6px;break-after:avoid}' +
       'p{margin:6px 0}ul{margin:6px 0 6px 18px;padding:0}li{margin:3px 0}table{width:100%;border-collapse:collapse;margin:8px 0;font-size:9pt;break-inside:auto}th{background:#2a2785;color:#fff;text-align:left;padding:5px 6px;font-weight:600}' +
-      'td{border-bottom:1px solid #d9dcec;padding:4px 6px;vertical-align:top}tr:nth-child(even) td{background:#f5f6fc}tr.g td{background:#e6e7fa!important;color:#2a2785;font-weight:700}sub{font-size:.72em;line-height:0}td.n{text-align:right;white-space:nowrap}table.kv td:first-child{width:36%;color:#5d6280}table.kv td:last-child{font-weight:600}' +
-      '.cover{min-height:250mm;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(135deg,#17153f,#2a2785 60%,#3f3cbb);color:#fff;padding:24mm 16mm;border-radius:6px;break-after:page}' +
+      'td{border-bottom:1px solid #d9dcec;padding:4px 6px;vertical-align:top}tr:nth-child(even) td{background:#f5f6fc}tr{break-inside:avoid}tr.g td{background:#e6e7fa!important;color:#2a2785;font-weight:700}sub{font-size:.72em;line-height:0}td.n,th.n{text-align:right}td.n{white-space:nowrap}table.kv td:first-child{width:36%;color:#5d6280}table.kv td:last-child{font-weight:600}' +
+      '.cover{box-sizing:border-box;min-height:262mm;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(135deg,#17153f,#2a2785 60%,#3f3cbb);color:#fff;padding:24mm 16mm;border-radius:6px;break-after:page}' +
       '.cover .k{color:#9fe6f6;letter-spacing:.12em;font-size:11pt;font-weight:700}.cover h1{color:#fff;border:0;font-size:26pt;margin:8px 0}.cover h2{color:#cdf4fc;font-weight:500}.cover .nm{font-size:18pt;font-weight:700;margin:18px 0}.cover table td{color:#fff;border-color:rgba(255,255,255,.2);background:transparent!important}.cover table td:first-child{color:#9fe6f6}' +
-      '.chart{margin:8px 0;text-align:center}.chart svg{max-width:100%;height:auto}.cap{font-size:9pt;color:#5d6280;text-align:center}.pb{break-after:page}@media print{.bar{display:none}.doc{padding:0}}';
+      '.chart{margin:8px 0;text-align:center}.chart svg{max-width:100%;height:auto}.cap{font-size:9pt;color:#5d6280;text-align:center}.np{break-before:page}.np,.ex h1{margin-top:0}' +
+      '.ex{line-height:1.38}.ex p,.ex li{font-size:10pt}.ex table{font-size:8.7pt}.ex td{padding:2.5px 6px}@media print{.bar{display:none}.doc{padding:0}}';
     var html = '<!DOCTYPE html><html lang="' + (g.I18N.lang() === 'zh' ? 'zh-CN' : 'en') + '"><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>' + css + '</style></head><body>' +
       '<div class="bar"><b>' + esc(title) + '</b><span style="flex:1"></span><button onclick="window.print()">' + esc(T('Print / Save as PDF', '打印/另存为PDF')) + '</button></div><div class="doc">';
+    var ex = false;   /* the executive summary is set a little tighter, to stay on one page */
     blocks.forEach(function (b) {
       var tx = b.sub ? subHTML : esc;
-      if (b.t === 'cover') html += '<div class="cover"><div class="k">' + esc(b.title) + '</div><h1>' + esc(b.sub) + '</h1><div class="nm">' + esc(b.name) + '</div><table>' + b.meta.map(function (m) { return '<tr><td>' + esc(m[0]) + '</td><td>' + esc(m[1]) + '</td></tr>'; }).join('') + '</table></div>';
-      else if (b.t === 'h1') html += '<h1>' + esc(b.text) + '</h1>';
+      if (ex && b.np) { html += '</section>'; ex = false; }
+      if (b.t === 'cover') html += '<div class="cover"><div class="k">' + esc(b.title) + '</div><h1>' + esc(b.sub) + '</h1><div class="nm">' + esc(b.name) + '</div><table>' + b.meta.map(function (m) { return '<tr><td>' + esc(m[0]) + '</td><td>' + esc(m[1]) + '</td></tr>'; }).join('') + '</table></div><section class="ex">', ex = true;
+      else if (b.t === 'h1') html += '<h1' + (b.np ? ' class="np"' : '') + '>' + esc(b.text) + '</h1>';
       else if (b.t === 'h2') html += '<h2>' + esc(b.text) + '</h2>';
       else if (b.t === 'p') html += '<p>' + tx(b.text) + '</p>';
       else if (b.t === 'bullets') html += '<ul>' + b.items.map(function (i) { return '<li>' + tx(i) + '</li>'; }).join('') + '</ul>';
       else if (b.t === 'kv') html += '<table class="kv">' + b.rows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>'; }).join('') + '</table>';
-      else if (b.t === 'table') html += '<table><thead><tr>' + b.head.map(function (h, i) { return '<th' + (b.widths ? ' style="width:' + b.widths[i] + '%"' : '') + '>' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      else if (b.t === 'table') html += '<table><thead><tr>' + b.head.map(function (h, i) { return '<th' + (b.num.indexOf(i) >= 0 ? ' class="n"' : '') + (b.widths ? ' style="width:' + b.widths[i] + '%"' : '') + '>' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         b.rows.map(function (r) { return r.g ? '<tr class="g"><td colspan="' + b.head.length + '">' + tx(r.g) + '</td></tr>' : '<tr>' + r.map(function (cell, i) { return '<td' + (b.num.indexOf(i) >= 0 ? ' class="n"' : '') + '>' + tx(cell) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
       else if (b.t === 'chart') html += '<div class="chart">' + b.svg + (b.cap ? '<div class="cap">' + esc(b.cap) + '</div>' : '') + '</div>';
-      else if (b.t === 'pb') html += '<div class="pb"></div>';
     });
     return html + '</div></body></html>';
   }
@@ -334,37 +334,40 @@
       var CW = 9746, bord = { style: d.BorderStyle.SINGLE, size: 4, color: 'D9DCEC' }, borders = { top: bord, bottom: bord, left: bord, right: bord };
       function run(t, o) { o = o || {}; return new d.TextRun({ text: String(t), font: FONT_, size: o.size || 20, bold: o.bold, color: o.color || '161936', subScript: o.down || undefined }); }
       function runs(t, o, sub) { return sub ? subParts(t).map(function (q) { return run(q[0], Object.assign({}, o, { down: q[1] })); }) : [run(t, o)]; }
+      var tight = false;   /* the executive summary is set a little tighter, to stay on one page */
       function cell(t, w, o) { o = o || {}; return new d.TableCell({ borders: borders, columnSpan: o.span, width: { size: w, type: d.WidthType.DXA }, shading: o.fill ? { fill: o.fill, type: d.ShadingType.CLEAR, color: 'auto' } : undefined,
-        margins: { top: 40, bottom: 40, left: 80, right: 80 }, children: [new d.Paragraph({ alignment: o.right ? d.AlignmentType.RIGHT : undefined, children: runs(t, { size: 17, bold: o.bold, color: o.color }, o.sub) })] }); }
+        margins: { top: tight ? 20 : 40, bottom: tight ? 20 : 40, left: 80, right: 80 }, children: [new d.Paragraph({ alignment: o.right ? d.AlignmentType.RIGHT : undefined, spacing: tight ? { line: 220 } : undefined, children: runs(t, { size: 17, bold: o.bold, color: o.color }, o.sub) })] }); }
       function tbl(head, rows, widthsPct, num, sub) {
         var ws = widthsPct ? widthsPct.map(function (pc) { return Math.round(CW * pc / 100); }) : head.map(function () { return Math.floor(CW / head.length); });
         var diff = CW - ws.reduce(function (a, b) { return a + b; }, 0); ws[ws.length - 1] += diff;
         var trs = [];
-        if (head) trs.push(new d.TableRow({ tableHeader: true, children: head.map(function (h, i) { return cell(h, ws[i], { fill: '2A2785', color: 'FFFFFF', bold: true }); }) }));
+        if (head) trs.push(new d.TableRow({ tableHeader: true, children: head.map(function (h, i) { return cell(h, ws[i], { fill: '2A2785', color: 'FFFFFF', bold: true, right: num && num.indexOf(i) >= 0 }); }) }));
         rows.forEach(function (r, ri) { trs.push(new d.TableRow({ cantSplit: true, children: r.g ? [cell(r.g, CW, { span: ws.length, fill: 'E6E7FA', color: '2A2785', bold: true, sub: sub })] : r.map(function (c, i) { return cell(c, ws[i], { fill: ri % 2 ? 'F5F6FC' : undefined, right: num && num.indexOf(i) >= 0, sub: sub }); }) })); });
         return new d.Table({ width: { size: CW, type: d.WidthType.DXA }, columnWidths: ws, layout: d.TableLayoutType.FIXED, rows: trs });
       }
       var imgs = blocks.filter(function (b) { return b.t === 'chart'; }).map(function (b) { return svgToPng(b.svg, b.w, b.h).then(function (png) { b.png = png; }); });
       return Promise.all(imgs).then(function () {
         var ch = [];
-        blocks.forEach(function (b) {
+        blocks.forEach(function (b, bi) {
+          var last = blocks[bi + 1] && blocks[bi + 1].np;   /* no empty line before a new page, it could fill a page of its own */
+          if (b.np) tight = false;
           if (b.t === 'cover') {
             ch.push(new d.Paragraph({ spacing: { before: 1800, after: 120 }, children: [run(b.title, { size: 24, bold: true, color: '0E7490' })] }));
             ch.push(new d.Paragraph({ spacing: { after: 300 }, children: [run(b.sub, { size: 44, bold: true, color: '2A2785' })] }));
             ch.push(new d.Paragraph({ spacing: { after: 400 }, children: [run(b.name, { size: 32, bold: true })] }));
             ch.push(tbl(null, b.meta, [35, 65]));
-            ch.push(new d.Paragraph({ children: [new d.PageBreak()] }));
-          } else if (b.t === 'h1') ch.push(new d.Paragraph({ heading: d.HeadingLevel.HEADING_1, children: [new d.TextRun({ text: b.text, font: FONT_ })] }));
+            ch.push(new d.Paragraph({ children: [new d.PageBreak()] })); tight = true;
+          } else if (b.t === 'h1') ch.push(new d.Paragraph({ heading: d.HeadingLevel.HEADING_1, pageBreakBefore: !!b.np, children: [new d.TextRun({ text: b.text, font: FONT_ })] }));
           else if (b.t === 'h2') ch.push(new d.Paragraph({ heading: d.HeadingLevel.HEADING_2, children: [new d.TextRun({ text: b.text, font: FONT_ })] }));
           else if (b.t === 'p') ch.push(new d.Paragraph({ spacing: { after: 100 }, children: runs(b.text, null, b.sub) }));
           else if (b.t === 'bullets') b.items.forEach(function (i) { ch.push(new d.Paragraph({ numbering: { reference: 'bul', level: 0 }, spacing: { after: 60 }, children: runs(i, null, b.sub) })); });
-          else if (b.t === 'kv') { ch.push(tbl(null, b.rows, [36, 64])); ch.push(new d.Paragraph({ children: [] })); }
-          else if (b.t === 'table') { ch.push(tbl(b.head, b.rows, b.widths, b.num, b.sub)); ch.push(new d.Paragraph({ children: [] })); }
+          else if (b.t === 'kv') { ch.push(tbl(null, b.rows, [36, 64])); if (!last) ch.push(new d.Paragraph({ children: [] })); }
+          else if (b.t === 'table') { ch.push(tbl(b.head, b.rows, b.widths, b.num, b.sub)); if (!last) ch.push(new d.Paragraph({ children: [] })); }
           else if (b.t === 'chart' && b.png) {
             var w = 620, h = Math.round(620 * b.h / b.w);
             ch.push(new d.Paragraph({ alignment: d.AlignmentType.CENTER, children: [new d.ImageRun({ type: 'png', data: b.png, transformation: { width: w, height: h } })] }));
             if (b.cap) ch.push(new d.Paragraph({ alignment: d.AlignmentType.CENTER, spacing: { after: 160 }, children: [run(b.cap, { size: 16, color: '5D6280' })] }));
-          } else if (b.t === 'pb') ch.push(new d.Paragraph({ children: [new d.PageBreak()] }));
+          }
         });
         var doc = new d.Document({
           creator: 'Data Center Project Assessment', title: fileName,

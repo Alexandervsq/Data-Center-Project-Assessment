@@ -35,6 +35,7 @@
   function ic(n) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (IP[n] || '') + '</svg>'; }
   var SYS_IC = { EL: 'bolt', ME: 'snow', IT: 'server', FP: 'flame', SC: 'shield', MC: 'monitor', CS: 'building' };
   function find(arr, id) { return E.find(arr, id) || {}; }
+  function islZh(s) { return (DB.islandZh || {})[s] || s; }
   function lv(v) { return { low: Lt('Low', '低'), med: Lt('Medium', '中'), high: Lt('High', '高') }[v] || v; }
 
   /* ------------------------------------------------------------ project database */
@@ -183,7 +184,7 @@
   var STEPS = [
     { n: 1, en: 'Project & site', zh: '项目与场地', open: true, f: [
       { k: 'name', t: 'text', en: 'Project name', zh: '项目名称', full: 1 },
-      { k: 'prov', t: 'select', en: 'Province', zh: '省份', full: 1, opts: function () { return DB.idProvinces.map(function (p) { var isl = p.island && p.island !== p.en; return [p.id, p.en + (isl ? ' (' + p.island + ')' : ''), p.zh + (isl ? '（' + p.island + '）' : '')]; }); }, virtual: true },
+      { k: 'prov', t: 'select', en: 'Province', zh: '省份', full: 1, opts: function () { return DB.idProvinces.map(function (p) { var isl = p.island && p.island !== p.en; return [p.id, p.en + (isl ? ' (' + p.island + ')' : ''), p.zh + (isl ? '（' + islZh(p.island) + '）' : '')]; }); }, virtual: true },
       { k: 'loc', t: 'select', en: 'Location / DC hub', zh: '地点/数据中心枢纽', full: 1, opts: function (p) { var L0 = E.loc(p.loc); var pr = find(DB.idProvinces, L0.prov); return pr.locs.map(function (l) { return [l.id, l.en + (l.hub === 'major' ? ' ★' : ''), l.zh + (l.hub === 'major' ? ' ★' : '')]; }); } },
       { k: 'climate', t: 'info', full: 1 },
       { k: 'type', t: 'select', en: 'Data center type / business model', zh: '数据中心类型/商业模式', full: 1, opts: function () { return DB.dcTypes.map(function (t) { return [t.id, t.en, t.zh]; }); } },
@@ -719,7 +720,7 @@
   function pSite(x) {
     var R = x.R, L0 = R.L, p = x.p;
     return '<div class="grid g2"><div class="card">' + ptitle('Location profile', '地点概况') + kv([
-      ['Province / location', '省份/地点', L(L0.provEn + ' — ' + L0.en, L0.provZh + '——' + L0.zh)], ['Island', '岛屿', esc(L0.island)],
+      ['Province / location', '省份/地点', L(L0.provEn + ' — ' + L0.en, L0.provZh + '——' + L0.zh)], ['Island', '岛屿', L(L0.island, islZh(L0.island))],
       ['Climate class', '气候类型', L(R.clim.en, R.clim.zh)], ['Design dry-bulb / wet-bulb', '设计干球/湿球', L0.db + ' °C / ' + L0.wb + ' °C'], ['Elevation', '海拔', F(L0.elev) + ' m'],
       ['Seismic / flood (planning)', '地震/洪水（规划级）', lv(p.seismic) + ' / ' + lv(p.flood)], ['Water constraint', '水资源', p.waterScarce ? L('Constrained', '受限') : L('No major constraint', '无明显制约')],
       ['DC market', '数据中心市场', L({ major: 'Major hub', emerging: 'Emerging hub', none: 'No established hub' }[L0.hub], { major: '主要枢纽', emerging: '新兴枢纽', none: '尚无成熟枢纽' }[L0.hub])]]) +
@@ -775,7 +776,7 @@
   function pPower(x) {
     var R = x.R, el = R.el, p = x.p;
     var html = '<div class="card">' + ptitle('Resilience level & standards', '韧性等级与标准') + why('tier') + '<div class="tblw" style="margin-top:8px"><table class="t"><thead><tr><th>' + L('Standard', '标准') + '</th><th>' + L('Level', '等级') + '</th><th>' + L('Key requirements', '主要要求') + '</th></tr></thead><tbody>' +
-      x.tierStd.map(function (r) { return '<tr><td><b>' + esc(r[0]) + '</b></td><td>' + esc(r[1]) + '</td><td>' + L(r[2], r[3]) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+      x.tierStd.map(function (r) { return '<tr><td><b>' + esc(L(r[0], r[4] || r[0])) + '</b></td><td>' + esc(L(r[1], r[5] || r[1])) + '</td><td>' + L(r[2], r[3]) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
     html += '<div class="card">' + ptitle('Critical power chain', '关键供电链') + powerDiagram(R) + '</div>';
     html += sldCard(x);
     html += '<div class="grid g2"><div class="card">' + ptitle('Electrical sizing', '电气容量') + kv([
@@ -893,9 +894,9 @@
     var R = x.R;
     return '<div class="card">' + ptitle('Major & secondary equipment list (planning quantities)', '主要及次要设备清单（规划数量）', '<button class="btn small ghost" data-act="csv">' + ic('download') + 'CSV</button>') +
       '<div class="tblw"><table class="t"><thead><tr><th>' + L('Ref.', '编号') + '</th><th>' + L('Equipment', '设备') + '</th><th class="r">' + L('Qty', '数量') + '</th><th>' + L('Unit', '单位') + '</th><th>' + L('Rating', '规格') + '</th><th>' + L('Note', '备注') + '</th></tr></thead><tbody>' +
-      R.boq.map(function (b) { return '<tr><td><button class="chip ind" style="cursor:pointer" data-act="eq" data-id="' + b.id + '">' + b.id + '</button></td><td>' + L(b.en, b.zh) + '</td><td class="r num"><b>' + F(b.qty) + '</b></td><td>' + L(b.unit, b.unitZh || b.unit) + '</td><td>' + esc(b.rating) + '</td><td class="small muted">' + L(b.note, b.noteZh || b.note) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+      R.boq.map(function (b) { return '<tr><td><button class="chip ind" style="cursor:pointer;white-space:nowrap" data-act="eq" data-id="' + b.id + '">' + b.id + '</button></td><td>' + L(b.en, b.zh) + '</td><td class="r num"><b>' + F(b.qty) + '</b></td><td>' + L(b.unit, b.unitZh || b.unit) + '</td><td>' + esc(L(b.rating, b.ratingZh || b.rating)) + '</td><td class="small muted">' + L(b.note, b.noteZh || b.note) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
   }
-  function exportBOQ() { var R = S.x.R; download(safeName(curName()) + '_equipment.csv', csv([['Ref', 'Equipment', '设备', 'Qty', 'Unit', 'Rating', 'Note']].concat(R.boq.map(function (b) { return [b.id, b.en, b.zh, Math.round(b.qty), b.unit, b.rating, b.note]; }))), 'text/csv;charset=utf-8'); }
+  function exportBOQ() { var R = S.x.R; download(safeName(curName()) + '_equipment.csv', csv([[L('Ref', '编号'), 'Equipment', '设备', L('Qty', '数量'), L('Unit', '单位'), L('Rating', '规格'), L('Note', '备注')]].concat(R.boq.map(function (b) { return [b.id, b.en, b.zh, Math.round(b.qty), L(b.unit, b.unitZh || b.unit), L(b.rating, b.ratingZh || b.rating), L(b.note, b.noteZh || b.note)]; }))), 'text/csv;charset=utf-8'); }
   function exportFin() { var R = S.x.R; download(safeName(curName()) + '_cashflow_USD.csv', csv([['Year', 'Built kW', 'Used kW', 'CAPEX', 'Revenue', 'Energy', 'OPEX', 'EBITDA', 'Tax', 'Cash flow', 'Cumulative']].concat(R.fin.rows.map(function (r) { return [r.year, Math.round(r.built), Math.round(r.used), Math.round(r.capex), Math.round(r.rev), Math.round(r.energy), Math.round(r.opex), Math.round(r.ebitda), Math.round(r.tax), Math.round(r.cf), Math.round(r.cum)]; }))), 'text/csv;charset=utf-8'); }
   function pFin(x) {
     var R = x.R, cx = R.capex, op = R.opex, f = R.fin, p = x.p, cols = ['#e39b1b', '#0ea5c6', '#b45309', '#f0544f', '#3f3cbb', '#16a34a', '#a3a6c8', '#7c3aed'];
@@ -987,7 +988,7 @@
     var st = typeStats(t.id), b = DB.references.filter(function (r) { return r.kind === 'arch' && r.type === t.id; })[0], fd = DB.typeFindings && DB.typeFindings[t.id], bx = b ? resolveRef(b) : null;
     return '<div class="card tcard"><div class="row" style="gap:8px"><h3 style="margin:0">' + L(t.en, t.zh) + '</h3><span class="spacer"></span><span class="chip cyan">' + st.refs.length + ' ' + L('real projects', '个真实项目') + '</span></div>' +
       '<div class="tstats">' + [['IT capacity', 'IT容量', rng(st.mw, 1) + (st.mw.length ? ' MW' : '')], ['Rack density', '机柜功率', rng(st.kw, 1) + (st.kw.length ? ' kW' : '')], ['PUE', 'PUE', rng(st.pue, 2)],
-        ['Tier', '等级', st.tiers.map(function (k) { return ROM[k]; }).join(' / ') || '–'], ['Cooling', '制冷', st.cool.map(function (k) { return L(COOLN[k][0], COOLN[k][1]); }).join(' | ') || '–']]
+        ['Tier', '等级', st.tiers.map(function (k) { return ROM[k]; }).join(' / ') || '–'], ['Cooling', '制冷', st.cool.map(function (k) { return COOLN[k] ? Lp(COOLN[k]) : esc(k); }).join(' | ') || '–']]
         .map(function (x) { return '<div><span>' + L(x[0], x[1]) + '</span><b>' + x[2] + '</b></div>'; }).join('') + '</div>' +
       (fd ? '<p class="small" style="margin-top:10px">' + Lp(fd) + '</p>' : '') +
       (bx ? '<div class="small muted" style="margin-top:6px">' + L('Benchmark design in this tool', '本工具基准设计') + ': <button type="button" class="lnk" data-sub="ref/' + b.id + '">' + b.id + ' ' + L(b.en, b.zh) + '</button> — ' + F(bx.R.cap.itMW, bx.R.cap.itMW < 1 ? 2 : 0) + ' MW | ' + F(bx.R.cap.avgDens, 1) + ' kW/' + L('rack', '柜') + ' | PUE ' + F(bx.R.eff.pue, 2) + ' | Tier ' + ROM[bx.p.tier] + '</div>' : '') +
@@ -999,7 +1000,7 @@
       ['IT capacity (campus / planned)', 'IT容量（园区/规划）', m ? '≈ ' + F(m, m < 10 ? 2 : 0) + ' MW' : '–'], ['First phase', '一期', sp.firstMW ? F(sp.firstMW, 1) + ' MW' : null], ['Racks', '机柜', sp.racks ? F(sp.racks) + '+' : null],
       ['Rack density', '机柜功率', k ? (k[0] === k[1] ? '≈ ' + F(k[0], 1) : F(k[0]) + '–' + F(k[1])) + ' kW' + (!sp.kw ? ' ' + L('(average = IT ÷ racks)', '（平均值=IT÷机柜数）') : '') : '–'],
       ['PUE', 'PUE', sp.pue ? F(sp.pue, 2) + (sp.pueNote ? ' | ' + Lp(sp.pueNote) : '') : '–'], ['Tier / certification', '等级/认证', sp.tierTxt ? Lp(sp.tierTxt) : (sp.tier ? 'Tier ' + ROM[sp.tier] : '–')],
-      ['Cooling', '制冷', sp.coolTxt ? Lp(sp.coolTxt) : (sp.cool ? L(COOLN[sp.cool][0], COOLN[sp.cool][1]) : '–')], ['Power supply', '供电', sp.power ? Lp(sp.power) : null], ['Site / area', '场地/面积', sp.area ? Lp(sp.area) : null], ['Other', '其他', sp.other ? Lp(sp.other) : null]];
+      ['Cooling', '制冷', sp.coolTxt ? Lp(sp.coolTxt) : (COOLN[sp.cool] ? Lp(COOLN[sp.cool]) : esc(sp.cool || '–'))], ['Power supply', '供电', sp.power ? Lp(sp.power) : null], ['Site / area', '场地/面积', sp.area ? Lp(sp.area) : null], ['Other', '其他', sp.other ? Lp(sp.other) : null]];
     return rows.filter(function (x) { return x[2] !== null; });
   }
   function srcLinks(r) {

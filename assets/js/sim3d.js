@@ -868,7 +868,7 @@
         for(tries=0;tries<4&&!r;tries++){lift=lift0+tries*(l.h+3); dx=12*k-l.w/2;c=[x-l.w/2,y-lift-l.h,x+l.w/2,y-lift];if(fits(c))r=c;}
         if(!r){el.style.display='none';return;}
       }
-      for (tries = 0; tries < 12 && !r; tries++) { lift = lift0 + Math.floor(tries / 2) * (l.h + 5); dx = tries % 2 ? -(l.w - 24 * k) : 0; c = [x - 12 * k + dx, y - lift - l.h, x - 12 * k + dx + l.w, y - lift]; if (fits(c)) r = c; }
+      for (tries = 0; tries < 12 && !r && !(l.kp && !l.on && HOST.classList.contains('sm')); tries++) { lift = lift0 + Math.floor(tries / 2) * (l.h + 5); dx = tries % 2 ? -(l.w - 24 * k) : 0; c = [x - 12 * k + dx, y - lift - l.h, x - 12 * k + dx + l.w, y - lift]; if (fits(c)) r = c; }
       for (tries = 0; tries < 7 && !r && l.no; tries++) { lift = lift0 * (.6 + tries * .7); dx = 0; mini = true; c = [x - 12 * k, y - lift - l.h, x - 12 * k + l.wm, y - lift]; if (fits(c)) r = c; }
       if (!r) { el.style.display = 'none'; return; }
       placed.push(r); el.classList.toggle('mini', mini);
@@ -1270,9 +1270,11 @@
     if (q) K.k = q.k; else if (kv) { K.k = {}; K.pts.forEach(function (p) { if (kv.l.indexOf(p.pt) >= 0) for (var x in p.k) K.k[x] = 1; }); }
     K.q = q || null; return K;
   }
-  /* leave room for the panel: beside it on wide screens, above it where it is a sheet at the bottom */
+  /* leave room for the panel: beside it on wide screens. Where it is a sheet at the bottom, aim at the middle of the strip between
+     the letters at the top (36 px) and the sheet */
   function kpiCam(v, far) {
-    var sheet = HOST.classList.contains('sm') || HOST.classList.contains('narrow') || !!HOST.closest('.pocket'), d = v.d * (far || 1), s = sheet ? 0 : d * .15, u = sheet ? d * .12 : 0, sp = Math.sin(v.pit), sy = Math.sin(v.yaw), cy = Math.cos(v.yaw);
+    var sheet = HOST.classList.contains('sm') || HOST.classList.contains('narrow') || !!HOST.closest('.pocket'), p = HOST.querySelector('.tc3-kpi'), mid = sheet ? (36 / Math.max(.2, SCALE) + cl(p.offsetTop - CV.offsetTop, SH3 * .5, SH3)) / 2 / SH3 : .5,
+      d = v.d * (far || 1), s = sheet ? 0 : d * .15, u = d * .536 * (.5 - mid), sp = Math.sin(v.pit), sy = Math.sin(v.yaw), cy = Math.cos(v.yaw);
     return { t: [v.t[0] + cy * s + sp * sy * u, v.t[1] - Math.cos(v.pit) * u, v.t[2] - sy * s + sp * cy * u], d: d, yaw: v.yaw, pit: v.pit, fov: v.fov };
   }
   function kpiApply() {   /* floors, flows and texts of the present choice; the camera is left alone */
