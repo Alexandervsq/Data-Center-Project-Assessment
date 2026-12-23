@@ -33,10 +33,10 @@
   }
   function rows0Of(fn, c) { if (!c.c0) return null; try { return fn(c.c0); } catch (x) { return null; } }
   /* PLN connection options for the demand of the design (engine connection solution) and the resulting power chain */
-  var AVT = { 0: ['not in this PLN system', '本电网无'], 1: ['in service', '已投运'], 2: ['limited / legacy', '有限/存量'], 3: ['planned (RUPTL)', '规划中（RUPTL）'], 4: ['private grid (not PLN)', '私营电网（非PLN）'] };
+  var AVT = {0:['outside model','模型未覆盖'],1:['planning case','规划示例'],2:['conditional','有条件'],3:['expansion scenario','扩建情景'],4:['private study','专网研究']};
   function connRows(c) {
     return c.R.el.hv.opts.map(function (o) {
-      var st = o.avail === 4 ? ['private grid (not PLN)', '私营电网（非PLN）'] : (o.intl ? ['international (not PLN)', '国际等级（非PLN）'] : AVT[o.avail]), fit = o.asm.c === 'std' ? ['✓ standard', '✓ 标准方案'] : (o.asm.c === 'opt' ? ['△ possible / strategic', '△ 可行/战略方案'] : ['✗ not practical', '✗ 不可行']);
+      var st=o.intl?['international study','国际示例']:AVT[o.avail],fit=o.asm.c==='std'?['planning case','规划示例']:o.asm.c==='opt'?['review conditions','核实条件']:['outside model','模型未覆盖'];
       var r = ['<b>' + L.te([o.en, o.zh]) + '</b>' + (o.rule ? ' <span class="tc-tag2">' + L.te(['recommended', '建议']) + '</span>' : ''), o.kv > 20 ? 'GIS | Ur ' + o.ur + ' kV' : '24 kV', F(o.lo) + '–' + F(o.hi) + ' MVA', F(o.circ), L.te(st), '<span title="' + L.e(L.t([o.asm.en, o.asm.zh])) + '">' + L.te(fit) + '</span>'];
       r.cur = o.sel; r.key = o.kv; return r;
     });
@@ -46,8 +46,8 @@
     var rows = vsBasis(connRows(c), rows0Of(connRows, c));
     return '<div><h3>' + L.te(['Connection options for ' + F(c.R.el.mva, 1) + ' MVA — ' + gr.en, gr.zh + ' — ' + F(c.R.el.mva, 1) + ' MVA的接入方案']) + '</h3>' +
       L.ptable([['Voltage', '电压'], ['Switchgear', '开关设备'], ['Typical range', '典型范围'], ['Circuits', '回路'], ['In this grid', '本电网'], ['Assessment', '评估']], rows) +
-      '<div class="tc-basisbox"><b>' + L.te(['Selected: ' + hv.name, '所选：' + hv.name]) + ' — ' + L.te(hv.asm.c === 'std' ? ['standard solution', '标准方案'] : (hv.asm.c === 'opt' ? ['possible with conditions', '有条件可行'] : ['not practical', '不可行'])) + '.</b> ' + L.te([hv.asm.en, hv.asm.zh]) + '</div>' +
-      '<p class="tc-src">' + L.te(['Highlighted: the connection of this design. The typical range is guidance, not a limit: a 150 kV substation for a 10–30 MVA first phase is a common strategic choice for data-center campuses. Change the voltage, the fault level or the transformer rating in the calculator below — substation, transformers, 20 kV switchgear, tariff, cost, programme and the grid impact indicators follow. Planning view of the PLN network (RUPTL 2025–2034); confirm with PLN.', '高亮行：本设计的接入方式。典型范围为参考而非限值：数据中心园区首期10–30 MVA即自建150 kV变电站是常见的战略选择。可在下方计算器中修改电压、短路电流或主变容量——变电站、变压器、20 kV开关柜、电价、投资、工期及电网影响指标随之联动。PLN电网为规划层面判断（RUPTL 2025–2034），须与PLN确认。']) + '</p></div>';
+      '<div class="tc-basisbox"><b>' + L.te(['Selected: ' + hv.name, '所选：' + hv.name]) + ' — ' + L.te(hv.asm.c === 'std' ? ['planning case', '规划示例'] : (hv.asm.c === 'opt' ? ['possible with conditions', '有条件可行'] : ['outside model', '模型未覆盖'])) + '.</b> ' + L.te([hv.asm.en, hv.asm.zh]) + '</div>' +
+      '<p class="tc-src">'+L.te(['The ranges and circuit ratings are planning inputs. PLN confirms service, capacity, fault data and tariff. The 30 MVA boundary in the 2024 industrial tariff is separate from voltage selection. The business tariff B-3 covers both TM and TT above 200 kVA.','区间与回路容量为规划输入。供电条件、容量、短路数据及电价须与PLN确认。2024年工业电价的30 MVA分界与电压选择分开考虑。超过200 kVA的商业B-3含中压和高压。'])+' <a href="https://jdih.esdm.go.id/common/dokumen-external/Permen%20ESDM%20No%207%20Tahun%202024.pdf#page=4" target="_blank" rel="noopener">Permen ESDM 7/2024 · Art. 3 ↗</a></p></div>';
   }
   /* PLN grid impact indicators of this design (Grid Code Permen ESDM 20/2020 limits; engine R.gimp) */
   var LLCT = { std: ['standard load (< 75 MW)', '常规负荷（<75 MW）'], large: ['large load (75–300 MW)', '大负荷（75–300 MW）'], vlarge: ['very large load (> 300 MW)', '超大负荷（>300 MW）'] };
@@ -141,7 +141,7 @@
     '<div><h3>' + L.te(['HV/MV transformer options for 1,050 MVA at 150/20 kV', '1,050 MVA的150/20 kV主变方案比较']) + '</h3>' + L.ptable([['Option', '方案'], ['Installed', '装机'], ['One unit out', '一台退出'], ['20 kV current per unit', '每台20 kV电流'], ['Sections ≤ 3,150 A per unit', '每台母线段（≤3,150 A）'], ['Result', '结论']], refOptRows()) + '</div>'; }
   function chainRows(c) {
     var el = c.R.el, h = el.hv, rows = [];
-    rows.push([L.te(['PLN supply', 'PLN供电']), L.te([h.name + ' | ' + h.circ + ' circuit(s)', h.name + ' | ' + h.circ + '回']), F(el.mva, 1) + ' MVA']);
+    rows.push([L.te(['Utility supply', '电网供电']), L.te([h.name + ' | ' + h.circ + ' circuit(s)', h.name + ' | ' + h.circ + '回']), F(el.mva, 1) + ' MVA']);
     if (h.gis) rows.push([L.te(['HV substation: ' + h.name + ' GIS (IEC 62271-203)', '高压变电站：' + h.name + ' GIS（IEC 62271-203）']), L.te(h.scheme), 'Ur ' + h.ur + ' kV | ' + h.ik + ' kA | ' + F(h.busA) + ' A']);
     if (h.ibt) rows.push([L.te(['EHV/HV interbus transformers', '超高压/高压联络变压器']), h.ibt.ratio, h.ibt.total + ' × ' + h.ibt.mva + ' MVA']);
     rows.push([L.te(['Fault level at the connection point', '接入点短路水平']), L.te(['planning value, PLN confirms', '规划值，以PLN确认为准']), F(h.pccIk, 1) + ' kA | ' + F(h.ssc) + ' MVA']);
@@ -159,10 +159,10 @@
 
   /* ================================================================ unit library */
   var U = {
-    grid: { name: ['PLN grid connection', 'PLN电网接入'], no: '01', eq: function (c) { return c.R.el.hv.kv > 20 ? 'EL-24' : 'EL-01'; }, more: ['EL-24', 'EL-25', 'EL-26', 'EL-15'],
-      func: ['Brings utility power from the PLN grid to the site through dedicated feeders or an on-site substation.', '通过专用馈线或场内变电站，将PLN电网电力引入场地。'],
-      how: ['The connection voltage follows the maximum demand and the PLN system: up to ≈ 30 MVA on dedicated 20 kV (TM) feeders; up to ≈ 300 MVA at 150 kV (TT) with an on-site GIS substation and 150/20 kV transformers; above that an extra-high-voltage connection — 500 kV in Java–Bali, 275 kV in Sumatra, Kalimantan and Sulawesi — with 500/150 or 275/150 kV interbus transformers feeding a 150 kV campus network. 220/230 kV is the equivalent level in other ASEAN grids, not a PLN voltage. Tier III/IV sites take N-1 circuits from two PLN substations so that one outage does not drop the site.',
-        '接入电压由最大需量及所在PLN电网决定：约30 MVA以内采用20 kV（中压）专用馈线；约300 MVA以内采用150 kV（高压），自建GIS变电站及150/20 kV主变；更大时采用超高压接入——爪哇-巴厘为500 kV，苏门答腊、加里曼丹、苏拉威西为275 kV——经500/150或275/150 kV联络变压器向园区150 kV网络供电。220/230 kV为其他东盟电网的对应等级，非PLN电压。Tier III/IV站点按N-1配置来自两座PLN变电站的进线，避免单一故障导致全站失电。'],
+    grid: { name: ['Utility connection', '电网接入'], no: '01', eq: function (c) { return c.R.el.hv.kv > 20 ? 'EL-24' : 'EL-01'; }, more: ['EL-24', 'EL-25', 'EL-26', 'EL-15'],
+      func: ['Brings power from the utility grid to the site through dedicated feeders or an on-site substation.', '通过专用馈线或场内变电站，将电网电力引入场地。'],
+      how: ['The model screens 20 kV feeders up to 30 MVA and 150 kV up to 300 MVA. Larger campuses can compare separate 150 kV intakes with 275/150 or 500/150 kV interbus transformers. A 230 kV cable-fed example illustrates an international option. Multiple circuits can share an upstream failure. Confirm independent routes, capacity, protection and restoration with the network operator.',
+        '模型用30 MVA和300 MVA初筛20及150 kV方案。更大园区可对比多处150 kV接入与275/150或500/150 kV联变方案。230 kV电缆进线为国际示例。多回电源仍可能共用上游故障点，须与电网运营方核实路径独立性、容量、保护和恢复方式。'],
       basis: function (c) { var R = c.R, gr = grid(c), h = R.el.hv; return [R.el.volt[0] + ' | ' + F(R.el.mva, 1) + ' MVA | ' + h.circ + ' circuit(s) | ' + gr.en + ' (reliability ' + relTxt(gr.rel)[0] + ') | Rp ' + F(c.p.tariffIDR, 1) + '/kWh | ≈ ' + h.lead + ' months of PLN works',
         R.el.volt[1] + ' | ' + F(R.el.mva, 1) + ' MVA | ' + h.circ + '回进线 | ' + gr.zh + '（可靠性' + relTxt(gr.rel)[1] + '）· 电价 ' + F(c.p.tariffIDR, 1) + ' 印尼盾/kWh | PLN工程约' + h.lead + '个月']; },
       om: [['Start the PLN application (SLO, connection agreement) at feasibility — high-voltage connections take 18–36 months.', '可研阶段即启动PLN申请（SLO、接入协议）——高压接入需18–36个月。'],
@@ -789,9 +789,9 @@
       formula: ['Racks = IT load ÷ average kW per rack\naverage = (1 − s) × standard + s × high-density', '机柜数 = IT负载 ÷ 平均单柜kW\n平均 = (1 − s) × 标准 + s × 高密度'],
       ex: function (c) { var k = c.R.cap; return ['This basis: ' + F(k.itKW) + ' kW ÷ ' + F(k.avgDens, 1) + ' kW = <b>' + F(k.racks) + ' racks</b> (' + F(k.stdR) + ' × ' + F(k.sd, 1) + ' kW + ' + F(k.hdR) + ' × ' + F(k.hd) + ' kW).', '本基准：' + F(k.itKW) + ' kW ÷ ' + F(k.avgDens, 1) + ' kW = <b>' + F(k.racks) + '个机柜</b>（' + F(k.stdR) + ' × ' + F(k.sd, 1) + ' kW + ' + F(k.hdR) + ' × ' + F(k.hd) + ' kW）。']; },
       visual: function () { return IV.densRanges(); } },
-    mva: { title: ['From IT load to PLN demand', '从IT负载到PLN需量'],
-      body: ['The utility connection must carry the IT load plus cooling at the hottest hour, UPS losses and battery recharge, and the building. The voltage follows the demand and the PLN system: up to ≈ 30 MVA at 20 kV, up to ≈ 300 MVA at 150 kV with an on-site GIS substation, beyond that 500 kV (Java–Bali) or 275 kV (Sumatra, Kalimantan, Sulawesi) with interbus transformers to a 150 kV campus network; 220/230 kV is the equivalent in other ASEAN grids. Every rating downstream — HV/MV and MV/LV transformers, switchgear, generators, UPS — follows the same demand.',
-        '电网接入须承担IT负载、最热时段的制冷、UPS损耗与电池充电以及建筑负荷。电压等级由需量及PLN电网决定：约30 MVA以内为20 kV，约300 MVA以内为150 kV并自建GIS变电站，更大时采用500 kV（爪哇-巴厘）或275 kV（苏门答腊、加里曼丹、苏拉威西），经联络变压器接入园区150 kV网络；220/230 kV为其他东盟电网的对应等级。下游各额定值——高/中压及中/低压变压器、开关设备、发电机、UPS——均随同一需量确定。'],
+    mva: { title: ['From IT load to grid demand', '从IT负载到电网需量'],
+      body: ['Estimate utility demand from the concurrent IT load, cooling, conversion losses, recharge and building loads. Use the model bands of 30 and 300 MVA to start comparing options. The actual service voltage, redundancy, supply contract and tariff depend on the utility study and the site. Confirm transformer and switchgear ratings at each stage.',
+        '按同时运行的IT负载、制冷、转换损耗、充电及建筑负荷估算电网需量。模型以30与300 MVA为初筛值比较方案。实际电压、冗余、供电协议和电价取决于接入研究与现场条件。分阶段核实变压器及开关设备额定值。'],
       formula: ['Demand (kW) = IT × PUE(design day) + ' + K.UPS_LOSS * 100 + ' % UPS losses + building\nkVA = kW ÷ ' + K.PF, '需量（kW）= IT × 设计日PUE + ' + K.UPS_LOSS * 100 + '% UPS损耗 + 建筑\nkVA = kW ÷ ' + K.PF],
       ex: function (c) { var el = c.R.el; return ['This basis: ' + F(c.R.cap.itKW) + ' kW × ' + F(c.R.eff.puePeak, 2) + ' + … = ' + F(el.demandKW) + ' kW → <b>' + F(el.mva, 1) + ' MVA</b>, ' + t(el.volt) + '.', '本基准：' + F(c.R.cap.itKW) + ' kW × ' + F(c.R.eff.puePeak, 2) + ' + … = ' + F(el.demandKW) + ' kW → <b>' + F(el.mva, 1) + ' MVA</b>，' + el.volt[1] + '。']; } },
     space: { title: ['Space, building & site', '空间、建筑与场地'],
@@ -1005,7 +1005,7 @@
             (st.prot ? '<h3>' + L.te(['150 kV cable protection settings (as submitted) and the setting rules', '150 kV电缆保护定值（提交值）及整定原则']) + '</h3>' + L.ptable([['Function', '功能'], ['Setting', '定值'], ['Rule', '原则']], st.prot.map(function (r) { return [L.te(r[0]), L.te(r[1]), L.te(r[2])]; })) : '') + '</div>'; }).join('') +
           '<p class="tc-src">' + L.te(['Reference studies calibrate the rules (fault levels, transformer impedance, loading criteria, harmonic practice); every value of this design is computed from its own demand, connection and fault level.', '参考研究用于校准规则（短路水平、主变阻抗、负载率准则、谐波做法）；本设计的每个数值均由其自身需量、接入方式及短路水平计算得出。']) + '</p>';
       },
-      rel: [['grid', ['PLN grid connection', 'PLN电网接入']], ['mva', ['PLN demand', 'PLN需量']]] }
+      rel: [['grid', ['Utility connection', '电网接入']], ['mva', ['Grid demand', '电网需量']]] }
   };
   Object.keys(TH).forEach(function (k) { TH[k].id = k; });
 

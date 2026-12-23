@@ -36,7 +36,7 @@
   var SYS_OF = { sub: 'p', cable: 'p', mvsg: 'p', tx: 'p', lv: 'p', gen: 'p', fuel: 'p', ldb: 'p', bess: 'p', ups: 'p', batt: 'p', busway: 'p', earth: 'p', pdu: 'p',
     rack: 'i', gpurack: 'i', aisle: 'i', hallfloor: 'i', mmr: 'i', fibre: 'i', crah: 'c', cdu: 'c', manifold: 'c', tcs: 'c', tower: 'c', chiller: 'c', pump: 'c', cwp: 'c', tes: 'c', dry: 'c', pipes: 'c', makeup: 'c', wtreat: 'c', phe: 'c',
     fence: 's', gate: 's', cctv: 's', mantrap: 's', access: 's', noc: 's', fire: 's', agent: 's', vesda: 's', sprk: 's', fap: 's', hydrant: 's', mda: 'i', rackdoor: 'i', rackopen: 'i' };
-  var NAME = { sub: ['PLN substation', 'PLN变电站'], cable: ['Cable routes', '电缆路由'], mvsg: ['MV switchgear', '中压开关柜'], tx: ['Transformers', '变压器'], lv: ['LV switchboards + ATS', '低压配电柜+ATS'],
+  var NAME = { sub: ['Utility intake', '电网接入'], cable: ['Cable routes', '电缆路由'], mvsg: ['MV switchgear', '中压开关柜'], tx: ['Transformers', '变压器'], lv: ['LV switchboards + ATS', '低压配电柜+ATS'],
     gen: ['Generators', '发电机'], fuel: ['Fuel tanks', '储油罐'], ldb: ['Load-bank connection', '负载箱接口'], bess: ['BESS', '储能系统'], ups: ['UPS', 'UPS'], batt: ['Batteries', '电池'], busway: ['Busway A + B', 'A+B母线'], pdu: ['Rack power', '机柜配电'],
     earth: ['Lightning protection', '防雷接闪'], rack: ['IT racks', 'IT机柜'], gpurack: ['High-density / AI racks', '高密度/AI机柜'], aisle: ['Contained hot aisles', '封闭热通道'], crah: ['Air-side cooling units', '空气侧末端'],
     cdu: ['CDUs', 'CDU'], manifold: ['Liquid manifolds', '液冷歧管'], tcs: ['Technology cooling loop', '技术冷却回路'], tower: ['Cooling towers', '冷却塔'], chiller: ['Chillers', '冷水机组'], pump: ['Chilled-water pumps', '冷冻水泵'], cwp: ['Condenser-water pumps', '冷却水泵'],
@@ -86,6 +86,9 @@
   function eye(cm) { var cp = Math.cos(cm.pit); return [cm.t[0] + cm.d * cp * Math.sin(cm.yaw), cm.t[1] + cm.d * Math.sin(cm.pit), cm.t[2] + cm.d * cp * Math.cos(cm.yaw)]; }
   function matVP(cm) {
     var e = eye(cm), V = mm.lookAt(e, cm.t, [0, 1, 0]), n = Math.max(cm.d<2?.025:.145, cm.d * .015), fa = cm.d * 9 + 3000;
+    if(TOUR==='grid' && SCN.meta.kv===20 && cm.d>6)n=Math.max(n,cm.d-2.53);
+    if(TOUR==='drive' && cm.d<7.5)n=Math.max(n,cm.d-1.616);
+    if((TOUR==='windings'||TOUR==='oil')&&cm.d<17)n=Math.max(n,cm.d-3.279);
     if(TOUR==='exchange' && cm.d<5.8)n=Math.max(n,cm.d-1.37);
     if(RACKOPEN&&SHELF==='back'&&cm.d<2.5)n=Math.max(n,cm.d-.6);
     return mm.mul4(mm.persp(cm.fov||FOV, AR, n, fa), V);
@@ -270,7 +273,7 @@
       if (!ctx && FLOWK) { var on = key && FLOWK.indexOf(key) >= 0; dim = on ? 0 : Math.max(dim, .6); hi = on ? .3 + .35 * pulse : 0; }
       else if (!ctx && LK) { dim = LK[k] ? 0 : Math.max(dim, .62); hi = LK[k] ? .1 : 0; }
       if (HOVER && key === HOVER) hi = Math.max(hi, .7);
-      ST4[i * 4] = dim; ST4[i * 4 + 1] = hi; ST4[i * 4 + 2] = key && CHG[key] ? .55 + .4 * pulse : 0; ST4[i * 4 + 3] = (k === 'rackopen' && !RACKOPEN) || (k === 'rackdoor' && RACKOPEN) || (k==='tray' && (!RACKOPEN || (!TRAYOUT&&PULL===0))) ? 1 : 0;
+      ST4[i * 4] = dim; ST4[i * 4 + 1] = hi; ST4[i * 4 + 2] = key && CHG[key] && !TOUR && !RACKOPEN ? .19 + .14 * pulse : 0; ST4[i * 4 + 3] = (k === 'rackopen' && !RACKOPEN) || (k === 'rackdoor' && RACKOPEN) || (k==='tray' && (!RACKOPEN || (!TRAYOUT&&PULL===0))) ? 1 : 0;
     }
   }
   /* which flow groups a process step lights: groups carrying every key of the step, else those carrying the most keys;
@@ -394,6 +397,13 @@
   /* ================================================================ drawing */
   var ROOFOFF = false, ROOFK = ['tower', 'dry', 'chiller', 'crah', 'cdu', 'fws', 'tes', 'chwp', 'cwp', 'wue', 'trim', 'makeup', 'wtreat', 'earth', 'resair'];
   function maskFn(Ly) {
+    if(Ly==='relayLid')return MODE===2&&TOUR==='relay';
+    if(Ly==='earthView')return MODE===2&&TOUR==='earthing';
+    if(Ly==='txCore'||Ly==='txSkin'){
+      var exposed=MODE===2&&(TOUR==='windings'||TOUR==='oil');
+      return Ly==='txCore'?exposed:!exposed;
+    }
+    if(Ly==='stationLid')return MODE===2&&['gis','drive','breaker','meter','termination','mv','diameter'].indexOf(TOUR)>=0&&eye(CAM)[1]<3.67;
     if(Ly==='casework')return RACKOPEN;
     if(Ly==='nocLid')return MODE===1 || (MODE===2 && eye(CAM)[1]<3.98);
     if(Ly==='hallLid')return MODE===2 && CUT!==255 && eye(CAM)[1]<(CUT+1)*SCN.meta.H-.32;
@@ -409,7 +419,7 @@
     roofRule(); kindStates(); groupStates();
     var sv = SHV, R = cl(CAM.d * .9, 30, 1600), moved = !sv || Math.hypot(sv.c[0] - CAM.t[0], sv.c[2] - CAM.t[2]) > sv.R * .12 || Math.abs(sv.R - R) > sv.R * .15 || sv.exp !== EXP || sv.mode !== MODE || sv.scn !== SCN;
     var F0 = { cut: CUT, VP: VP, E: e, X: EXP, S: ST4, G: GST, T: TIME, sun: SUN, mask: maskFn };
-    var covered=maskFn('nocLid')+'-'+maskFn('hallLid');
+    var covered=maskFn('nocLid')+'-'+maskFn('hallLid')+'-'+maskFn('stationLid')+'-'+maskFn('txCore')+'-'+maskFn('relayLid');
     if(!sv||sv.covered!==covered||sv.cut!==CUT)moved=true;
     if (moved && !LITE) { SHV = shadowView(); SHV.covered=covered;SHV.cut=CUT;SHV.exp = EXP; SHV.mode = MODE; SHV.scn = SCN; F0.LVP = SHV.LVP; RD.shadow(F0); }
     var shOn = !LITE && !!SHV;
@@ -428,15 +438,22 @@
   var STOPS={
     front:['Building exterior','建筑外观','','Service access, façade screens and rooftop plant','服务出入口、立面遮阳与屋面设备'],
     gate:['Gate & grounds','入口和场地','sec','Guard post → vehicle check → staff entrance','门卫 → 车辆检查 → 员工入口'],
-    grid:['Utility intake','市电进线','pln mvring','PLN incoming supply → protected intake → 20 kV feeders','PLN进线 → 进线保护 → 20 kV馈线'],
+    grid:['Utility intake','市电进线','pln mvring','Utility supply → protected intake → 20 kV feeders','市电进线 → 进线保护 → 20 kV馈线'],
+    termination:['Cable terminations','电缆终端','pln','Three insulated cable terminations → incoming switch → busbar. Protective earth remains separate.','三相电缆终端 → 进线开关 → 母线。保护接地独立。'],
+    terminal:['Line gantry','进线构架','pln','Shield wire above • phase conductors terminate on strain strings and continue through jumpers','顶部避雷线 • 相导线由耐张绝缘子串固定，经跳线接至进线设备'],
+    cableBay:['230 kV cable entrance','230 kV电缆进线','pln','Cable trench → three sealing ends → GIS. Sheath bonds run separately to the link box.','电缆沟 → 三相终端 → GIS。金属护层单独连接至接地箱。'],
+    linegear:['Line equipment','进线设备','pln','Instrument transformers sense voltage. Arresters divert surges to earth. Bushings bring power to the GIS.','互感器测量电压，避雷器将过电压引向大地，电能经套管进入GIS。'],
+    drive:['Breaker drive','断路器机构','pln mon','Current transformer → protection relay → trip coil. The trace shows power in normal operation.','电流互感器 → 保护继电器 → 跳闸线圈。动态路线表示正常运行时的功率传递。'],
     gis:['GIS bay','GIS间隔','pln','Disconnector • circuit breaker • current transformer • busbars','隔离开关 • 断路器 • 电流互感器 • 母线'],
     diameter:['Breaker-and-a-half diameter','一个半断路器串','pln','Bus A → breaker → line ‖ centre breaker ‖ transformer → breaker → bus B','A母线 → 断路器 → 线路 ‖ 中间断路器 ‖ 变压器 → 断路器 → B母线'],
-    interbus:['Interbus transformers','联络变压器','pln','EHV in → single-phase units → 150 kV out • fire walls between the units','超高压输入 → 单相变压器 → 150 kV输出 • 各相之间设防火墙'],
+    interbus:['Interbus transformers','联络变压器','pln','EHV in → interbus bank → 150 kV out • fire walls separate the units','超高压输入 → 联络变压器 → 150 kV输出 • 设备之间设防火墙'],
     primary:['Main transformer','主变压器','pln mvring','HV bushings → windings in oil → 20 kV out • radiators and fans carry the heat away','高压套管 → 油中绕组 → 20 kV输出 • 散热器及风扇散热'],
-    bund:['Oil pit & fire wall','事故油池及防火墙','','Gravel pit drains spilled oil to the oil tank • the wall stops a fire spreading','卵石油坑将漏油导入事故油罐 • 防火墙阻止火势蔓延'],
-    relay:['Control building','控制楼','mon','Relay & control panels • AC/DC and batteries • telecom to PLN dispatch','继电保护及控制屏 • 交直流及蓄电池 • 至PLN调度通信'],
-    auxiliary:['Station service','站用电','','20 kV incomer → station transformers → 400/230 V boards • diesel standby','20 kV进线 → 站用变 → 400/230 V配电 • 柴油备用'],
-    earthing:['Yard & earthing','站区与接地','','Earthing grid under the gravel • masts and shield wires • fence, lights and cameras','卵石下的接地网 • 避雷针及避雷线 • 围栏、照明及监控'],
+    windings:['Core & windings','铁芯与绕组','pln mvring warm','AC in the outer coil induces voltage in the inner coil via the core. The centre coil is partly exposed.','外绕组的交流电通过铁芯在内绕组感应出电压，中间相局部剖开展示。'],
+    oil:['Oil cooling','变压器油冷却','warm','Oil takes heat from the coils to the radiator. Air removes the heat. Cooled oil returns below.','热油从绕组流至散热器，经空气冷却后从下部回流。'],
+    bund:['Oil pit & fire wall','事故油池及防火墙','','Gravel pit drains spilled oil to the oil tank • the wall reduces exposure','卵石油坑将漏油导入事故油罐 • 防火墙降低蔓延风险'],
+    relay:['Relay & control room','继保控制室','mon txlv','Bay relays → control network → station HMI and grid dispatch','间隔保护装置 → 控制网络 → 站控人机界面与电网调度'],
+    auxiliary:['Station service','站用电','mvring txlv','20 kV incomer → station transformers → 400/230 V boards • diesel standby','20 kV进线 → 站用变 → 400/230 V配电 • 柴油备用'],
+    earthing:['Yard & earthing','站区与接地','','Copper overlay shows the buried earth grid and test pits. No normal load current.','铜色叠加显示地下接地网与测试井，正常时不承载负荷电流。'],
     breaker:['PLN switching substation','PLN开闭所','pln','PLN feeders in → load-break cubicles → metering → outgoing breaker','PLN馈线进 → 负荷开关柜 → 计量 → 出线断路器'],
     meter:['Revenue metering','结算计量','pln','CT and VT → sealed PLN kWh meter','CT与PT → 加封的PLN电度表'],
     mv:['MV switchroom','中压开关室','mvring','Incoming board → outgoing 20 kV cable trenches → building transformers','进线柜 → 20 kV出线电缆沟 → 楼栋变压器'],
@@ -928,11 +945,11 @@
   function tagsFrame(VP) {
     var box = HOST.querySelector('.tc3-tags'); if (!box) return;
     if(!LIT||GOAL&&GOAL.legs){if(TAGL.length)box.innerHTML='';TAGL=[];TAGSIG='';return;}
-    var sig = !RACKOPEN && FLOWS && SCN && SCN.tags ? Object.keys(LIT).join(',') + '|' + lang() + '|' + SIG : '';
+    var sig = !RACKOPEN && FLOWS && SCN && SCN.tags ? Object.keys(LIT).join(',') + '|' + TOUR + '|' + lang() + '|' + SIG : '';
     if (sig !== TAGSIG) {
       TAGSIG = sig; TAGL = [];
       if (!sig) { box.innerHTML = ''; return; }
-      var list = SCN.tags.filter(function (q) { return LIT[q.gr] && GST[q.gr*4]>0 && q.f<=CUT && (!TOUR || q.mod<0 || q.mod===BUILD); })
+      var list = SCN.tags.filter(function (q) { return maskFn(q.L) && LIT[q.gr] && GST[q.gr*4]>0 && q.f<=CUT && (!TOUR || q.mod<0 || q.mod===BUILD); })
         .sort(function(a,b){function distance(o){return Math.hypot(o.p[0]-CAM.t[0],o.p[1]-CAM.t[1],o.p[2]-CAM.t[2]);}return distance(a)-distance(b);}).slice(0,TOUR?5:22);
       box.innerHTML = list.map(function (q) { return '<span class="tc3-tag">' + te(q.t) + '</span>'; }).join('');
       TAGL = list.map(function (q, i) { return { q: q, el: box.children[i] }; });
@@ -1352,6 +1369,12 @@
   g.addEventListener('resize', function () { setTimeout(kick, 180); });
   g.DC3D = { ok: ok, attach: attach, motion: motion, flow: flow, preview: preview, kick: function () { if (HOST && HOST.isConnected) kick(); }, icon: IC.cube,
     view: function (v) { if (v) { CAM = { t: (v.t || CAM.t).slice(), d: v.d || CAM.d, yaw: v.yaw != null ? v.yaw : CAM.yaw, pit: v.pit != null ? v.pit : CAM.pit }; GOAL = null; kick(); } return CAM; },
+    inspectStation: function () {
+      if (INSIDE) exitInside(true);
+      if (!SCN) return;
+      showLayers('power');
+      visit('grid',true);
+    },
     mode: function (m) { setMode(m, true); },
     inside: function (id, step) { if (id) { if (!INSIDE || INSIDE.id !== id) enterInside(id); if (step != null) insideStep(step, true); } else exitInside(true); return INSIDE ? { id: INSIDE.id, step: INSIDE.step, steps: INSIDE.info.steps.length, nv: SCN.nv } : null; },
     lit: function (keys) { var L2 = litFor(keys); return L2 ? SCN.groups.filter(function (gp, i) { return L2[i]; }).map(function (gp) { return gp.name; }) : []; },

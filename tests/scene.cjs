@@ -113,3 +113,50 @@ const ai=DCDB.references.find(r=>r.id==='A08');
 check({id:'Vera Rubin',input:{...ai.input,hdPlat:'NV-VR',ov:{hdPlat:true}}});
 assert.equal(DC3DRack.info.plat.id,'NV-VR');
 assert.equal(DC3DRack.info.mods.find(m=>m.t[0].includes('110 kW')).u,3);
+
+// Build every intake against the same campus. The 230 kV option has its own cable entry,
+// independent of the Indonesian 275 kV interbus example.
+const columns=[20,70,150,230,275,500];
+assert.deepEqual(DCStation.cols,columns);
+assert.ok(DCStation.matrix.every(row=>row.cells.length===columns.length&&row.cells.every(x=>x.length===2&&x.every(Boolean))));
+assert.ok(DCStation.cases.every(c=>c.refs.every(k=>DCStation.sources[k])));
+assert.ok(DCStation.allParts.every(p=>p.refs.every(k=>DCStation.sources[k])));
+assert.ok(DCDB.standards.some(r=>r.station&&r.c.includes('7/2024')&&r.url.includes('2024')));
+const original=DCDB.references.find(r=>r.id==='A05').input;
+const saved=JSON.stringify(original);
+for(const hvKV of columns){
+  const ctx=DCPropose.resolve({...JSON.parse(saved),hvKV}), h=ctx.R.el.hv;
+  const q=DCStation.schedule(ctx.R,DCEngine.mvPlan(ctx.R));
+  const scene=DC3DSite.build(ctx,DCLayout.designPlan(ctx)), ids=new Set(scene.meta.stops.map(s=>s.id));
+  const present=(key,on=true)=>assert.equal(ids.has(key),on,hvKV+' kV '+key);
+  assert.equal(q.kv,hvKV);
+  assert.equal(scene.meta.kv,hvKV);
+  assert.equal(q.layout.ur,h.ur);
+  assert.equal(q.chain.startsWith(hvKV+' kV'),true);
+  assert.ok(Number.isFinite(q.totalCB)&&q.panels>0);
+  assert.ok(scene.paths.every(p=>p.pts.every(pt=>pt.length===3&&pt.every(Number.isFinite))));
+  for(const name of ['grid','mv'])present(name);
+  for(const name of ['breaker','meter','termination'])present(name,hvKV===20);
+  for(const name of ['gis','drive','primary','windings','oil','relay','earthing','auxiliary'])present(name,hvKV>20);
+  present('cableBay',hvKV===230);
+  present('terminal',hvKV!==20&&hvKV!==230);
+  present('diameter',!!h.bays.diam);
+  present('interbus',hvKV>=275);
+  if(hvKV===230){
+    assert.equal(q.buses,2);assert.equal(q.couplers,1);assert.equal(q.linkCircuits,0);
+    assert.ok(!DCStation.parts(230).some(x=>['trap','ibt','diam'].includes(x.id)));
+    assert.ok(!q.chain.includes('150 kV'));
+  }
+  if(h.bays.diam)assert.equal(q.primaryCB,h.bays.diam*3);
+  if(hvKV>20){
+    const core=scene.paths.filter(p=>p.L==='txCore');
+    assert.deepEqual([...new Set(core.map(p=>scene.groups[p.gr].name))].sort(),['mvring','pln','warm']);
+    const oil=core.filter(p=>scene.groups[p.gr].name==='warm');
+    assert.deepEqual(oil[0].pts.at(-1),oil[1].pts[0]);
+    assert.deepEqual(oil[1].pts.at(-1),oil[0].pts[0]);
+    assert.ok(Object.values(scene.ch).some(b=>b.L==='earthView'&&b.n>0));
+    assert.ok(scene.actors.some(a=>a.type==='operator'&&a.L==='int'));
+  }
+}
+assert.equal(JSON.stringify(original),saved);
+console.log('PASS · six substation cases, switchgear schedules, intake cameras and transformer circuits');

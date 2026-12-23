@@ -230,21 +230,19 @@
     return kind === 'block' || r > 2 ? r + ' × (N+1)' : 'N+2';   /* block systems: a reserve backs only its own block */
   }
 
-  /* ---------------------------------------------------- PLN connection solution
-     Voltage levels (IEC 60038 / SPLN 1) with the GIS rated voltage (IEC 62271-1/-203), planning capacity of one circuit,
-     practical demand range of a dedicated connection and typical short-time withstand current.
-     220 / 230 kV is not a PLN voltage — it is listed as the international equivalent (Vietnam 220 kV; Philippines,
-     Thailand, Singapore 230 kV). */
+  /* Illustrative connection screening. Nominal voltage, circuit capacities, load bands
+     and short-time ratings need utility and network studies. See kb-substations.js
+     for published cases. Permen ESDM 7/2024 art. 3 covers tariff categories. */
   var KV = [
     { kv: 20, ur: 24, cap: 10, lo: 0, hi: 30, ik: 25, cls: 'TM', en: '20 kV (PLN TM)', zh: '20 kV（PLN中压）' },
     { kv: 70, ur: 72.5, cap: 60, lo: 10, hi: 60, ik: 31.5, cls: 'TT', en: '70 kV (PLN TT)', zh: '70 kV（PLN高压）' },
     { kv: 150, ur: 170, cap: 200, lo: 30, hi: 300, ik: 40, cls: 'TT', en: '150 kV (PLN TT)', zh: '150 kV（PLN高压）' },
-    { kv: 230, ur: 245, cap: 400, lo: 100, hi: 600, ik: 50, cls: 'TT', intl: true, en: '220 / 230 kV (international | private grids)', zh: '220/230 kV（国际·私营电网）' },
+    { kv: 230, ur: 245, cap: 400, lo: 100, hi: 600, ik: 50, cls: 'TT', intl: true, en: '230 kV (international / private study)', zh: '230 kV（国际或专网研究）' },
     { kv: 275, ur: 300, cap: 600, lo: 200, hi: 900, ik: 40, cls: 'TET', en: '275 kV (PLN TET)', zh: '275 kV（PLN超高压）' },
     { kv: 500, ur: 550, cap: 1800, lo: 500, hi: 3000, ik: 50, cls: 'TET', en: '500 kV (PLN TET)', zh: '500 kV（PLN超高压）' }
   ];
-  /* transmission voltages by PLN system (planning view — confirm with PLN / RUPTL): 1 in service, 2 limited or legacy, 3 planned,
-     4 private (non-PLN) grid — e.g. the 230 kV grid of PT Batamindo Investment Cakrawala in Batam (grid impact study Jan 2026, Stage-1 COD 2027) */
+  /* Regional planning scenarios. 1 baseline, 2 conditional, 3 expansion case,
+     4 private operator. A table entry cannot confirm service at an individual site. */
   var KV_GRID = { JAMALI: { 20: 1, 70: 2, 150: 1, 500: 1 }, SUM: { 20: 1, 70: 2, 150: 1, 275: 1, 500: 3 }, BTM: { 20: 1, 150: 1, 230: 4 },
                   KAL: { 20: 1, 70: 2, 150: 1, 275: 2 }, SULSEL: { 20: 1, 70: 2, 150: 1, 275: 1 }, SULUT: { 20: 1, 70: 1, 150: 1 },
                   NUSA: { 20: 1, 70: 2, 150: 2 }, MAL: { 20: 1, 70: 2, 150: 2 } };
@@ -257,33 +255,27 @@
     if (av[275] && mva <= 900) return 275;
     return av[500] ? 500 : (av[275] ? 275 : 150);
   }
-  function kvName(kv) { return kv === 230 ? '220/230 kV' : kv + ' kV'; }
+  function kvName(kv) { return kv + ' kV'; }
   /* assessment of a voltage level for the demand and the PLN system: std = standard, opt = possible / strategic (with conditions), no = not practical */
   function connAssess(kv, mva, gid, av, hi) {
     var V = kvLevel(kv), a = av[kv] || 0, circ = Math.max(hi ? 2 : 1, ceil(mva / V.cap) + (hi ? 1 : 0));
     function T(c, en, zh) { return { c: c, en: en, zh: zh }; }
-    if (kv === 230 && a === 4) return T('opt', 'Private 230 kV grid of PT Batamindo Investment Cakrawala (BIC), Batam: Setokok CFPP 3 × 350 MW, Batamindo and Setokok industrial-park substations with breaker-and-a-half GIS (4,000 A, 50 kA 3 s) and 230/20 kV transformers of 120–220 MVA (grid impact study Jan 2026, Stage-1 COD 2027). Supply, tariff and reliability are agreed with BIC, not PLN; on this isolated 3 × 350 MW system a unit trip needs load shedding.', '巴淡PT Batamindo Investment Cakrawala（BIC）私营230 kV电网：Setokok燃煤电厂3×350 MW，Batamindo及Setokok工业园变电站采用一个半断路器GIS（4,000 A，50 kA 3 s）及120–220 MVA 230/20 kV主变（2026年1月电网影响研究，一期2027年投运）。供电、电价及可靠性与BIC而非PLN约定；该3×350 MW孤立电网在机组跳闸时需切负荷。');
-    if (V.intl) return T('no', '220/230 kV is not a PLN voltage (PLN: 70, 150, 275, 500 kV); it is the level of neighbouring grids (Vietnam 220 kV; Philippines, Thailand, Singapore 230 kV) and of private industrial-park grids in Indonesia (e.g. BIC 230 kV, Batam) — on the PLN grid use 150, 275 or 500 kV.', '220/230 kV为国际电压等级（越南220 kV；菲律宾、泰国、新加坡230 kV），非PLN电压——在印尼采用150、275或500 kV。');
-    if (!a) return T('no', kvName(kv) + ' is not available in this PLN system.', '本PLN电网无' + kvName(kv) + '电压等级。');
-    var pl = a === 3 ? [' Planned in RUPTL — confirm the in-service date with PLN.', '该电压在RUPTL中为规划——须与PLN确认投运时间。'] : (a === 2 ? [' Limited / legacy network — confirm the nearest substation and spare capacity.', '有限/存量网络——须确认最近变电站及可用容量。'] : ['', '']);
-    if (kv === 20) return mva <= 30 ? T('std', 'Standard up to 30 MVA (PLN TM, B-3 / I-3 tariff): ' + circ + ' dedicated 20 kV express feeders from PLN substations. A 20 kV distribution supply sees more outages and voltage dips than a 150 kV bay, so the generators start more often.', '30 MVA以内的标准方案（PLN中压，B-3/I-3电价）：由PLN变电站引出' + circ + '路20 kV专用馈线。20 kV配网的停电和电压暂降多于150 kV间隔，发电机启动更频繁。')
-      : T('no', 'Above the 30 MVA PLN TM limit — ' + circ + ' feeders would be needed; connect at 150 kV.', '超过PLN中压30 MVA限值——需' + circ + '路馈线；应接入150 kV。');
-    if (kv === 70) return mva <= 60 ? T('opt', 'Possible where a 70 kV network exists; PLN is not expanding 70 kV.' + pl[0], '如有70 kV网络可采用；PLN不再扩建70 kV。' + pl[1]) : T('no', 'Above the practical 70 kV range (≤ 60 MVA).', '超出70 kV适用范围（≤60 MVA）。');
-    if (kv === 150) {
-      if (mva < 30) return T('opt', 'Strategic option below 30 MVA, used by data-center campuses (e.g. STT GDC Jakarta: dedicated 150 kV substation from an 18 MW first building; Microsoft JKT02: 42 MVA at 150 kV): a 150 kV bay is more reliable than 20 kV feeders, leaves room for later phases and gives the I-4 TT tariff once ≥ 30,000 kVA is contracted (the minimum-bill rule is not binding at data-center load factors). Cost: GIS substation, ≈ 24 months of PLN works, ≈ 4,000 m² of land.', '30 MVA以下的战略方案，数据中心园区常用（如STT GDC雅加达园区：首栋18 MW即自建150 kV变电站；微软JKT02：150 kV、42 MVA）：150 kV间隔比20 kV馈线更可靠，便于后续分期，签约≥30,000 kVA即可适用I-4高压电价（数据中心负荷率高，最低电费规则不起作用）。代价：GIS变电站、PLN工程约24个月、用地约4,000 m²。');
-      if (mva <= 300) return T('std', 'Standard 30–300 MVA: dedicated GIS substation with 150/20 kV transformers, PLN I-4 TT tariff.' + pl[0], '30–300 MVA的标准方案：自建GIS变电站及150/20 kV主变，PLN I-4高压电价。' + pl[1]);
-      return T('opt', 'Above ≈ 300 MVA one 150 kV connection needs ' + circ + ' circuits — split the campus into several 150 kV substations fed from different PLN substations, or connect at EHV where available.' + pl[0], '约300 MVA以上单一150 kV接入需' + circ + '回线路——将园区拆分为由不同PLN变电站供电的多座150 kV变电站，或在具备条件时接入超高压。' + pl[1]);
-    }
-    if (kv === 275) return mva < 200 ? T('opt', 'Large for less than ≈ 200 MVA — only where PLN directs the connection to a 275 kV substation.' + pl[0], '约200 MVA以下偏大——仅在PLN指定接入275 kV变电站时采用。' + pl[1])
-      : (mva <= 900 ? T(a === 1 ? 'std' : 'opt', 'Standard 200–900 MVA in Sumatra, Kalimantan and Sulawesi: GIS with 275/150 kV interbus transformers and a 150 kV campus network.' + pl[0], '苏门答腊、加里曼丹、苏拉威西200–900 MVA的标准方案：GIS及275/150 kV联络变压器，园区150 kV网络。' + pl[1])
-        : T('opt', 'Above ≈ 900 MVA: several 275 kV connections, or 500 kV where available.' + pl[0], '约900 MVA以上：多回275 kV接入，或在具备条件时接入500 kV。' + pl[1]));
-    return mva < 300 ? T('no', 'A 500 kV GITET is not justified below ≈ 300 MVA — PLN supplies such loads at 150 kV.', '约300 MVA以下不宜建500 kV超高压变电站——PLN以150 kV供电。')
-      : T(a === 1 ? 'std' : 'opt', 'Standard from ≈ 300 MVA where a 500 kV line or GITET is near: 500 kV GIS (breaker-and-a-half) with 500/150 kV interbus transformers and a 150 kV campus network; the alternative is several 150 kV connections from different PLN substations.' + pl[0], '约300 MVA起、附近有500 kV线路或超高压变电站时的标准方案：500 kV GIS（一个半断路器）、500/150 kV联络变压器及园区150 kV网络；替代方案为由不同PLN变电站引出的多回150 kV接入。' + pl[1]);
+    if (V.intl) return T('opt','International 230 kV cable-fed GIS example. Verify the network operator, point of connection and voltage before using this case.','国际230 kV电缆进线GIS示例。采用前须确认电网运营方、接入点及电压。');
+    if (!a) return T('no',kvName(kv)+' falls outside this regional model. Ask the utility what is available at the site.','本地区模型未覆盖'+kvName(kv)+'，须向供电方确认现场可用电源。');
+    var extra = a === 3 ? [' Verify network expansion and energisation dates.',' 须核实电网扩建及送电时间。'] : ['', ''];
+    if (kv === 20) return mva <= 30
+      ? T('std','Planning case with '+circ+' dedicated feeders. Confirm capacity, reliability and tariff category with PLN.','规划示例采用'+circ+'回专用馈线。容量、可靠性及电价类别须与PLN确认。')
+      : T('opt','Above this model’s 30 MVA screening threshold. Review '+circ+' feeders against an HV connection. The 30 MVA industrial tariff boundary does not set a universal connection limit.','高于模型采用的30 MVA筛选值。请比较'+circ+'回馈线与高压接入方案。工业电价的30 MVA分界并非统一的接入上限。');
+    if(kv===70)return T('opt','Check regional 70/20 kV availability. The Grid Code also identifies 66 kV. Confirm the actual service and rated insulation with the utility.'+extra[0],'须核实当地70/20 kV供电条件。电网规范另列66 kV，须与供电方确认实际电压和绝缘水平。'+extra[1]);
+    if(kv===150)return T(mva>=30&&mva<=300&&a===1?'std':'opt',
+      'Illustrative GIS with 150/20 kV transformers. Assess the initial and ultimate load, fault levels and route diversity for '+circ+' circuits.'+extra[0],
+      '以150/20 kV主变及GIS为例。核查初期和远期负荷、短路水平以及'+circ+'回进线路由独立性。'+extra[1]);
+    return T(kv===kvRule(mva,gid)&&a===1?'std':'opt',
+      'Study a '+kv+'/150 kV interconnection and the 150/20 kV campus intake. Compare local network reinforcement, land, phasing and losses with multiple 150 kV connections.'+extra[0],
+      '研究'+kv+'/150 kV联变与园区150/20 kV接入。对比多个150 kV接入点的电网加强、占地、分期及损耗。'+extra[1]);
   }
-  /* HV/MV transformer ratings: PLN standard 30 / 60 MVA (SPLN T3.007-2:2016); customer substations up to ≈ 250 MVA — data centers CGK-01/02 at Deltamas
-     3 × 150 MVA 150/20 kV (grid impact study Aug 2026), BIC Batam 2 × 120 and 4 × 220 MVA 230/20 kV (Jan 2026). Impedance ≥ IEC 60076-5 minimum and, for large
-     units, high enough to keep the 20 kV fault level within the switchgear rating: 120 MVA 14.5 %, 150 MVA 20–24 %, 220 MVA 19.8 % in those projects.
-     Two-winding units; above ≈ 100 MVA the 20 kV side feeds a board in two sections (each ≤ 2,500 A). */
+  /* Candidate transformer ratings in MVA. These are design inputs, subject to
+     thermal checks, winding configuration, fault-duty review and vendor data. */
   var HT_STD = [20, 30, 45, 60, 80, 100, 120, 150, 200, 250, 265];
   /* design impedance of one project = max(typical value for the rating — SPLN 30 MVA 10 %, 60 MVA 12.5 %, IEC 60076-5 minimum 12.5 % above 63 MVA —,
      impedance that keeps the 20 kV fault level ≤ 90 % of the 20 kV switchgear rating with the actual upstream short-circuit power);
@@ -300,13 +292,10 @@
     var gid = L.grid, av = KV_GRID[gid] || {}, rule = kvRule(mva, gid);
     var kv = [20, 70, 150, 230, 275, 500].indexOf(Math.round(num(p.hvKV, 0))) >= 0 ? Math.round(num(p.hvKV, 0)) : rule, V = kvLevel(kv), hi = p.tier >= 3;
     var duty = Math.max(1, ceil(mva / V.cap)), circ = hi ? Math.max(2, duty + 1) : duty;
-    var scheme = kv === 20 ? (hi ? ['Single busbar in two sections with bus coupler (two incomers)', '单母线分段+母联（双进线）'] : ['Single busbar', '单母线'])
-      : kv <= 150 ? (hi ? ['Double busbar with bus coupler', '双母线+母联'] : ['Single busbar with bus section', '单母线分段'])
-      : kv === 500 ? ['Breaker-and-a-half (PLN 500 kV practice)', '一个半断路器接线（PLN 500 kV惯例）'] : (hi ? ['Breaker-and-a-half or double busbar', '一个半断路器或双母线'] : ['Double busbar', '双母线']);
-    /* equipment short-time rating (PLN practice) vs the network fault level at the connection point */
-    /* switchgear short-time rating ≥ 1.25 × the larger of the three- and single-phase planning fault levels (growth over the asset life) and not below the
-       PLN minimum of the level (150 / 275 kV 40 kA, 230 / 500 kV 50 kA); single-phase ≈ 1.3 × three-phase at ≤ 230 kV near solidly earthed transformers
-       (Deltamas data center 150 kV: 26.5 / 34.1 kA), ≈ 1.1 × at 275 / 500 kV — e.g. Java–Bali 150 kV → 50 kA as installed at Deltamas, 500 kV → 63 kA */
+    var scheme=kv===20?(hi?['Sectionalised bus with coupler ('+circ+' incomers)','单母线分段及母联（'+circ+'回进线）']:['Single busbar','单母线'])
+      :kv===500||kv===275&&hi?['Breaker-and-a-half','一个半断路器接线']
+      :kv>150||hi?['Double busbar with bus coupler','双母线带母联']:['Single busbar','单母线'];
+    // Planning margins on estimated faults. Replace with utility studies at the PCC.
     var pccRule = pccIkRule(kv, gid), pccIk = num(p.ikPCC, 0) > 0 ? num(p.ikPCC, 0) : pccRule, ssc = 1.732 * kv * pccIk, pccIk1 = Math.round(pccIk * (kv >= 275 ? 11 : 13)) / 10;
     var ik = Math.max(V.ik, pick([25, 31.5, 40, 50, 63, 80], 1.25 * Math.max(pccIk, pccIk1)));
     var sscMax = 1.732 * kv * ik;
@@ -369,7 +358,7 @@
     var volt = kv === 20 ? (mva <= 2 ? ['LV/MV service (≤ 20 kV, PLN TM)', '低压/中压供电（≤20 kV，PLN中压）'] : ['MV 20 kV (PLN TM), ' + circ + ' dedicated feeders', '中压20 kV（PLN中压），' + circ + '路专用馈线'])
       : kv === 70 ? ['HV 70 kV (PLN TT) with on-site GIS substation', '高压70 kV（PLN高压），自建GIS变电站']
       : kv === 150 ? ['HV 150 kV (PLN TT) with on-site GIS substation', '高压150 kV（PLN高压），自建GIS变电站']
-      : kv === 230 ? (av[230] === 4 ? ['230 kV private grid (BIC, Batam) with on-site GIS substation — not PLN', '230 kV私营电网（BIC，巴淡），自建GIS变电站——非PLN'] : ['220/230 kV GIS substation (international practice, not a PLN voltage)', '220/230 kV GIS变电站（国际做法，非PLN电压等级）'])
+      : kv === 230 ? ['230 kV cable-fed GIS (international / private study)', '230 kV电缆进线GIS（国际或专网研究）']
       : ['EHV ' + kv + ' kV (PLN TET) GIS substation with ' + kv + '/150 kV transformers', '超高压' + kv + ' kV（PLN超高压）GIS变电站，配' + kv + '/150 kV变压器'];
     return { kv: kv, rule: rule, name: kvName(kv), gisName: kvName(kv) + ' GIS (Ur ' + V.ur + ' kV)', ur: V.ur, cls: V.cls, intl: !!V.intl, lo: V.lo, hi: V.hi, capC: V.cap, gis: kv >= 70, duty: duty, circ: circ, scheme: scheme, bays: bays, hvCable: hvCable, sect: sect, ugc: ugc, ik: ik, busA: busA,
              pccIk: pccIk, pccIk1: pccIk1, pccRule: pccRule, ssc: ssc, ibt: ibt, ht: ht, mv: mv, fit: fit, asm: asm, avail: av[kv] || 0, opts: opts, lead: lead, cost: cost, volt: volt };
@@ -955,9 +944,9 @@
     if (c.type.id === 'AI') add('M', 'Synchronous GPU load swings (tens of % within seconds) stress UPS, generators and the PLN grid.', 'GPU同步负荷波动（数秒内数十个百分点）冲击UPS、发电机及PLN电网。', R.el.bess ? 'BESS included for smoothing; confirm ramp-rate limits with PLN.' : 'Add BESS / UPS buffering and agree ramp-rate limits with PLN.', R.el.bess ? '已配置储能平抑；与PLN确认爬坡率限值。' : '增设储能/UPS缓冲并与PLN约定爬坡率限值。');
     if (p.battery === 'LI' || R.el.bess) add('M', 'Lithium-ion batteries / BESS introduce thermal-runaway fire risk.', '锂电池/储能存在热失控火灾风险。', 'LFP chemistry, UL 9540A-tested systems, off-gas detection and NFPA 855 separation.', '采用磷酸铁锂、UL 9540A测试系统、逸出气体探测及NFPA 855间距。');
     var hv = R.el.hv, gEn = R.grid ? R.grid.en : '', gZh = R.grid ? R.grid.zh : '';
-    if (hv.kv > 20) add('M', 'The ' + hv.name + ' connection needs a dedicated GIS substation' + (hv.ibt ? ' with ' + hv.ibt.ratio + ' interbus transformers' : '') + ' and ≈ ' + hv.lead + ' months of PLN works.', hv.name + '接入需专用GIS变电站' + (hv.ibt ? '及' + hv.ibt.ratio + '联络变压器' : '') + '，PLN工程约需' + hv.lead + '个月。', 'Start the PLN application (SLO, PJBTL) at feasibility; consider phased energisation.', '可研阶段即启动PLN申请（SLO、供电协议）；考虑分期送电。');
+    if(hv.kv>20)add('M',hv.name+' GIS'+(hv.ibt?' with '+hv.ibt.ratio+' interbus transformers':'')+' has a planning allowance of '+hv.lead+' months.',hv.name+' GIS'+(hv.ibt?'及'+hv.ibt.ratio+'联变':'')+'暂估工期为'+hv.lead+'个月。','Confirm the programme, permits and staged energisation with the supplier.','请与供电方确认进度、许可及分阶段送电方案。');
     if (hv.asm.c === 'no' && !hv.intl && hv.avail) add('H', hv.name + ': ' + hv.asm.en, hv.name + '：' + hv.asm.zh, 'Use the recommended ' + kvName(hv.rule) + ' connection.', '采用建议的' + kvName(hv.rule) + '接入。');
-    else if (hv.asm.c === 'opt' && hv.kv !== hv.rule) add('L', hv.name + ' (instead of the rule ' + kvName(hv.rule) + '): ' + hv.asm.en, hv.name + '（规则值为' + kvName(hv.rule) + '）：' + hv.asm.zh, 'Confirm the choice with PLN in the connection evaluation request.', '在接入评估申请中与PLN确认该方案。');
+    else if(hv.asm.c==='opt' && !hv.intl && hv.kv!==hv.rule)add('L',hv.name+' • '+hv.asm.en,hv.name+' • '+hv.asm.zh,'Confirm the supply option in the connection study.','须在接入研究中确认供电方案。');
     else if (hv.asm.c === 'opt' && hv.circ > 3) add('M', hv.asm.en, hv.asm.zh, 'Plan several substations / connection points with PLN (RUPTL).', '与PLN（RUPTL）规划多座变电站/接入点。');
     var gi = R.gimp;
     if (gi) {
@@ -966,10 +955,9 @@
       if (gi.llc !== 'std') add(gi.llc === 'vlarge' ? 'H' : 'M', 'Voltage-sensitive load of ≈ ' + fmt(gi.lossMW, 0) + ' MW could transfer to UPS batteries during one grid fault (NERC 2025–2026 large-load alerts).', '约' + fmt(gi.lossMW, 0) + ' MW的电压敏感负荷可能在一次电网故障中同时转入UPS电池（NERC 2025–2026大负荷警示）。', 'Agree ride-through settings and staged re-transfer with PLN; include it in the grid impact study.', '与PLN约定穿越设定及分级回切；纳入电网影响研究。');
       if (gi.scr < 20) add(gi.scr < 10 ? 'H' : 'M', 'Low short-circuit ratio at ' + hv.name + ' (Isc/IL ≈ ' + fmt(gi.scr, 0) + '): losing the whole load at once would shift the voltage by ≈ ' + fmt(gi.dvLoss, 1) + ' %, and the strictest harmonic limits apply.', hv.name + '短路比偏低（Isc/IL约' + fmt(gi.scr, 0) + '）：全部负荷同时失去将使电压变化约' + fmt(gi.dvLoss, 1) + '%，并适用最严格的谐波限值。', 'Connect at a higher voltage or to a stronger PLN substation; re-transfer the load in blocks ≤ ' + fmt(gi.blk3, 0) + ' MVA; dynamic studies in the grid impact study.', '提高接入电压或接入更强的PLN变电站；负荷分块回切（每块≤' + fmt(gi.blk3, 0) + ' MVA）；在电网影响研究中开展动态研究。');
     }
-    if (hv.intl && hv.avail === 4) add('M', 'Connection to the private BIC 230 kV grid (not PLN): supply contract, tariff and reliability are set by the grid owner; the isolated 3 × 350 MW system needs load shedding for a unit trip and its loss of two units can collapse the grid (BIC grid impact study, Jan 2026).', '接入私营BIC 230 kV电网（非PLN）：供电合同、电价及可靠性由电网业主确定；该3×350 MW孤立电网机组跳闸需切负荷，两台机组失去可能导致电网崩溃（BIC电网影响研究，2026年1月）。', 'Agree supply security (reserve, load shedding, ride-through) with BIC; keep generator autonomy and BESS as for a weak grid.', '与BIC约定供电保障（备用、切负荷、穿越）；按弱电网配置发电机自持及储能。');
-    else if (hv.intl) add('M', '220/230 kV is not a PLN transmission voltage (PLN uses 150, 275 and 500 kV).', '220/230 kV不是PLN输电电压等级（PLN采用150、275、500 kV）。', 'Applies to sites outside Indonesia; in Indonesia use 150, 275 or 500 kV.', '仅适用于印尼以外站点；印尼境内采用150、275或500 kV。');
-    else if (!hv.avail) add('H', hv.name + ' is not available in the ' + gEn + '.', gZh + '无' + hv.name + '电压等级。', 'Use a voltage available in this PLN system (recommended ' + kvName(hv.rule) + ').', '采用该PLN电网现有电压等级（建议' + kvName(hv.rule) + '）。');
-    else if (hv.avail === 3) add('M', hv.name + ' in the ' + gEn + ' is planned (RUPTL), not yet in service — timing risk.', gZh + '的' + hv.name + '为规划（RUPTL）尚未投运——存在时间风险。', 'Confirm the RUPTL schedule with PLN; phase the campus or connect early phases at a lower voltage.', '与PLN确认RUPTL进度；园区分期或早期以较低电压接入。');
+    if(hv.intl)add('M',hv.asm.en,hv.asm.zh,'Verify the supply agreement, utility protection requirements, tariff and fault data for the selected jurisdiction.','核实当地供电协议、继保要求、电价与短路数据。');
+    else if(!hv.avail)add('H',hv.asm.en,hv.asm.zh,'Confirm the connection with the utility.','请与电网方核实接入条件。');
+    else if(hv.avail===3)add('M',hv.name+' is an expansion scenario for '+gEn+'.',gZh+'的'+hv.name+'按扩建方案考虑。','Confirm the connection programme before committing to a schedule.','确定工期前核实接入进度。');
     else if (hv.avail === 2) add('L', hv.name + ' is limited / legacy in the ' + gEn + '.', gZh + '的' + hv.name + '为有限/存量网络。', 'Confirm available capacity and the nearest substation with PLN.', '与PLN确认可用容量及最近变电站。');
     if (R.grid && R.grid.rel !== 'high') add('M', 'Grid reliability in ' + R.L.provEn + ' (' + R.grid.en + ') is lower than JAMALI.', R.L.provZh + '电网（' + R.grid.zh + '）可靠性低于JAMALI电网。', 'Longer fuel autonomy, generator run-hours budget and BESS for grid support.', '延长燃油自持、预留发电机运行小时并配置储能支撑电网。');
     if (c.itMW >= 5) add('M', 'Long-lead equipment (transformers, generators, MV switchgear) currently 12–24 months.', '长周期设备（变压器、发电机、中压开关柜）交期12–24个月。', 'Early procurement / reservation agreements and framework contracts.', '提前采购/产能预留及框架合同。');

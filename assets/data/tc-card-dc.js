@@ -23,7 +23,7 @@
   var PWR = { card: 'PWR', label: ['Critical power', '关键供电'] }, CHW = { card: 'CHW', label: ['Chilled-water cooling', '冷冻水风冷'] }, DLC = { card: 'DLC', label: ['Direct liquid cooling', '冷板液冷'] }, FSM = { card: 'FSM', label: ['Fire | security | monitoring', '消防·安防·监控'] };
   var CR = ['cracrah', ['CRAC or CRAH?', 'CRAC还是CRAH？']];
   var UNITS = [
-    U('grid', { id: 'grid', no: '01', rel: [PWR, ['mva', ['From IT load to PLN demand', '从IT负载到PLN需量']]] }),
+    U('grid', { id: 'grid', no: '01', rel: [PWR, ['mva', ['From IT load to grid demand', '从IT负载到电网需量']]] }),
     U('mvsg', { id: 'mvsg', no: '02', rel: [PWR, ['tier', ['Redundancy', '冗余']]] }),
     U('tx', { id: 'tx', no: '03', rel: [PWR, ['tier', ['Redundancy', '冗余']]] }),
     U('lv', { id: 'lv', no: '04', rel: [PWR] }),
@@ -89,18 +89,19 @@
   function powerRow(c) {
     var R = c.R, el = R.el, p = c.p, hv = el.hv, o = '', lvV = el.lvV || 400, li = p.battery === 'LI';
     o += L.ground(20, 282, 1580);
-    o += L.banner(20, 0, 1820, ['① POWER PATH | 供电路径', '① 供电路径 | POWER PATH'], ['PLN → MV switchgear → transformers → LV + ATS ← generators → UPS → busway A + B → racks', 'PLN → 中压开关柜 → 变压器 → 低压+ATS ← 发电机 → UPS → A+B母线 → 机柜'], null, 'tcZone3') + (g.DCSLD ? L.sldBtn(1630, 3) : '');
+    o += L.banner(20, 0, 1820, ['① POWER PATH | 供电路径', '① 供电路径 | POWER PATH'], ['Grid → MV switchgear → transformers → LV + ATS ← generators → UPS → busway A + B → racks', '电网 → 中压开关柜 → 变压器 → 低压+ATS ← 发电机 → UPS → A+B母线 → 机柜'], null, 'tcZone3') + (g.DCSLD ? L.sldBtn(1630, 3) : '');
     /* cable route under the equipment */
     o += L.fl('grid mvsg', L.pipe('M168 236H292', 'mv', 7)) + L.fl('mvsg tx', L.pipe('M462 236H532', 'mv', 7)) + L.fl('tx lv', L.pipe('M722 236H792', 'lv', 7)) + L.fl('gen lv', L.pipe('M1012 236H952', 'gen', 7, true, true));
     o += L.fl('lv ups', L.pipe('M872 270V276H1300V254', 'lv', 6)) + L.fl('ups hall', L.pipe('M1520 150H1560V330', 'lv', 7) + L.pipe('M1520 196H1584V330', '#3F8FD0', 7));
     o += L.fl('gen fuel', L.thin('M1100 268V250', 'fuel', 3, '4 4'));
-    o += '<path d="M40 120Q86 136 128 160M96 120Q116 132 144 160M68 104Q100 126 156 160" fill="none" stroke="#D58A12" stroke-width="1.6"/>';
+    if(hv.kv!==230)o += '<path d="M40 120Q86 136 128 160M96 120Q116 132 144 160M68 104Q100 126 156 160" fill="none" stroke="#D58A12" stroke-width="1.6"/>';
     /* equipment */
-    var gr = L.pylon(70, 270, 176) + L.powerTx(108, 270, 1.02);
-    o += L.hot('grid', ['PLN grid', 'PLN电网'], 20, 36, 160, 246, gr + L.label(100, 66, '01', ['PLN grid', 'PLN电网'], hv.name + ' | ' + hv.circ + ' ' + t(['circuit(s)', '回'])), [hv.name + ' | ' + F(el.mva, 1) + ' MVA | PCC ≈ ' + F(hv.pccIk, 1) + ' kA', hv.name + ' | ' + F(el.mva, 1) + ' MVA | 接入点约' + F(hv.pccIk, 1) + ' kA']);
+    var gr = (hv.kv===230?L.pipe('M30 260H82V219H135','mv',6):L.pylon(70,270,176))+
+      (hv.kv===20?L.building(101,207,72,63,'#5D6280')+L.text(137,252,'20 kV','tc-lt',' text-anchor="middle"'):L.powerTx(108,270,1.02));
+    o += L.hot('grid', ['Grid intake', '电网接入'], 20, 36, 160, 246, gr + L.label(100, 66, '01', ['Grid intake', '电网接入'], hv.name + ' | ' + hv.circ + ' ' + t(['circuit(s)', '回'])), [hv.name + ' | ' + F(el.mva, 1) + ' MVA | PCC ≈ ' + F(hv.pccIk, 1) + ' kA', hv.name + ' | ' + F(el.mva, 1) + ' MVA | 接入点约' + F(hv.pccIk, 1) + ' kA']);
     o += L.hot('mvsg', ['MV switchgear', '中压开关柜'], 290, 36, 174, 246, L.switchgear(300, 118, 5, 156, 134) + L.label(377, 66, '02', ['MV switchgear', '中压开关柜'], [hv.mv.boards + ' × 24 kV | ' + hv.mv.ik + ' kA', hv.mv.boards + '段24 kV | ' + hv.mv.ik + ' kA']), [hv.mv.boards + ' sections, bus sections normally open', hv.mv.boards + '段，分段常开']);
     o += L.hot('tx', ['MV/LV transformers', '中/低压变压器'], 530, 36, 194, 246, L.dryTx(540, 128, 84, 124) + L.dryTx(632, 128, 84, 124) + L.label(627, 66, '03', ['Transformers', '变压器'], el.txTotal + ' × ' + F(el.txSize) + ' kVA'), [el.txLabel + ' | cast resin | uk ' + el.lv.uk + ' %', el.txLabel + ' | 干式 | uk ' + el.lv.uk + ' %']);
-    o += L.hot('lv', ['LV switchboards + ATS', '低压配电柜+ATS'], 790, 36, 164, 246, L.lvBoard(798, 118, 4, 148, 134) + L.label(872, 66, '04', ['LV + ATS', '低压+ATS'], [lvV + ' V | ' + F(el.lv.acb) + ' A', lvV + ' V | ' + F(el.lv.acb) + ' A']), [el.txTotal + ' line-ups | ' + el.lv.icw + ' kA | ATS PLN ↔ generator', el.txTotal + '组 | ' + el.lv.icw + ' kA | ATS市电↔发电机']);
+    o += L.hot('lv', ['LV switchboards + ATS', '低压配电柜+ATS'], 790, 36, 164, 246, L.lvBoard(798, 118, 4, 148, 134) + L.label(872, 66, '04', ['LV + ATS', '低压+ATS'], [lvV + ' V | ' + F(el.lv.acb) + ' A', lvV + ' V | ' + F(el.lv.acb) + ' A']), [el.txTotal + ' line-ups | ' + el.lv.icw + ' kA | ATS grid ↔ generator', el.txTotal + '组 | ' + el.lv.icw + ' kA | ATS市电↔发电机']);
     o += L.hot('gen', ['Generators', '发电机'], 1010, 36, 236, 212, L.genset(1018, 132, 220, 96) + L.label(1128, 66, '05', ['Generators', '发电机'], el.genTotal + ' × ' + F(el.genSize) + ' kWe'), [el.genLabel + ' | ' + c.p.fuelH + ' h fuel | start ≈ 10 s', el.genLabel + ' | 燃油' + c.p.fuelH + ' h | 启动约10 s']);
     o += L.hot('fuel', ['Fuel system', '燃油系统'], 1014, 246, 232, 34, L.fuelTank(1024, 248, 150, 24) + L.text(1182, 266, ['A | fuel', 'A | 燃油'], 'tc-lc'), [F(el.fuelL / 1000) + ' m³ in ' + el.tanks + ' tanks', F(el.fuelL / 1000) + ' m³，' + el.tanks + '个储罐']);
     o += L.hot('ups', ['UPS & batteries', 'UPS与电池'], 1290, 36, 236, 246, L.upsCab(1298, 118, 3, 110, 134) + L.battRack(1414, 128, 3, 104, 124, li) + L.label(1408, 66, '06', ['UPS & batteries', 'UPS与电池'], el.upsTotal + ' × ' + F(el.upsSize) + ' kW'), [el.upsLabel + ' | ' + F(el.battKWh) + ' kWh ' + (li ? 'Li-ion' : 'VRLA') + ' | ' + c.p.upsMin + ' min', el.upsLabel + ' | ' + F(el.battKWh) + ' kWh ' + (li ? '锂电' : '铅酸') + ' | ' + c.p.upsMin + ' min']);
@@ -235,11 +236,11 @@
   function steps(c) {
     var R = c.R, el = R.el, hv = el.hv, me = R.me, cap = R.cap, co = coolOf(c), cp = co.cp, model = me.model || {}, fs = R.fs, lvV = el.lvV || 400;
     var s = [
-      { k: ['grid'], t: ['PLN supply', 'PLN供电'], d: ['PLN delivers <b>' + F(el.mva, 1) + ' MVA</b> at <b>' + hv.name + '</b> over ' + hv.circ + ' circuit(s): the IT load plus cooling on the design day, UPS losses and the building (' + F(el.demandKW) + ' kW at PUE ' + F(R.eff.puePeak, 2) + ').', 'PLN以<b>' + hv.name + '</b>经' + hv.circ + '回线路供电<b>' + F(el.mva, 1) + ' MVA</b>：设计日IT负载加制冷、UPS损耗及建筑（' + F(el.demandKW) + ' kW，PUE ' + F(R.eff.puePeak, 2) + '）。'] },
-      { k: ['mvsg'], t: ['MV switchgear', '中压开关柜'], d: ['The 20 kV switchgear (' + hv.mv.boards + ' sections, ' + F(hv.mv.busA) + ' A, ' + hv.mv.ik + ' kA) splits the supply; bus sections stay normally open so a fault never takes both halves.', '20 kV开关柜（' + hv.mv.boards + '段，' + F(hv.mv.busA) + ' A，' + hv.mv.ik + ' kA）分配电力；分段常开，故障不会同时影响两半母线。'] },
+      { k: ['grid'], t: ['Grid supply', '电网供电'], d: ['The selected intake supplies <b>' + F(el.mva, 1) + ' MVA</b> at <b>' + hv.name + '</b> over ' + hv.circ + ' circuit(s): the IT load plus cooling on the design day, UPS losses and the building (' + F(el.demandKW) + ' kW at PUE ' + F(R.eff.puePeak, 2) + ').', '电网以<b>' + hv.name + '</b>经' + hv.circ + '回线路供电<b>' + F(el.mva, 1) + ' MVA</b>：设计日IT负载加制冷、UPS损耗及建筑（' + F(el.demandKW) + ' kW，PUE ' + F(R.eff.puePeak, 2) + '）。'] },
+      { k: ['mvsg'], t: ['MV switchgear', '中压开关柜'], d: ['The 20 kV switchgear (' + hv.mv.boards + ' sections, ' + F(hv.mv.busA) + ' A, ' + hv.mv.ik + ' kA) splits the supply; normally open ties can limit fault propagation when protection is coordinated.', '20 kV开关柜（' + hv.mv.boards + '段，' + F(hv.mv.busA) + ' A，' + hv.mv.ik + ' kA）分配电力；常开母联与正确的保护配合有助于限制故障范围。'] },
       { k: ['tx'], t: ['Transformers', '变压器'], d: ['<b>' + el.txTotal + ' × ' + F(el.txSize) + ' kVA</b> cast-resin transformers step 20 kV down to ' + lvV + ' V, in identical blocks ' + el.txLabel + ' — one transformer can fail without losing a switchboard.', '<b>' + el.txTotal + ' × ' + F(el.txSize) + ' kVA</b>干式变压器将20 kV降至' + lvV + ' V，按相同模块' + el.txLabel + '配置——任一台故障不失去配电柜。'] },
-      { k: ['lv'], t: ['LV switchboards + ATS', '低压配电+ATS'], d: ['Each transformer feeds one LV main switchboard (' + F(el.lv.acb) + ' A ACB, ' + el.lv.icw + ' kA); its automatic transfer switch chooses PLN or the generators.', '每台变压器供一面低压总柜（' + F(el.lv.acb) + ' A框架断路器，' + el.lv.icw + ' kA）；其自动转换开关在市电与发电机间切换。'] },
-      { k: ['gen', 'fuel'], t: ['Generators take over', '发电机接管'], d: ['On a PLN outage <b>' + el.genTotal + ' × ' + F(el.genSize) + ' kWe</b> generators (' + el.genLabel + ') start in ≈ 10 s and take the load in ≈ 15 s; ' + F(el.fuelL / 1000) + ' m³ of diesel give ' + c.p.fuelH + ' h.', 'PLN停电时<b>' + el.genTotal + ' × ' + F(el.genSize) + ' kWe</b>发电机（' + el.genLabel + '）约10 s启动、约15 s带载；' + F(el.fuelL / 1000) + ' m³柴油可运行' + c.p.fuelH + ' h。'] },
+      { k: ['lv'], t: ['LV switchboards + ATS', '低压配电+ATS'], d: ['Each transformer feeds one LV main switchboard (' + F(el.lv.acb) + ' A ACB, ' + el.lv.icw + ' kA); its automatic transfer switch selects the utility or the generators.', '每台变压器供一面低压总柜（' + F(el.lv.acb) + ' A框架断路器，' + el.lv.icw + ' kA）；其自动转换开关在市电与发电机间切换。'] },
+      { k: ['gen', 'fuel'], t: ['Generators take over', '发电机接管'], d: ['In the outage example <b>' + el.genTotal + ' × ' + F(el.genSize) + ' kWe</b> generators (' + el.genLabel + ') start in ≈ 10 s and take the load in ≈ 15 s; ' + F(el.fuelL / 1000) + ' m³ of diesel give ' + c.p.fuelH + ' h.', 'PLN停电时<b>' + el.genTotal + ' × ' + F(el.genSize) + ' kWe</b>发电机（' + el.genLabel + '）约10 s启动、约15 s带载；' + F(el.fuelL / 1000) + ' m³柴油可运行' + c.p.fuelH + ' h。'] },
       { k: ['ups'], t: ['UPS bridges the gap', 'UPS桥接断电'], d: ['<b>' + el.upsTotal + ' × ' + F(el.upsSize) + ' kW</b> UPS (' + el.upsLabel + ') with ' + F(el.battKWh) + ' kWh of batteries carry the IT for ' + c.p.upsMin + ' min — far longer than the generator start — on separate A and B paths.', '<b>' + el.upsTotal + ' × ' + F(el.upsSize) + ' kW</b> UPS（' + el.upsLabel + '）配' + F(el.battKWh) + ' kWh电池，A、B两路分别供电，可支撑IT ' + c.p.upsMin + ' min——远长于发电机启动时间。'] },
       { k: ['hall', 'ups'], t: ['Power to the racks', '电力到达机柜'], d: ['Busway A and B (' + el.bwA + ' A per row) feed <b>' + F(cap.racks) + ' racks</b> averaging ' + F(cap.avgDens, 1) + ' kW; dual-corded servers draw from both, so one path can be maintained.', 'A、B母线（每排' + el.bwA + ' A）向<b>' + F(cap.racks) + '个机柜</b>供电，平均' + F(cap.avgDens, 1) + ' kW；双电源服务器取自两路，一路可检修。'] },
       { k: ['hall', co.key], t: ['Heat leaves by air', '热量随空气排出'], d: ['Servers draw <b>' + co.supply + ' °C</b> air from the cold aisle and exhaust it ' + cp.airDT + ' K warmer (' + F(co.ret) + ' °C) into the contained hot aisle; ' + F(co.airflow) + ' m³/h return over the ceiling to the ' + co.type + ' units.', '服务器从冷通道吸入<b>' + co.supply + ' °C</b>空气，温升' + cp.airDT + ' K（' + F(co.ret) + ' °C）排入封闭热通道；' + F(co.airflow) + ' m³/h经吊顶回到' + co.type + '末端。'] }
@@ -264,7 +265,7 @@
   }
   function principleSvg(c) {
     var e = c.R.eff, tot = 1 + e.mech + e.elec + e.misc, sc = 210 / tot, x = 110, o = '<svg viewBox="0 0 340 186" role="img" aria-label="PUE">';
-    o += L.R(10, 26, 76, 40, '#E39B1B', ' rx="10"') + L.text(48, 51, 'PLN', 'tc-lw', ' text-anchor="middle" style="font-size:14px"') + L.arrowHead(106, 46, 'r', '#E39B1B', 9) + '<path d="M86 46H98" stroke="#E39B1B" stroke-width="4"/>';
+    o += L.R(10, 26, 76, 40, '#E39B1B', ' rx="10"') + L.text(48, 51, ['Grid','电网'], 'tc-lw', ' text-anchor="middle" style="font-size:14px"') + L.arrowHead(106, 46, 'r', '#E39B1B', 9) + '<path d="M86 46H98" stroke="#E39B1B" stroke-width="4"/>';
     [[1, '#3F3CBB'], [e.mech, '#0EA5C6'], [e.elec, '#E39B1B'], [e.misc, '#5D6280']].forEach(function (p) { o += L.R(x, 28, p[0] * sc, 36, p[1]); x += p[0] * sc; });
     o += L.text(110 + 105 * (1 / tot) * 2 / 2, 51, 'IT 1.00', 'tc-lw', ' text-anchor="middle"') + L.text(326, 82, 'PUE ' + F(e.pue, 2), 'tc-lt', ' text-anchor="end" style="font-size:14px"');
     o += L.rack(28, 100, 46, 70, { blink: true }) + '<path d="M84 128c10-8 20 8 30 0s20 8 30 0s20 8 30 0" fill="none" stroke="#E5534B" stroke-width="3"/>' + L.arrowHead(186, 128, 'r', '#E5534B', 8);
@@ -279,7 +280,7 @@
       L.kpis([['pue', F(R.eff.pue, 2), '', ['Annual PUE', '年均PUE'], ['facility ÷ IT energy', '设施能耗÷IT能耗']],
         ['tier', 'Tier ' + roman, '', ['Design target','设计目标'], ['Topology only','仅拓扑目标']],
         ['dens', F(R.cap.avgDens, 1), 'kW', ['Average rack', '平均机柜'], [F(R.cap.racks) + ' racks', F(R.cap.racks) + '个机柜']],
-        ['mva', F(R.el.mva, 1), 'MVA', ['PLN demand', 'PLN需量'], R.el.hv.kv > 20 ? [R.el.hv.name + ' connection', R.el.hv.name + '接入'] : [R.el.hv.circ + ' × 20 kV feeders', R.el.hv.circ + '路20 kV馈线']]]);
+        ['mva', F(R.el.mva, 1), 'MVA', ['Grid demand', '电网需量'], R.el.hv.kv > 20 ? [R.el.hv.name + ' connection', R.el.hv.name + '接入'] : [R.el.hv.circ + ' × 20 kV feeders', R.el.hv.circ + '路20 kV馈线']]]);
   }
   function bottom(c) {
     var R = c.R, e = R.eff, sp = R.sp, h = '';
@@ -378,8 +379,8 @@
     steps: steps,
     stage: function (c) {
       var R = c.R, co = coolOf(c);
-      card.tag = ['A <b>' + F(R.cap.itMW, 1) + ' MW</b> IT facility in ' + R.L.en + ' turns <b>' + F(R.el.mva, 1) + ' MVA</b> of PLN power into always-on compute; the heat leaves through <b>' + co.type + '</b> units (' + t(co.what) + ') — PUE <b>' + F(R.eff.pue, 2) + '</b>.',
-        '位于' + R.L.zh + '的<b>' + F(R.cap.itMW, 1) + ' MW</b> IT设施将<b>' + F(R.el.mva, 1) + ' MVA</b> PLN电力转化为不间断算力；热量经<b>' + co.type + '</b>末端（' + co.what[1] + '）排出——PUE <b>' + F(R.eff.pue, 2) + '</b>。'];
+      card.tag=['<b>'+F(R.cap.itMW,1)+' MW</b> IT • '+R.L.en+' • <b>'+F(R.el.mva,1)+' MVA</b> at '+R.el.hv.name+' • '+co.type+' • modelled PUE <b>'+F(R.eff.pue,2)+'</b>',
+        '<b>'+F(R.cap.itMW,1)+' MW</b> IT • '+R.L.zh+' • '+R.el.hv.name+'进线 <b>'+F(R.el.mva,1)+' MVA</b> • '+co.type+' • 估算PUE <b>'+F(R.eff.pue,2)+'</b>'];
       return L.header(card) + pfd(c) + right(c) + bottom(c) +
         L.footer(['Indicative planning values for the selected design basis; detailed design follows site surveys, PLN studies and quotations.', '所选设计基准的规划参考值；详细设计须依据场地勘察、PLN研究及报价。'], [['basis', L.UI.basis], ['gloss', L.UI.gloss]]);
     },

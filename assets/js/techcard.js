@@ -682,11 +682,13 @@
   }
   /* connected-design model shared with the knowledge-document generators (assets/js/connect.js) */
   var CN = g.DCConnect, applyChg = CN.applyChg, metrics = CN.metrics, designParams = CN.params;
-  var BASE = {};
+  // A study link only changes this view. It does not edit the project or the user's stored simulation overrides.
+  var BASE = {}, intakeLink=0, visitIntake=false;
   function baseline(str) { if (!BASE[str]) { if (Object.keys(BASE).length > 24) BASE = {}; BASE[str] = P.resolve(JSON.parse(str)); } return BASE[str]; }
   function resolveWith(str, chg) { return chg && Object.keys(chg).length ? P.resolve(applyChg(JSON.parse(str), chg)) : baseline(str); }
   function buildCtx(card) {
     var key = ST.basis._all || card.basis, bi = basisInput(card, key), str = JSON.stringify(bi.input), chg = ST.chg[key] || {}, fell = false, ckey = key;
+    if(intakeLink)chg=Object.assign({},chg,{hvKV:intakeLink});
     var x = resolveWith(str, chg);
     if (card.basisOk && !card.basisOk(x)) {
       fell = true; ckey = card.basis; var r = E.find(DB.references, card.basis); bi = { input: r.input, name: r.id + ' | ' + t([r.en, r.zh]) }; str = JSON.stringify(r.input);
@@ -749,6 +751,17 @@
     if (g.DCApp && g.DCApp.activeName && g.DCApp.activeName()) opts = '<option value="ACTIVE"' + (cur === 'ACTIVE' ? ' selected' : '') + '>' + e(t(['Active project', '当前项目']) + ': ' + g.DCApp.activeName()) + '</option>' + opts;
     return '<select data-basis aria-label="' + te(UI.basis) + '">' + opts + '</select>';
   }
+  function intakeControl(ctx) {
+    var hv=ctx.R.el&&ctx.R.el.hv;
+    if(!hv)return '';
+    var changed=ctx.chg&&ctx.chg.hvKV,base=ctx.c0?ctx.c0.R.el.hv.kv:hv.kv;
+    var title=te(['Study a different intake in the simulation. Saved assessments are unchanged.','在模拟中比较不同进线方案。已保存的评估不受影响。']);
+    return '<div class="tc-intake" title="'+title+'"><label>'+te(['Intake','进线'])+
+      '<select data-station-kv><option value="base">'+te(['Design','设计'])+' · '+base+' kV</option>'+
+      [20,70,150,230,275,500].map(function(k){return '<option value="'+k+'"'+(+changed===k?' selected':'')+'>'+k+' kV'+
+        (k===230?te([' · international',' · 国际']):'')+'</option>';}).join('')+
+      '</select></label><button type="button" data-inspect-grid>'+te(['Visit substation','查看变电站'])+'</button></div>';
+  }
   var BTN_EXPAND = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
   var BTN_ROT = '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>';
   var BTN_X = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -757,6 +770,7 @@
   var PREV_X = null, DIFF = null, LAST_SRC = null;
   /* apply one design change (engine key → value; null removes it), re-run every system and keep the reader's place */
   function commit(ek, v, src, extra) {
+    if(ek==='hvKV')intakeLink=0;
     var key = CTX.ckey, c = ST.chg[key] || (ST.chg[key] = {});
     if (v === null || v === undefined) delete c[ek];
     else { c[ek] = v; if (ek === 'itMW') delete c.racks; if (ek === 'racks') delete c.itMW; }
@@ -786,7 +800,7 @@
     SLD_T = setTimeout(function () { try { g.DCSLD.update(host, x, o); } catch (er) { console.error(er); host.textContent = String(er); } }, host.__sld ? 120 : 0);
   }
   function scrollSld() { var sec = VIEW && VIEW.querySelector('.tc-sld'); if (!sec) return; if (ST.focus) setFocus(false); if (SLD_DIRTY) renderSld(); setTimeout(function () { try { sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (x) { sec.scrollIntoView(); } sec.classList.remove('flash'); void sec.offsetWidth; sec.classList.add('flash'); }, 60); }
-  function resetAll() { var key = CTX.ckey; delete ST.chg[key]; delete ST.loc[key]; PREV_X = CTX.x; LAST_SRC = '*'; save(); rerender(); }
+  function resetAll() { intakeLink=0;var key = CTX.ckey; delete ST.chg[key]; delete ST.loc[key]; PREV_X = CTX.x; LAST_SRC = '*'; save(); rerender(); }
   function hotTexts() { var m = {}; if (VIEW) Array.prototype.forEach.call(VIEW.querySelectorAll('.tc-stage [data-tco]'), function (el, i) { m[el.getAttribute('data-tco') + '#' + i] = el.textContent; }); return m; }
   function rerender() {
     var ov = VIEW.querySelector('.tc-ov'), sc = ov && !ov.hidden ? ov.scrollTop : 0, old = hotTexts();
@@ -847,7 +861,12 @@
         ['Viking • '+t(['Pre-action','预作用']),'https://www.vikinggroupinc.com/sites/default/files/documents/Preaction%20System%20Manual.pdf#page=18'],
         ['Hitachi Energy • '+t(['Bay equipment','间隔设备']),'https://www.hitachienergy.com/products-and-solutions/high-voltage-switchgear-and-breakers/hybrid-switchgear/hybrid-modules-for-72-5-420-kv/pass-m0s-for-245-kv']
       ];
-      VIEW.querySelector('.tc-head').insertAdjacentHTML('beforeend','<div class="tc-study-links">'+
+      var grid=g.DCStation,selected=grid&&grid.get(CTX.R.el.hv.kv);
+      if(selected)selected.refs.concat(['induction','tariff']).forEach(function(key){
+        var src=grid.sources[key];
+        if(src&&src[1]&&!sources.some(function(s){return s[1]===src[1];}))sources.push(src);
+      });
+      VIEW.querySelector('.tc-head').insertAdjacentHTML('beforeend','<div class="tc-study-links">'+intakeControl(CTX)+
         (jc ? '<a href="#assess/ref/R31">'+te(['PDG JC2 · operator data','PDG JC2 · 运营商资料'])+' ↗</a>' :
           '<a href="#sim/DC/A12">'+te(['JC2 · 22 MW study','JC2 · 22 MW研究'])+'</a>')+
         '<a href="#sim/DC/A07">'+te(['Two buildings','双楼栋'])+'</a><a href="#sim/DLC/A08">'+te(['Liquid cooling','液冷'])+'</a>'+
@@ -855,6 +874,7 @@
         te(jc?['PDG JC2 · Published facts and model assumptions','PDG JC2 · 公开资料与模型假设']:['3D reference facilities and technical sources','三维参考项目与技术资料'])+
         '</summary><p>'+te(['A12 uses JC2 in Bekasi as a reference. PDG reports 22 MW of IT capacity, water-cooled chillers, 48 hours of fuel, two meet-me rooms and four cable entrances. This study simplifies the entrances to two routes. Room plans, equipment counts, rack mix and operational sequences are illustrative. Changes to the basis affect the model only.','A12参考勿加泗JC2。PDG公布的IT容量为22 MW，采用水冷冷机、48小时储油、两个互联室及四个光缆入口。本模拟简化为两条路径，房间布局、设备数量、机柜组合及运行流程均为示意。基准调整仅影响模型。'])+
         '</p><p>'+te(['The purple and pink paths show traffic in opposite directions on physical fibre links. Moving pulses illustrate direction. Speeds, temperatures and clearances require project-specific checks.','紫色与粉色路径表示物理光纤上的双向通信。动态光点仅表示方向。流速、温度及净距须按具体项目核实。'])+'</p>'+
+        '<p>'+te(['The intake is a planning example. At 230 kV the model uses an international cable-fed GIS. At 500 kV the campus example uses 500/150 kV and 150/20 kV stages. The separate reference design uses 500/220/20 kV. Traces on metal housings show energy direction. Winding bands group many turns.','进线为规划示例。230 kV采用国际电缆进线GIS，500 kV园区示例分500/150 kV与150/20 kV两级，独立参考设计采用500/220/20 kV。金属外壳上的流线表示能量方向，每条绕组色带代表多匝。'])+'</p>'+
         sources.map(function(s){return '<a href="'+s[1]+'" target="_blank" rel="noopener">'+e(s[0])+' ↗</a>';}).join('')+'</details></div>');
     }
     var wrapEl = VIEW.querySelector('.tc-wrap'), stEl = VIEW.querySelector('.tc-stage');
@@ -869,6 +889,12 @@
     fit(); motion(); flowRender();
     renderSld();
     if (ST.open) openPanel(ST.open, true); else syncHash();
+    openLinkedIntake();
+  }
+  function openLinkedIntake(){
+    if(!visitIntake||!visible||!is3d())return;
+    visitIntake=false;
+    g.DC3D.inspectStation();
   }
   var DEFS_ADDED = false, FALLFIX = null;
   /* 3D model of the facility (assets/js/sim3d.js) or the 2D process drawing; the 3D model is the default where WebGL works */
@@ -1152,15 +1178,20 @@
   function syncHash() {
     if (!visible) return;
     var study = ST.basis._all;
-    var h = '#sim/' + ST.card + (study && archList().some(function(a){return a.id===study;}) ? '/' + study : '') + (ST.open ? '/' + ST.open : '');
+    var h = '#sim/' + ST.card + (study && (study==='ACTIVE'||archList().some(function(a){return a.id===study;})) ? '/' + study : '') + (ST.open ? '/' + ST.open : intakeLink ? '/grid-'+intakeLink : '');
     if (location.hash !== h) try { history.replaceState(null, '', h); } catch (x) { }
   }
   function route(parts) {
     parts = parts || [];
     if (parts[0] && cardById(parts[0]).id === parts[0]) ST.card = parts[0];
-    var study = archList().some(function(a){return a.id===parts[1];});
+    var study = archList().some(function(a){return a.id===parts[1];})||parts[1]==='ACTIVE'&&g.DCApp&&g.DCApp.activeName();
+    if(parts[1]==='ACTIVE'&&!study){parts=parts.slice();parts[1]='A05';study=true;}
     if (study) ST.basis = { _all: parts[1] };
     ST.open = parts[study ? 2 : 1] || null;
+    var entry=/^grid-(20|70|150|230|275|500)$/.exec(ST.open||'');
+    intakeLink=entry?+entry[1]:0;
+    visitIntake=!!intakeLink;
+    if(visitIntake){ST.open=null;ST.view='3d';}
   }
 
   /* events */
@@ -1169,6 +1200,7 @@
     el.addEventListener('click', function (ev) {
       var tg = ev.target;
       if (tg.closest('[data-lang-btn]')) { var nl = lang() === 'en' ? 'zh' : 'en'; if (g.DCApp && g.DCApp.setLang) g.DCApp.setLang(nl); else { g.I18N.set(nl); render(); } return; }
+      if(tg.closest('[data-inspect-grid]')){g.DC3D.inspectStation();return;}
       var cb = tg.closest('[data-card]'); if (cb) { var cid = cb.getAttribute('data-card'); if (ST.open) closePanel(); ST.card = cid; ST.open = null; save(); render(); return; }
       if (tg.closest('[data-expand]')) { setFocus(true); return; }
       if (tg.closest('[data-unexpand]')) { setFocus(false); return; }
@@ -1190,7 +1222,12 @@
     });
     el.addEventListener('change', function (ev) {
       if(ev.target.matches('[data-process-step]')){flowPlay(false,true);flowSet(+ev.target.value);return;}
-      if (ev.target.matches('[data-basis]')) { ST.basis = { _all: ev.target.value }; save(); render(); return; }
+      if(ev.target.matches('[data-station-kv]')){
+        commit('hvKV',ev.target.value==='base'?null:+ev.target.value,'basis');
+        g.DC3D.inspectStation();
+        return;
+      }
+      if (ev.target.matches('[data-basis]')) { intakeLink=0; ST.basis = { _all: ev.target.value }; save(); render(); return; }
     });
     if (g.ResizeObserver) try { new ResizeObserver(function () { if (visible && !ST.focus) fit(); }).observe(el); } catch (x) { }
     /* hover: name, values and a hint for every hotspot of the illustration */
@@ -1227,7 +1264,7 @@
     visible = !!on;
     if (!VIEW) return;
     if (!on) { if (ST.open) closePanel(); if (ST.focus) setFocus(false); flowPlay(false, true); }
-    motion(); if (on) { refit(); syncHash(); if (SLD_DIRTY) renderSld(); }
+    motion(); if (on) { refit(); syncHash(); if (SLD_DIRTY) renderSld(); if(visitIntake)requestAnimationFrame(openLinkedIntake); }
   }
 
   var LIB = {

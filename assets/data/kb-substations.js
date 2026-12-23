@@ -14,6 +14,8 @@
     fire:['USBR · FIST 4-1A','https://www.usbr.gov/power/data/fist/FIST_4-1A_%285-2024%29.pdf#page=190'],
     dc:['USBR · FIST 4-1B','https://www.usbr.gov/power/data/fist/FIST_4-1B_%2801-2026%29.pdf#page=49'],
     id:['ESDM · Permen 20/2020','https://jdih.esdm.go.id/dokumen/view?id=2120'],
+    tariff:['Permen ESDM 7/2024 · Art. 3(c–d), pp. 4–5','https://jdih.esdm.go.id/common/dokumen-external/Permen%20ESDM%20No%207%20Tahun%202024.pdf#page=4'],
+    induction:['USBR · Transformer principles','https://www.usbr.gov/tsc/techreferences/mands/mands-pdfs/Trnsfrmr.pdf#page=23'],
     grid:['Grid Code · CCA1 2.3.2–2.3.7, pp. 63–67','https://jdih.esdm.go.id/common/dokumen-external/PM%20ESDM%20No%2020%20Tahun%202020.pdf#page=63'],
     other:['Grid Code · 275/150 kV, p. 469','https://jdih.esdm.go.id/common/dokumen-external/PM%20ESDM%20No%2020%20Tahun%202020.pdf#page=469'],
     pln:['PLN · 70/20 kV, p. 19','https://web.pln.co.id/statics/uploads/2021/10/materi-diseminasi-2021-2030-publik.pdf#page=19'],
@@ -44,7 +46,7 @@
      'Use a metal-enclosed board. Separate the incoming cable and earth switch, vacuum breaker, current sensors, bus VT, metering and feeder panels. A tie can divide supply sections. No upstream HV transformer is counted here.',
      '采用金属封闭开关柜。区分进线电缆与接地开关、真空断路器、电流互感器、母线电压互感器、计量柜及馈线柜。母联可分隔供电段，本级不计上级高压主变。',
      'Coordinate feeder and incomer overcurrent and earth-fault protection. Confirm ownership of the revenue meter, supply capacity and neutral treatment.',
-     '核对进线与馈线过流、接地故障保护的配合，确认结算计量权属、供电容量和中性点接地方式。','mv mvSpec ct id'],
+     '核对进线与馈线过流、接地故障保护的配合，确认结算计量权属、供电容量和中性点接地方式。','mv mvSpec ct id tariff'],
     [70,72.5,'Regional high-voltage intake','地区高压进线','Line bays → 70 kV bus → 70/20 kV → MV bus','进线间隔 → 70 kV母线 → 70/20 kV → 中压母线',
      'PLN planning documents include 70/20 kV. The cited Grid Code table uses 66/20 kV. Obtain the actual nominal voltage, maximum system voltage and transformer ratio before selecting equipment. A compact GIS is shown.',
      'PLN规划资料列有70/20 kV，而引用的电网规范保护表采用66/20 kV。选型前须确认实际标称电压、系统最高电压和变比。图示为紧凑型GIS。',
@@ -54,12 +56,12 @@
      'The campus example uses indoor GIS, a control cubicle at each bay, a coupler or bus section, oil-filled transformers with tap control and separate 20 kV switchboards. The utility study sets the bus arrangement and fault rating.',
      '园区示例采用户内GIS、间隔就地控制柜、母联或分段、带调压装置的油浸式变压器和独立20 kV配电柜。母线接线及故障耐受等级以接入研究为准。',
      'Review line, transformer differential and earth-fault functions, bus zones, GIS breaker failure, revenue metering and telemetry against the applicable regional annex.',
-     '按适用地区附录核对线路保护、变压器差动与接地保护、母线分区、GIS失灵保护、结算计量及遥测。','grid gisMV gisSpec tx'],
+     '按适用地区附录核对线路保护、变压器差动与接地保护、母线分区、GIS失灵保护、结算计量及遥测。','grid gisMV gisSpec tx tariff induction'],
     [230,245,'Private / international study','专用电网或海外方案','230 kV cable → GIS → customer transformer → MV','230 kV电缆 → GIS → 用户变压器 → 中压',
      'SP Group describes approved 230 kV feeder and feeder–transformer connections in Singapore. The downstream 20 kV winding here is a campus assumption. Confirm the network operator and point of supply for an Indonesian private network.',
      '新加坡SP集团列有需批准的230 kV馈线及馈线变压器接线。本模型低压侧20 kV为园区假设。印尼私营电网项目须另行确认电网运营方及供电点。',
      'The Singapore feeder example uses Main 1 and Main 2 differential and distance functions, optical signalling, intertripping and remote interlocks. Agree the local scheme independently.',
-     '新加坡馈线示例采用主一、主二差动与距离保护、光纤信号、联跳和远端闭锁。本地接线须另行确认。','sg gis gisSpec'],
+     '新加坡馈线示例采用主一、主二差动与距离保护、光纤信号、联跳和远端闭锁。本地接线须另行确认。','sg gis gisSpec induction'],
     [275,300,'EHV interconnection','超高压接入','275 kV → 275/150 kV IBT → 150/20 kV → MV','275 kV → 275/150 kV联变 → 150/20 kV → 中压',
      'The model adds an interbus transformer bank and a 150 kV transfer circuit to the campus. Review both ends of that circuit, switchgear classes, station-service supply and oil containment.',
      '模型增加联络变压器组及至园区的150 kV输电回路。核对回路两端间隔、开关设备电压等级、站用电和事故油收集设施。',
@@ -86,19 +88,37 @@
   };
   function kit(kv){var k=[20,70,150,230,275,500].filter(function(v){return v<=Number(kv);}).pop()||20;return KIT[k];}
 
-  /* What each substation contains, by voltage. Columns 20 | 70 | 150 | 230/275 | 500 kV. Typical scope from the cited
+  /* What each substation contains, by voltage. Columns 20 | 70 | 150 | 230 | 275 | 500 kV. Typical scope from the cited
      sources and PLN practice; the Project Assessment shows the values calculated for the design. */
-  var COLS=[20,70,150,275,500];
+  var COLS=[20,70,150,230,275,500];
+  // International example. Cable entry and a 230/20 kV transformer distinguish it from the 275 kV interconnection.
+  var intl230=[
+    ['Private or international network study','专网或国际电网研究'],
+    ['230 kV cable circuits, sealing ends and sheath bonding','230 kV电缆、终端与护层接地'],
+    ['Double bus with coupler in this example','本例采用双母线带母联'],
+    ['245 kV class indoor GIS','245 kV级户内GIS'],
+    ['Size for approved load, fault current and clearing time','按照核准负荷、短路电流和切除时间选型'],
+    ['Interlocked disconnectors and cable earth switches','带联锁的隔离与电缆接地开关'],
+    ['CT and VT cores for separate protection and metering duties','保护与计量分设CT及VT回路'],
+    ['Coordinate cable and GIS surge protection','协调电缆与GIS的过电压保护'],
+    ['Optical protection channels and intertrips','光纤保护通道及联跳'],
+    ['230/20 kV customer transformer in the campus model','园区模型采用230/20 kV用户主变'],
+    ['SP Group example uses Main 1 and Main 2 feeder protection','新加坡SP案例采用主一、主二馈线保护'],
+    ['Station gateway and operator interface','站控网关与操作员界面'],
+    ['Separate trip supplies and charger circuits to be agreed','核对独立跳闸电源和充电回路'],
+    ['Cable entrance, GIS, operator and relay spaces','电缆入口、GIS、站控与继保空间'],
+    ['Cable duct banks, bonding, earthing and transformer oil containment','电缆排管、等电位联结、接地与主变储油设施']
+  ];
   var matrix=[
     ['Role in Indonesia','在印尼的作用',
-     [['PLN medium-voltage service (TM customer)','PLN中压供电（TM用户）'],['Regional HV, mainly legacy Java networks','地区高压，主要为爪哇既有电网'],['Main PLN HV transmission (GI)','PLN主要高压输电（GI）'],['EHV backbone outside Java (230 kV: private or overseas)','爪哇以外超高压骨干（230 kV为专网或海外）'],['Java–Bali EHV backbone (GITET)','爪哇–巴厘超高压骨干（GITET）']],'limits pln plan'],
+     [['PLN medium-voltage service (TM customer)','PLN中压供电（TM用户）'],['Regional HV, mainly legacy Java networks','地区高压，主要为爪哇既有电网'],['Main PLN HV transmission (GI)','PLN主要高压输电（GI）'],['Regional EHV interconnection','区域超高压互联'],['Java–Bali EHV backbone (GITET)','爪哇–巴厘超高压骨干（GITET）']],'limits pln plan'],
     ['Supply into the site','进入场地的供电',
      [['2 × 20 kV cable feeders from a PLN switching substation (Gardu Hubung)','由PLN开闭所（Gardu Hubung）引入2回20 kV电缆'],['2 circuits, overhead or cable','2回，架空或电缆'],['2–4 circuits, usually overhead, twin conductors','2–4回，多为架空，双分裂导线'],['Double-circuit overhead line','同塔双回架空线'],['2–4 overhead circuits, quad-bundle conductors with fibre earth wire (OPGW)','2–4回架空线，四分裂导线及光纤复合地线（OPGW）']],'id grid ref'],
     ['Busbar arrangement','母线接线',
      [['Single bus, two sections + coupler','单母线分段+母联'],['Single bus or sectionalised bus','单母线或单母线分段'],['Double bus + coupler; sectionalised when large','双母线+母联，大型时分段'],['Double bus, or breaker-and-a-half','双母线或一个半断路器'],['Breaker-and-a-half: 3 breakers per diameter','一个半断路器：每串3台断路器']],'grid ref'],
     ['Switchgear','开关设备',
-     [['24 kV metal-enclosed cubicles','24 kV金属封闭开关柜'],['72.5 kV compact GIS (or AIS)','72.5 kV紧凑型GIS（或敞开式）'],['170 kV GIS indoors','170 kV户内GIS'],['245–300 kV GIS','245–300 kV GIS'],['550 kV GIS with gas-insulated lines (GIL) to the gantries','550 kV GIS，经气体绝缘线路（GIL）接至构架']],'mvSpec gisSpec gis gisHV ref'],
-    ['Circuit breakers (typical)','断路器（典型）',
+     [['24 kV metal-enclosed cubicles','24 kV金属封闭开关柜'],['72.5 kV compact GIS (or AIS)','72.5 kV紧凑型GIS（或敞开式）'],['170 kV GIS indoors','170 kV户内GIS'],['300 kV class GIS','300 kV级GIS'],['550 kV GIS with gas-insulated lines (GIL) to the gantries','550 kV GIS，经气体绝缘线路（GIL）接至构架']],'mvSpec gisSpec gis gisHV ref'],
+    ['Circuit breaker examples','断路器示例',
      [['Vacuum, 630–2,500 A, 25 kA','真空，630–2,500 A，25 kA'],['SF6, 1,250–2,500 A, 31.5 kA','SF6，1,250–2,500 A，31.5 kA'],['SF6, 2,000–3,150 A, 40 kA','SF6，2,000–3,150 A，40 kA'],['SF6, 3,150 A, 40–50 kA','SF6，3,150 A，40–50 kA'],['SF6, 4,000 A, 50 kA / 1 s','SF6，4,000 A，50 kA / 1 s']],'cb ref'],
     ['Isolation & earthing','隔离与接地',
      [['Withdrawable truck or switch + earthing switch','手车或开关+接地开关'],['Disconnectors + maintenance earthing switches','隔离开关+检修接地开关'],['Disconnectors + maintenance earthing switches per bay','每间隔隔离开关+检修接地开关'],['Disconnectors, earthing switches; fast earthing on lines','隔离开关、接地开关；线路侧快速接地'],['Disconnectors both sides of each breaker, maintenance and high-speed earthing switches','每台断路器两侧隔离开关，检修及快速接地开关']],'es ref'],
@@ -120,7 +140,12 @@
      [['PLN switching substation building + customer MV room','PLN开闭所建筑+用户中压室'],['GIS room + control room','GIS室+控制室'],['GIS hall with crane + control building','带行车的GIS室+控制楼'],['GIS hall + control building','GIS室+控制楼'],['GIS hall with crane, two-storey control block, genset house, pump house, guard post, hazardous-waste store','带行车的GIS室、两层控制楼、发电机房、水泵房、门卫室、危废库']],'station ref'],
     ['Yard & civil works','场地与土建',
      [['Cable trenches, earthing','电缆沟、接地'],['Gantry, foundations, earthing grid, oil pits','构架、基础、接地网、油坑'],['Gantries, foundations, earthing grid, oil pits and fire walls, cable ducts, roads, drainage, fence','构架、基础、接地网、油坑及防火墙、电缆沟、道路、排水、围栏'],['As 150 kV','同150 kV'],['Gantries ≈ 27 m, CVT, arrester and transformer foundations, earthing grid with rods, oil pits with an oil tank, fire walls, cable ducts, roads, drainage, fences, lighting and CCTV','约27 m构架，CVT、避雷器及变压器基础，带接地极的接地网，事故油池及油罐，防火墙，电缆沟，道路，排水，围栏，照明及监控']],'earth fire station ref']
-  ].map(function(r){return {name:r.slice(0,2),cells:r[2],refs:r[3].split(' ')};});
+  ].map(function(r,i){
+    var data=r[2].slice(),refs=r[3].split(' ');
+    data.splice(3,0,intl230[i]);
+    if(refs.indexOf('sg')<0)refs.push('sg');
+    return {name:r.slice(0,2),cells:data,refs:refs};
+  });
 
   /* The reviewed 500 kV customer GIS substation, abstracted. Training example only: none of these figures is an input to an
      owner's capacity, budget or switch list. */
@@ -143,6 +168,7 @@
   var parts=[
     // id, equipment, applies from kV, names, duty, references and camera stop
     ['entry','EL-15',20,'Incoming connection','进线接口','Trace the cable sealing ends or overhead gantry to the point of connection. Check phasing, route diversity, sheath bonding and the utility boundary.','追踪电缆终端或架空进线构架到接入点，核对相序、路由独立性、护层接地和产权界面。','station ins','grid'],
+    ['cableEnd','EL-15',20,'Cable terminations & screens','电缆终端与屏蔽层','The conductor enters its termination through stress control and insulation. Cable screens follow a separate bonding design. Check earthing, induced voltage and sectionalisation.','导体经过应力控制及绝缘进入电缆终端。屏蔽层按独立接地方案连接，核查接地、感应电压与分段方式。','ins station sg','cableBay'],
     ['surge','EL-29',20,'Surge protection & insulation','过电压保护与绝缘','A surge arrester diverts overvoltage to earth. It is a shunt device. Its location and rating follow insulation coordination.','避雷器并联于带电端和大地之间，泄放过电压。安装位置和额定值由绝缘配合确定。','ins arrest station','entry'],
     ['breaker','EL-30',20,'Circuit breaker · CB','断路器','Breaks rated load and fault current on a protection command. Check interrupting and making duty separately from bus withstand.','接到保护指令后开断额定负荷电流和故障电流。分别校核开断、关合能力和母线耐受能力。','cb','breaker'],
     ['earthSwitch','EL-30',20,'Isolation & earthing · DS / ES','隔离及接地开关','The disconnector isolates a circuit. An interlocked earthing switch grounds an isolated section. A withdrawable MV module may provide isolation by position.','隔离开关隔离回路，联锁接地开关将隔离段接地。中压手车可通过位置实现隔离。','es mvSpec','breaker'],
@@ -155,6 +181,7 @@
     ['fibre','EL-34',70,'OPGW, SDH & teleprotection','光纤地线、SDH及远方保护','Optical fibres in the overhead earth wire end at an ODF. SDH multiplexers carry line differential, distance-scheme and direct transfer-trip signals and SCADA to the dispatch centre.','架空地线中的光纤接至光纤配线架。SDH复用设备传输线路差动、距离保护配合及直接远跳信号，以及至调度中心的SCADA信息。','sas grid ref','relay'],
     ['ibt','EL-25',275,'Interbus bank & HV link','联络变压器及高压联络线','Step down to 150 kV at the EHV station. Large banks are often three single-phase units with a spare unit on site. Separate cable bays at the sending and receiving ends feed the campus transformer bus.','在超高压站降至150 kV。大容量变压器组常由三台单相变压器组成，并在站内设备用相。送端和受端分别设置电缆间隔，向园区主变母线供电。','other plan tx ref','interbus'],
     ['main','EL-25',70,'Main transformer','主变压器','Bushings connect the windings. Radiators carry heat from the oil. Tap control regulates voltage. Monitor oil, winding temperature and mechanical protection.','套管引出绕组，散热器带走油中热量，分接装置调压。监测油、绕组温度及非电量保护。','grid tx','primary'],
+    ['winding','EL-25',70,'Core, windings & cooling','铁芯、绕组与冷却','In the two-winding example, magnetic flux links the primary and secondary. Oil moves heat to radiators. Air carries it away. The drawing groups many turns into each band.','双绕组示例中，磁通耦合一次与二次绕组。绝缘油将热量送至散热器，再由空气带走。每条色带代表多匝。','induction tx','windings'],
     ['neutral','EL-26',70,'MV neutral & fault return','中压中性点与故障回路','Choose a winding neutral or a grounding transformer and resistor where required. Coordinate with the earth-fault study.','根据系统接地方案选用绕组中性点或接地变压器及电阻器，配合接地故障研究。','grid station','primary'],
     ['board','EL-01',20,'MV distribution','中压配电','The protected bus feeds building boards or transformers. Separate incomers, VT panels, ties, risers, outgoing circuits and spares.','受保护母线向楼宇开关柜或变压器供电。区分进线、PT、母联、提升、出线及备用柜。','mvSpec mv','mv'],
     ['control','EL-27',20,'Relays & station automation','保护及站控','Protection IEDs evaluate current and voltage and issue trip commands. A gateway reports measurements, status, alarms and events to operators.','保护装置根据电流和电压发出跳闸指令。网关向运行人员上传测量值、状态、告警及事件。','grid sas sg','relay'],
@@ -167,7 +194,12 @@
     ['yard','EL-35',20,'Fence, roads, lighting & CCTV','围栏、道路、照明及监控','A guarded gate, inner and outer fences, roads for transformer delivery, drainage, area lighting and pole cameras secure and serve the yard.','门卫、内外围栏、可运输变压器的道路、排水、场地照明及立杆摄像机，保障站区安全与运维。','station ref','earthing'],
     ['water','EL-35',150,'Water, drainage & hazardous waste','给排水及危废','A ground water tank and pump house, sub-drainage, a septic tank and a store for hazardous waste such as used oil and batteries complete the station.','地下水池及泵房、地下排水、化粪池以及废油、废电池等危险废物库。','station ref','auxiliary']
   ].map(function(a){return {id:a[0],eq:a[1],min:a[2],name:a.slice(3,5),duty:a.slice(5,7),refs:a[7].split(' '),view:a[8]};});
-  function forKV(kv){return parts.filter(function(p){return p.min<=kv;});}
+  function forKV(kv){
+    return parts.filter(function(p){
+      if(+kv===230&&['trap','fibre'].indexOf(p.id)>=0)return false;
+      return p.min<=kv;
+    });
+  }
 
   // The counts below describe electrical positions. HV circuit terminations,
   // breaker positions and MV panels are deliberately different units.
@@ -196,6 +228,7 @@
   }
   var standards=[
     ['Permen ESDM 20/2020 · Grid Code','ID','Connection studies, network performance and regional annexes. Confirm which system and voltage apply.','接入研究、电网性能及地区附录。核实适用系统及电压。','id'],
+    ['Permen ESDM 7/2024 · Art. 3(c–d)','ID','Tariff categories in the 2024 text. B-3 covers business above 200 kVA at medium or high voltage. Industrial I-3/TM is above 200 and below 30,000 kVA. I-4/TT starts at 30,000 kVA. Confirm the contracted category, current amendments and service voltage with PLN.','2024年条文中的电价类别。B-3适用于超过200 kVA的中压或高压商业用户。工业I-3/TM为超过200且低于30,000 kVA，I-4/TT从30,000 kVA起。请向PLN核实合同类别、最新修订及供电电压。','tariff'],
     ['Permen ESDM 20/2020 · CC 3.2','ID','Java–Madura–Bali Tables 2–3 distinguish normal ranges from maximum voltages. The 66, 150, 275 and 500 kV rows show maxima of 72.5, 170, 300 and 550 kV.','爪哇、马都拉及巴厘地区表2与3区分正常范围及最高电压。66、150、275、500 kV对应最高电压72.5、170、300、550 kV。','limits'],
     ['Permen ESDM 20/2020 · CCA1 2.3','ID','Transformer protection and Table 8 exceptions, bus differential, diameter, breaker failure and remote trip. Check the regional annex and winding connection.','变压器保护及表8例外、母差、串保护、失灵及远跳。须核对地区附录和绕组接线。','grid'],
     ['Kepmen ESDM 188.K/TL.03/MEM.L/2025','ID','Approval of PLN RUPTL 2025–2034. Planning context. Request current point-of-connection availability from PLN.','批准PLN 2025至2034年供电规划。接入点可用性须向PLN另行确认。','rup'],

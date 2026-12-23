@@ -414,7 +414,7 @@
   function schedules(d, P) {
     var el = d.el, hv = d.hv, ht = d.ht, mv = d.mv, gi = d.gi, mp = P.mp, db = el.mvdb, out = [], lv = el.lv, R = P.hvR || {};
     if (P.hvOn) {
-      out.push([T('PLN connection and GIS', 'PLN接入及GIS'), (hv.ibt ? [[hv.kv + ' kV GIS', T('breaker-and-a-half, ' + (hv.bays.diam || '') + ' diameters, ' + F(hv.busA) + ' A, ' + hv.ik + ' kA 1 s, ' + (INS[hv.ur] || ''), '一个半断路器，' + (hv.bays.diam || '') + '串，' + F(hv.busA) + ' A，' + hv.ik + ' kA 1 s，' + (INS[hv.ur] || ''))],
+      out.push([T('Utility connection and GIS', '电网接入及GIS'), (hv.ibt ? [[hv.kv + ' kV GIS', T('breaker-and-a-half, ' + (hv.bays.diam || '') + ' diameters, ' + F(hv.busA) + ' A, ' + hv.ik + ' kA 1 s, ' + (INS[hv.ur] || ''), '一个半断路器，' + (hv.bays.diam || '') + '串，' + F(hv.busA) + ' A，' + hv.ik + ' kA 1 s，' + (INS[hv.ur] || ''))],
           [T(hv.kv + ' kV CT / VT', hv.kv + ' kV互感器'), T('5 cores TPY / TPX / 5P20 / 0.2S per breaker; CVT 0.2 / 3P', '每台断路器5绕组TPY/TPX/5P20/0.2S；CVT 0.2/3P')],
           [T('Interbus transformers', '联络变压器'), hv.ibt.total + ' × ' + F(hv.ibt.mva) + ' MVA ' + hv.ibt.ratio + T(' + Δ tertiary, uk ≈ ', ' + 三角形第三绕组，uk约') + hv.ibt.uk + ' %'],
           ['GITET 150 kV GIS', T('separate site; double busbar; ' + hv.ibt.total + ' IBT bays ' + F(R.ibtA) + ' A (CT ' + R.ibtCT + '), ' + P.nC + ' cable feeder bays ' + F(R.lineA) + ' A, coupler; ' + F(R.gBusA) + ' A, ' + R.ik + ' kA 1 s, ' + INS[170], '独立站址；双母线；' + hv.ibt.total + '个联络变间隔' + F(R.ibtA) + ' A（CT ' + R.ibtCT + '），' + P.nC + '个电缆出线间隔' + F(R.lineA) + ' A，母联；' + F(R.gBusA) + ' A，' + R.ik + ' kA 1 s，' + INS[170])]] :[[T('PLN lines', 'PLN线路'), hv.name + ', ' + hv.circ + T(' circuits (N-1)', '回（N-1）') + (hv.hvCable ? ', ' + hv.hvCable : '')]])
@@ -423,7 +423,7 @@
           [T('Incoming bays', '进线间隔'), F(R.lineA) + ' A; CT ' + R.lineCT + ' 5P40 / 5P40 / 0.2S + 5P40 / 5P40 / 0.5; VT 0.5 / 3P; ' + saOf(R.kv)],
           [T('Transformer bays', '主变间隔'), F(R.txA) + ' A; CT ' + R.txCT + ' 5P30 × 2 + 0.2S']])]);
       out.push([T('HV/MV transformers and 20 kV earthing', '主变及20 kV接地'), [[T('Transformers', '主变压器'), ht.total + ' × ' + F(ht.mva) + (ht.split ? ' MVA, ' : ' MVA ONAF (' + F(ht.onan) + ' ONAN), ') + ht.ratio + ', ' + ht.vg + ', uk ' + ht.uk + (ht.uk2 ? ' / ' + ht.uk2 : '') + ' %' + (ht.split ? T(', LV windings ' + ht.w1 + ' + ' + ht.w2 + ' MVA', '，低压绕组' + ht.w1 + '+' + ht.w2 + ' MVA') : '')],
-        [T('Tap changer / neutral', '调压/中性点'), T('OLTC ± 8 × 1.25 %; HV neutral solidly earthed (PLN)', '有载调压±8×1.25%；高压中性点直接接地（PLN）')], [T('Loading (PLN N-1)', '负载率（PLN N-1）'), T('normal ', '正常') + F(ht.load) + ' %' + (ht.loadOut ? T(', one out ', '，一台退出') + F(ht.loadOut) + ' %' : '')],
+        [T('Tap changer / neutral', '调压/中性点'), T('OLTC range and HV neutral earthing subject to grid study', '调压范围与高压中性点接地须经电网研究确认')], [T('Loading', '负载率'), T('normal ', '正常') + F(ht.load) + ' %' + (ht.loadOut ? T(', one out ', '，一台退出') + F(ht.loadOut) + ' %' : '')],
         [T('20 kV earthing', '20 kV接地'), T('zig-zag earthing TR + NGR 40 Ω, 300 A, 10 s per LV winding (' + ht.total * ht.wind + ')', '每个低压绕组Z型接地变+40 Ω、300 A、10 s电阻（' + ht.total * ht.wind + '套）')], [mp.dyn ? T('SVG (dynamic)', 'SVG动态补偿') : T('Capacitors', '电容器'), gi.capPerTx ? gi.capSteps + T(' per transformer', '（每台主变）') : T('not required (PF ≥ 0.95)', '不需要（功率因数≥0.95）')]]]);
     } else out.push([T('PLN 20 kV supply', 'PLN 20 kV供电'), [[T('Supply', '电源'), hv.circ + T(' PLN 20 kV feeders, ', '路PLN 20 kV馈线，') + T(hv.scheme[0], hv.scheme[1])], [T('Metering', '计量'), T('PLN kWh metering per incomer, CT / VT 0.2S', '每路进线PLN计量，CT/VT 0.2S')], [T('Fault level', '短路电流'), F(hv.pccIk, 1) + ' kA → ' + mv.ik + ' kA']]]);
     out.push([T('20 kV feeder schedule', '20 kV馈线表'), [[T('Incomers', '进线') + ' (' + mp.incomers + ')', F(mv.busA) + ' A VCB; CT 5P20 / 5P20 / 0.5 / 0.2S; 50/51, 51N, 67, 27/59, 81']].concat(mp.feeders.map(function (f) { return [nameOf(f) + (f.k === 'cap' ? ' ' + f.l1 : '') + ' (' + f.n + ')', F(f.a) + ' A VCB' + (f.cable ? '; ' + f.cable : '') + '; ' + (isSVG(f) ? '50/51, 50N/51N, 27/59' : T(PROT[f.k][0], PROT[f.k][1]))]; }))]);
@@ -445,7 +445,7 @@
       [T('UPS / batteries', 'UPS/电池'), el.upsTotal + ' × ' + F(el.upsSize) + ' kW (' + el.upsLabel + '), ' + F(el.battKWh) + ' kWh'], [T('Generators', '发电机'), el.genTotal + ' × ' + F(el.genSize) + ' kWe (' + el.genLabel + '), ' + (el.genV === 'MV' ? '20 kV' : d.lvV + ' V')],
       [T('Earthing', '接地'), T('TN-S; transformer neutral earthed at the main switchboard', 'TN-S；变压器中性点在总配电柜接地')]]]);
     out.push([T('Design basis', '设计依据'), [[T('IT load / Tier', 'IT负载/等级'), F(d.R.cap.itMW, 2) + ' MW, Tier ' + d.p.tier], [T('Maximum demand', '最大需量'), F(el.mva, 1) + ' MVA, PF ' + F(gi.pfEst || 0.95, 2)], [T('Fault level at PCC', '接入点短路电流'), F(hv.pccIk, 1) + ' kA ' + T('(planning value)', '（规划值）')],
-      [T('Standards', '标准'), 'IEC 62271, 60076, 61869, 60099-4, 60909, 61439, 60364, 60502-2; PLN Grid Code; SNI / PUIL 2011']]]);
+      [T('Standards', '标准'), 'IEC 62271, 60076, 61869, 60099-4, 60909, 61439, 60364, 60502-2; applicable grid code and local rules']]]);
     return out;
   }
   var SHEETS = [[594, 420, 'A2'], [841, 594, 'A1'], [1189, 841, 'A0']];
@@ -721,7 +721,7 @@
     if (el.feedsPerRack === 2) { s.ln(xb, D0 + 98, xb, yr + 15); s.ln(xb, yr + 15, xR + 22, yr + 15); s.t(xb - 2.5, yr + 13.6, T('cord B', 'B路'), H3, { a: 'r' }); }
   }
 
-  function chainOf(d) { var hv = d.hv; return (d.ehv ? 'PLN ' + hv.kv + ' kV → 150 kV' : (d.kv > 20 ? 'PLN ' + hv.kv + ' kV' : 'PLN 20 kV')) + ' → 20 kV → ' + d.lvV + ' V'; }
+  function chainOf(d) { var hv=d.hv; return (hv.intl?'':'PLN ')+hv.kv+' kV'+(d.ehv?' → 150 kV':'')+(hv.kv>20?' → 20 kV':'')+' → '+d.lvV+' V'; }
   function layout(d) { var P = plan(d, true); if (P.cw + 16 > 841) P = plan(d, false); return P; }
   function sheetAll(doc, d, P, no, total) {
     var el = d.el, sh = sheetFor(P), W = sh.W, H = sh.H, chain = chainOf(d);
@@ -737,10 +737,10 @@
     if (P.ch) drawCh(s, d, P);
     drawLV(s, d, P);
     var nLg = legCols(W), BT = H - band(W) - 4, lgX = W - 10 - 180 - 8 - nLg * 56;
-    notes(s, [['One drawing from the PLN connection to the IT rack. The building board, the MV/LV block and the chiller board are typical and repeat as stated in their titles; dashed lines are typical connections.', '从PLN接入到IT机柜的一张图。楼宇开关柜、中/低压模块及冷机配电为典型，按标题所述数量重复；虚线为典型连接。'],
-      ['Redundancy: HV/MV PLN N-1 (20 kV bus sections normally open and interlocked, building boards fed from two HV/MV transformers); MV/LV ' + el.txLabel + '; UPS ' + el.upsLabel + '; generators ' + el.genLabel + '.', '冗余：主变PLN N-1（20 kV分段常开并联锁，楼宇开关柜取自两台主变）；中/低压' + el.txLabel + '；UPS ' + el.upsLabel + '；发电机' + el.genLabel + '。'],
+    notes(s, [['One drawing from the utility connection to the IT rack. The building board, the MV/LV block and the chiller board are typical and repeat as stated in their titles; dashed lines are typical connections.', '从电网接入到IT机柜的一张图。楼宇开关柜、中/低压模块及冷机配电为典型，按标题所述数量重复；虚线为典型连接。'],
+      ['Study case. Confirm interlocking, operating sections and upstream redundancy. MV/LV ' + el.txLabel + ', UPS ' + el.upsLabel + ', generators ' + el.genLabel + '.', '方案示例。须确认联锁、运行分段及上游冗余。中/低压' + el.txLabel + '，UPS ' + el.upsLabel + '，发电机' + el.genLabel + '。'],
       ['Symbols IEC 60617; protection device numbers IEEE C37.2; voltages IEC 60038; lettering ISO 3098 (2.5 / 3.5 / 5 mm).', '图形符号IEC 60617；保护装置编号IEEE C37.2；电压IEC 60038；字高ISO 3098（2.5/3.5/5 mm）。'],
-      ['Planning drawing: ratings follow the design rules; confirm with the PLN connection study and the protection, earthing and cable studies. Feeders and cables: sheet 2; protection key diagram: sheet 3.', '规划用图：额定值按设计规则；须经PLN接入研究及保护、接地、电缆研究确认。馈线及电缆见第2张；保护配置见第3张。']], 16, BT + 6, lgX - 16 - 10);
+      ['Planning drawing: ratings follow the design rules; confirm with the utility connection study and the protection, earthing and cable studies. Feeders and cables: sheet 2; protection key diagram: sheet 3.', '规划用图：额定值按设计规则；须经电网接入研究及保护、接地、电缆研究确认。馈线及电缆见第2张；保护配置见第3张。']], 16, BT + 6, lgX - 16 - 10);
     legend(s, lgX, BT + 6, nLg, 56);
     return { W: W, H: H, name: sh.name };
   }
@@ -799,7 +799,7 @@
       B.push({ t: [R.kv + ' kV ' + (d.ehv ? 'CABLE' : 'LINE') + ' INCOMER', R.kv + ' kV' + (d.ehv ? '电缆' : '线路') + '进线'], els: [
         { k: 'bus', lab: R.kv + ' kV ' + T(P.dbl ? 'BUS I / II' : 'BUS', P.dbl ? 'I/II母' : '母线') }, { k: 'ds' }, { k: 'ct', cls: '5P40', to: '87B 50BF' }, { k: 'cb', lab: 'CB ' + F(R.lineA) + ' A' },
         { k: 'ct', cls: '5P40', to: '87L' }, { k: 'ct', cls: '5P40', to: '21 67N' }, { k: 'ct', cls: '0.2S', to: 'kWh' }, { k: 'ds' }, { k: 'vt', cls: '3P/0.2', to: '21 25 27/59' }, { k: 'es' }, { k: 'sa' }, { k: 'term' },
-        { k: 'end', lab: d.ehv ? T('cable from GITET', '来自GITET电缆') : T('PLN line', 'PLN线路') }],
+        { k: 'end', lab: d.ehv ? T('cable from GITET', '来自GITET电缆') : T('utility circuit', '电网回路') }],
         fn: [f('87L', (d.ehv ? 'cable' : 'line') + ' current differential over fibre (main 1); trips both ends', (d.ehv ? '电缆' : '线路') + '光纤电流差动（主保护1）；两端跳闸'),
           f('21', 'distance (main 2 / backup), zones 1–3', '距离保护（主2/后备）1–3段'),
           f('67N', 'directional earth fault', '方向零序过流'),

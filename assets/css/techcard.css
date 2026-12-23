@@ -516,6 +516,11 @@ ol.tc-steps li.upd { border-color: #F2C66D; background: #FFFBF2; box-shadow: ins
 .pocket .tc3 .tc3-rack{top:calc(var(--dock) + 4.08em);bottom:.36em;left:.48em;right:.48em;margin:auto;width:auto;max-width:46em;max-height:none;font-size:1em;overscroll-behavior:contain}
 .pocket .tc3 .tc3-step{top:var(--tc-top)}
 .pocket .tc3 .tc3-cap{display:none}
+.tc-intake,.tc-intake label{display:inline-flex;align-items:center;gap:.35rem;flex-wrap:wrap}
+.tc-intake{font-size:.78rem;font-weight:650;color:#193855}
+.tc-intake select,.tc-intake button{color:inherit;border:1px solid #bed2da;border-radius:.48rem;background:white;padding:.4rem;font:inherit;cursor:pointer}
+.tc-intake button{padding:.42rem .64rem;background:#1c4c57;color:white;border-color:#1c4c57}
+.tc-intake button:hover,.tc-intake button:focus-visible{background:#0e3439}
 .tc-study-links{display:flex;flex-wrap:wrap;gap:.42rem;align-items:center;margin:0 0 .6rem}
 .tc-study-links>a{color:#195d61;padding:.41rem .73rem;border:1px solid #c5dddb;background:#f2f9f8;border-radius:.5rem;text-decoration:none;font-size:.79rem;font-weight:650;line-height:1.2}
 .tc-study-links>a:hover,.tc-study-links>a:focus-visible{background:#174b56;color:white}

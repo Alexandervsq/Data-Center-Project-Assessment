@@ -185,7 +185,7 @@
 
   /* ================================================================ PLN lines into the site */
   function incoming(X) {
-    if (X.sub && X.sub.detailed && X.sub.gis && g.DC3DSub && g.DC3DSub.incoming(X)) return;
+    if (X.sub && X.sub.detailed && g.DC3DSub && g.DC3DSub.incoming(X)) return;
     var S = X.S, sub = X.sub, st = X.site, GR = X.GR, FC = X.FC, gP = GR('pln'), i;
     if (sub.gis) {
       var kv = sub.kv, th2 = kv >= 500 ? 54 : (kv >= 150 ? 42 : 32), zt = (sub.gantry[1] + sub.gantry[2]) / 2, xs = [st.fx0 - 30, st.fx0 - 120, st.fx0 - 210], tw = [];
