@@ -1,9 +1,9 @@
 {
-    "rev":  23,
-    "date":  "2026-12-23",
+    "rev":  24,
+    "date":  "2026-12-24",
     "slides":  51,
-    "pages":  226,
-    "sections":  91,
-    "built":  "2026-12-23",
-    "note":  "Edited from Rev. 22. Added: performance KPIs to ISO/IEC 30134 (deck slides 39 and 40, specification section 39 and table TPG-KPI), equipment section 13.6 MC-06 and KPI metering rows in 19 guarantee tables."
+    "pages":  237,
+    "sections":  98,
+    "built":  "2026-12-24",
+    "note":  "Edited from Rev. 23 to match the website. Corrected: cooling (ME-01, ME-12, ME-15, ASHRAE air and water classes), PLN tariffs of Permen ESDM 7/2024 with recalculated operating costs, connection assessment as planning bands, Tier percentages, AI platforms, SNI and PUIL editions, single-line diagrams. Added: equipment sections 8.29 to 8.35 (EL-29 to EL-35), 30 standards, 2 real projects."
 }

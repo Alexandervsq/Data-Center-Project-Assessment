@@ -271,7 +271,7 @@
   /* ------------------------------------------------------------------ */
   { id: 'ME-12', sys: 'ME', cls: 'M', en: 'Coolant Distribution Unit (CDU) — Direct Liquid Cooling', zh: '冷量分配单元（CDU）——冷板式液冷',
     fn: ['Separates the facility water loop (FWS) from the technology cooling system (TCS) feeding cold plates on CPUs/GPUs; controls flow, temperature, pressure and filtration.', '将设施水环路（FWS）与为CPU/GPU冷板供液的技术冷却系统（TCS）隔离，控制流量、温度、压力并过滤。'],
-    ty: ['Liquid-to-liquid CDU. The 3D example uses 32 °C facility water and 35 °C rack coolant at supply. Rate both sides at the selected fluid properties, temperatures and pressure losses.', '液液型CDU。三维示例设施供水32 °C、机柜供液35 °C。按选定的介质物性、温度及压损分别校核两侧性能。'],
+    ty: ['Liquid-to-liquid CDU. The website’s 3D model uses 32 °C facility water and 35 °C rack coolant at supply. Rate both sides at the selected fluid properties, temperatures and pressure losses.', '液液型CDU。网站三维模型采用设施供水32 °C、机柜供液35 °C。按选定的介质物性、温度及压损分别校核两侧性能。'],
     s: [
       ['Declare the plate exchanger approach at rated duty on both circuits. Verify redundancy, pump curves and power sources against the availability objective.', '提交额定工况两侧的板式换热器逼近温差。按可用性目标核实冗余、水泵曲线和供电方式。'],
       ['Select filtration to the cold-plate and CDU limits. Document clean and dirty pressure drops, water chemistry and materials compatibility.', '按冷板和CDU限值选择过滤精度，列明初始及堵塞压差、水质和材料相容性。'],
