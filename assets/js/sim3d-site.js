@@ -53,6 +53,15 @@
     warm: { tags: ['dry', 'fws', 'cdu', 'chiller', 'wue', 'trim'], kind: 'warm' },
     exhaust: { tags: ['gen', 'fuel', 'o2', 'o3', 'o5'], kind: 'exhaust', idle: false },
     fibre2: { tags: ['mmr', 'dcim'], kind: 'data', spd: 8, per: 6 },
+    mcp: {tags:['fap'], kind:'alarm', spd:5, per:2, idle:false},
+    notice: {tags:['fap'],kind:'alarm',spd:5,per:2,idle:false},
+    yardWater: {tags:['firepump'],kind:'fire',spd:3,per:3,idle:false},
+    hoseWater: {tags:['firepump'],kind:'fire',spd:3,per:3,idle:false},
+    release: {tags:['agent'],kind:'alarm',spd:4,per:1,idle:false},
+    supervise: {tags:['preact'],kind:'alarm',spd:4,per:1,idle:false},
+    sense: {tags:['vesda'],kind:'alarm',spd:4,per:1,idle:false},
+    gasTrip: {tags:['agent'],kind:'alarm',spd:4,per:1,idle:false},
+    valveTrip: {tags:['preact'],kind:'alarm',spd:4,per:1,idle:false},
     alarm: { tags: ['fap', 'f3', 'f4', 'vesda', 'firezone', 'monzone'], kind: 'alarm', spd: 7, per: 4, idle: false },
     refr: { tags: ['chiller', 'coolEff', 'instr', 'chw'], kind: 'refr', spd: 1.6, per: 2 }
   };
@@ -229,8 +238,6 @@
           EQ.tray(S, px - G.COLD / 2, yB + .7, za - .6, zM + .4, .5, C.tray, { f: f, k: 'fibre' });
           if (det > 0) {
             S.box(px - G.COLD / 2 - .1, yC - .05, za - .6, px - G.COLD / 2 + .1, yC, zM + .4, { c: C.light, L: 'int', k: 'hallfloor', f: f, m: M.glow, fg: NOEDGE });
-            S.pipe([[px - G.COLD / 2 + .45, yC - .25, za - .8], [px - G.COLD / 2 + .45, yC - .25, zM + .6]], .04, { c: C.fire, L: 'int', k: 'sprk', f: f, seg: 5 });
-            S.pipe([[px - G.COLD / 2 - .45, yC - .2, za - .8], [px - G.COLD / 2 - .45, yC - .2, zM + .6]], .03, { c: C.vesda, L: 'int', k: 'vesda', f: f, seg: 5 });
           }
         }
         if (liq && (A.hd || (B && B.hd)) && !q)
@@ -286,7 +293,8 @@
       tint(x0 + CORE, z0 + .3, x1 - CORE, zN, C.elecF); if (Ds) tint(x0 + CORE, zH, x1 - CORE, zS, C.elecF); tint(x0 + .3, zS, x1 - .3, z1 - .3, C.corF);
       /* cores: stair, goods lift and risers */
       [x0 + .3, x1 - CORE].forEach(function (xa, ix) {
-        S.box(xa, yF, Math.max(z0 + .3, z1 - 11), xa + CORE - .3, y + H - .3, z1 - .3, { c: C.core, L: 'int', k: 'core', f: f, m: M.conc, pick: 1 });
+        S.box(xa, yF, Math.max(z0 + .3, z1 - 11), xa + CORE - .3, y + H - .3,
+          ix && !(fs.gasZones && m.hall[f].some(function(h){return h>=0;})) ? z1 - .3 : z1 - 7.41, { c: C.core, L: 'int', k: 'core', f: f, m: M.conc, pick: 1 });
         S.box(xa + (ix ? .4 : CORE - 1.6), yF, z1 - 11.02, xa + (ix ? 1.6 : CORE - .4), yF + 2.6, z1 - 11, { c: C.upsD, L: 'int', k: 'core', f: f, fg: NOEDGE, s: 8 });
       });
       if (f === fTop) S.anchor('core', [x0 + CORE / 2, y + H - .3, z1 - 5], f, 'int', m.b ? 0 : 1);
@@ -319,15 +327,8 @@
       halls.forEach(function (hi) {
         var hx = hi.hx0 + .15, hz = hi.hz1 - 1.6 - (G.PER || 0);
         S.box(hx, hi.y, hz, hx + .6, hi.y + 2.2, hz + 1.2, { c: C.rack, L: 'int', k: 'mda', f: f, m: 36, pick: 1 });
-        net.hda.push([hx + .3, hi.y + 2.3, hz + .6, hi]);
+        net.hda.push([hx + .3, hi.y + 2.17, hz + .6, hi]);
       });
-      if (fs.gasZones && det > 0) {   /* clean-agent cylinder bank in the corridor */
-        var gx = x1 - CORE - 10, gz = zS + .6;
-        for (var a2 = 0; a2 < 8; a2++) S.cyl(gx + a2 * .38, yF, gz + .4, .15, 1.6, { c: C.agent, L: 'int', k: 'agent', f: f, seg: 8 });
-        S.pick([gx - .2, yF, gz + .2, gx + 3, yF + 1.6, gz + .6], 'agent', f, 'int'); S.anchor('agent', [gx + 1.4, yF + 1.6, gz + .4], f, 'int', m.b ? 0 : 2);
-      }
-      /* fire alarm panel and VESDA detector next to the corridor door of the first hall */
-      if (det > 1 && halls.length) { var h0 = halls[0]; S.box(h0.hx0 + .4, yF + 1.1, h0.hz1 - .12, h0.hx0 + 1.1, yF + 1.8, h0.hz1 - .02, { c: C.vesda, L: 'int', k: 'vesda', f: f, pick: 1 }); S.anchor('vesda', [h0.hx0 + .8, yF + 1.8, h0.hz1 - .1], f, 'int', m.b ? 0 : 2); }
       return { halls: halls, eA: eA, eB: eB, zN: zN, zG: zG, zH: zH, zS: zS, yF: yF, net: net, f: f };
     }
     /* ============================================================ roof, annex, yards */
@@ -479,7 +480,7 @@
     S.mod = -1;
     /* office, lobby and NOC in front of the first building */
     (function office() {
-      var m = m0, ox0 = m.x + CORE + 2, ow = cl(BL * .38, 18, 46), ox1 = ox0 + ow, oz0 = m.z + BW + .5, oz1 = oz0 + 13, oh = 4.2, nfl = cap.itMW >= 50 ? 3 : 2;
+      var m = m0, ow = cl(BL * .38, 26.4, 46), ox0 = m.x + cl(BL - ow - .3, .4, CORE + 2), ox1 = ox0 + ow, oz0 = m.z + BW + .5, oz1 = oz0 + 13, oh = 4.2, nfl = cap.itMW >= 50 ? 3 : 2;
       for (var f2 = 0; f2 < nfl; f2++) {
         var y0 = f2 * oh;
         S.box(ox0, y0, oz0, ox1, y0 + .35, oz1, { c: C.pave, L: f2 ? 'ext' : 'site', k: 'office', m: M.conc, pick: 1 });
@@ -488,7 +489,7 @@
       S.box(ox0 - .3, nfl * oh, oz0 - .3, ox1 + .3, nfl * oh + .6, oz1 + .3, { c: C.parapet, L: 'ext', k: 'office', m: M.conc, pick: 1 });
       S.box(ox0 - .35, nfl * oh + .1, oz1 + .25, ox1 + .35, nfl * oh + .5, oz1 + .38, { c: C.brand, L: 'ext', k: 'office', fg: NOEDGE });
       S.pick([ox0, 0, oz0, ox1, nfl * oh, oz1], 'office', 0, 'site');
-      var ex = ox0 + ow * .55;
+      var ex = ox0 + Math.max(18.05,ow * .55);
       S.box(ex, oh - .45, oz1, ex + 8, oh - .15, oz1 + 3.6, { c: C.brand, L: 'site', k: 'office', pick: 1 });
       [ex + .3, ex + 7.5].forEach(function (cx) { S.box(cx, 0, oz1 + 3.1, cx + .25, oh - .45, oz1 + 3.35, { c: C.steel, L: 'site', k: 'office', fg: NOEDGE }); });
       S.box(ex + 3, .35, oz1 - 2.6, ex + 5, 2.6, oz1 - .5, { c: C.glass, a: .65, L: 'site', k: 'mantrap', m: M.glass, pick: 1 });
@@ -498,9 +499,7 @@
       for (var d2 = 0; d2 < 3; d2++) S.box(ox0 + 2 + d2 * 3, 1.062, oz0 + 3.4, ox0 + 4.4 + d2 * 3, 1.1, oz0 + 4.2, { c: C.desk, L: 'site', k: 'noc', pick: 1 });
       for (d2 = 0; d2 < 3; d2++) EQ.person(S, ox0 + 3.2 + d2 * 3, oz0 + 4.62, null, { y: .35, seated: true });
       S.anchor('noc', [ox0 + 6, 3.3, oz0 + 1], 0, 'site', 3); S.anchor('office', [ox0 + ow / 2, nfl * oh + .6, oz0 + 6], 0, 'site', 1);
-      /* fire control room by the entrance: fire alarm control panel (FACP) and the security desk */
-      S.box(ex - 6, .35, oz1 - 4.2, ex - 5.3, 2.2, oz1 - 2.6, { c: C.fire, L: 'site', k: 'fap', m: M.cubicle, pick: 1 }); S.box(ex - 4.6, .35, oz1 - 4.2, ex - 1, 1.1, oz1 - 3.3, { c: C.desk, L: 'site', k: 'fap' });
-      S.anchor('fap', [ex - 5.6, 2.2, oz1 - 3.4], 0, 'site', 2); EQ.person(S, ex - 2.8, oz1 - 2.4, rgb('#22314F'), { y: .35 }); OFC.fap = [ex - 5.6, 1.6, oz1 - 3.4]; OFC.noc = [ox0 + 6, 2, oz0 + .89];
+      OFC.noc = [ox0 + 6, 2, oz0 + .89];
       EQ.person(S, ex + 1.5, oz1 + 5, rgb('#2F3A5C')); EQ.person(S, ex + 6.5, oz1 + 6.2, rgb('#5D6280'));
       /* loading dock with roller doors, canopy and a delivery truck */
       var dx = m.x + BL - CORE - 9;
@@ -607,6 +606,7 @@
     /* ============================================================ every process in 3D, in every building: pipes, cables, fibre, fire mains, flows, tags, particles */
     SYS.systems(X);
     g.DCDetail.build(X);
+    g.DC3DFire.build(X);
     if (g.DC3DRack) g.DC3DRack.build(X);
     if (g.DC3DLife) g.DC3DLife.actors(X);
 

@@ -38,6 +38,55 @@ function check(r){
   const room=s.meta.stops.find(x=>x.id==='noc');
   assert.ok(room && room.f===0 && room.t[1]+room.d*Math.sin(room.pit)<3.87);
   assert.ok(Object.values(s.ch).some(x=>x.L==='nocLid' && x.n>0));
+  // The fire control room is enclosed, ground level and independent of the NOC.
+  const fire=s.fire, alarm=s.meta.stops.find(q=>q.id==='fireRoom');
+  assert.ok(fire && fire.facp && alarm);
+  assert.ok(fire.room[0]>room.t[0] && fire.facp[2]>room.t[2]);
+  assert.ok(alarm.t[2]+alarm.d*Math.cos(alarm.pit)<fire.room[5]);
+  assert.equal(Object.keys(fire.levels).length,plan.b*plan.n);
+  assert.deepEqual(fire.ring[0],fire.ring.at(-1));
+  assert.ok(fire.hydrants.length===s.n.hydrant && fire.hydrants.length>0);
+  assert.ok(fire.hydrants.some(pt=>pt===fire.yard[1]));
+  const pumpCam=s.meta.stops.find(q=>q.id==='pump');
+  assert.ok(pumpCam.t[2]+pumpCam.d*Math.cos(pumpCam.pit)<fire.pump[0][2]+2.76);
+  for(const [num,z] of Object.entries(fire.levels)){
+    const hasGas=!!(ctx.R.fs.gasZones && z.head);
+    const options=DC3DFire.options(z), active=mode=>DC3DFire.describe(mode,z).groups;
+    const pick=n=>s.paths.filter(q=>q.L==='fireZone'+num && groups[q.gr]===n);
+    assert.ok(z.calls.length>=2 && z.callWire[0]===z.calls[0]);
+    assert.deepEqual(pick('mcp')[0].pts.at(-1),pick('alarm')[0].pts[0]);
+    assert.deepEqual(pick('alarm')[0].pts.at(-1),fire.facp);
+    assert.deepEqual(pick('hoseWater').at(-1).pts.at(-1),z.hose.at(-1));
+    assert.deepEqual(active('normal'),['vesda']);
+    for(const id of ['manual','low','alert','warn']){
+      assert.ok(!active(id).some(n=>['spray','fireW','agent','gasTrip','hoseWater','yardWater'].includes(n)));
+    }
+    assert.equal(options.includes('gas'),hasGas);
+    assert.equal(options.includes('warn'),hasGas);
+    assert.equal(options.includes('trip'),!!z.head);
+    assert.equal(pick('agent').length>0,hasGas);
+    assert.equal(pick('fireW').length>0,!!z.head);
+    assert.ok(pick('notice').length>=2);
+    if(z.head){
+      const flow=pick('fireW');
+      assert.equal(flow.length,3);
+      for(let j=1;j<flow.length;j++)assert.deepEqual(flow[j-1].pts.at(-1),flow[j].pts[0]);
+      assert.deepEqual(flow.at(-1).pts.at(-1),z.head);
+      assert.deepEqual(s.emit.find(e=>e.L==='fireZone'+num&&e.type==='spray').heads,[z.head]);
+      assert.ok(z.halls[0].branches[0].sprinklers.includes(z.head));
+      assert.ok(active('trip').includes('spray')&&!active('trip').includes('agent'));
+      for(const hall of z.halls)for(const row of hall.branches)assert.deepEqual(row.air.at(-1),hall.detector);
+    }
+    if(hasGas){
+      assert.deepEqual(pick('agent')[0].pts[0],z.agent.cylinders);
+      assert.deepEqual(pick('agent')[0].pts.at(-1),z.agent.outlet);
+      assert.ok(active('gas').includes('agent')&&!active('gas').includes('spray'));
+      assert.ok(active('warn').includes('notice'));
+    }else assert.ok(!active('gas').includes('agent'));
+  }
+  assert.ok(!s.emit.some(e=>groups[e.gr]==='agent' && e.type==='cloud'));
+  for(const id of ['fireW','yardWater','hoseWater','smoke','alarm','notice','spray','agent','gasTrip','valveTrip'])
+    if(s.gid[id]!=null)assert.equal(s.groups[s.gid[id]].idle,false);
   assert.equal(s.actors.filter(x=>x.L==='site' && x.type==='operator').length,3);
   assert.equal(s.actors.filter(x=>x.type==='inspector').length,s.meta.stops.filter(x=>x.id==='inspection').length);
   assert.ok(s.paths.every(p=>p.pts.every(q=>q.length===3 && q.every(Number.isFinite))));

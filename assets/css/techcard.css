@@ -706,3 +706,16 @@ ol.tc-steps li.upd { border-color: #F2C66D; background: #FFFBF2; box-shadow: ins
 .tc3.tight.with-circuit .tc3-route{display:none}
 .pocket .tc3 .tc3-circuit{left:50%;transform:translateX(-50%);bottom:auto;top:calc(var(--dock) + 9.9em);width:max-content}
 .pocket .tc3.with-circuit .tc3-route{display:none}
+/* Cause-and-effect examples on the existing process dock. */
+.tc3-circuit.tc3-fire {width:30em;border-left:.28em solid #ff756f}
+.tc3 .tc3-fire .tc3-circuit-f {align-items:center;flex-wrap:wrap}
+.tc3 .tc3-fire .tc3-circuit-f [data-fire-reset],.tc3 .tc3-fire .tc3-circuit-j button {flex:0 0 auto}
+.tc3 .tc3-fire b {font-size:.92em;color:#ffbbb1;white-space:nowrap}
+.tc3 .tc3-fire select {font:inherit;color:#132f43;background:#eff9ff;border-radius:.4em;padding:.34em .41em;flex:1;min-width:9em}
+.tc3 .tc3-fire p {white-space:normal;line-height:1.38;font-size:.96em;font-weight:520;color:#e4f1f6;margin:.43em 0 .18em}
+.tc3 .tc3-fire .tc3-circuit-j {flex-wrap:wrap;justify-content:flex-start;gap:.27em .67em}
+.tc3 .tc3-fire .tc3-circuit-j button {padding:.22em .3em}
+.tc3.sm .tc3-fire,.tc3.tight .tc3-fire,.tc3.narrow .tc3-fire,.pocket .tc3 .tc3-fire {width:32em;max-width:94%}
+.tc3.sm .tc3-fire p,.tc3.narrow .tc3-fire p,.pocket .tc3 .tc3-fire p{font-size:1em}
+.tc3.tight .tc3-fire {bottom:9.41em}
+.pocket .tc3 .tc3-fire {bottom:auto;top:calc(var(--dock) + 9.91em)}

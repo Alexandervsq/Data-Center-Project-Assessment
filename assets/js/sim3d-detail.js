@@ -55,21 +55,6 @@
       }
     } else stop('grid',[sub.kx0+3,1.8,sub.kz0+4],20,.56,.65);
     stop('mv',[sub.mvx0+sub.mvW*.47,1.45,sub.mvz0+6],5.06,3.018,.067,null,66);
-    // Pump suction, discharge, gauges, isolation handwheels and the duty flow.
-    var x=X.fp.fpx,z=X.fp.fpz;
-    stop('pump',[x+5,1.45,z+4],19,.26,.64);
-    [1.6,4.6,7.6].forEach(function(dx,i){
-      var px=x+dx;
-      run([[px,.9,z+1.2],[px,.9,z+3.6]],'fire',red,null,.16);
-      gauge(px,1.18,z+2,'fire');
-      S.cyl(px,1.7,z+3.6,.21,.33,material(red,'fire',M.steel));
-      S.cylH('z',z+3.6,z+4,px,1.86,.04,material(steel,'fire'));
-      S.disc(px,1.86,z+4,.18,'z',material(amber,'fire'));
-    });
-    run([[x+11.3,.9,z+4.5],[x+10,.9,z+4.5],[x+10,.9,z+1.2],[x+1.6,.9,z+1.2],[x+1.6,.9,z+3.6],[x+1.6,2.6,z+3.6],[x+1.6,2.6,z+5.6],X.fp.out],'fire',FC.fire,'fireW',.235);
-    tag('fireW',[x+1.6,3.2,z+3.6],'Electric duty pump','电动主泵');
-    tag('fireW',[x+4.6,2,z+3.6],'Diesel standby','柴油备用泵');
-    tag('fireW',[x+7.6,1.6,z+3.6],'Jockey pump','稳压泵');
     // Recessed service frontage, clerestory fins, column joints, striped dock aprons.
     X.MODS.forEach(function(info,bi){
       var m=info.m,x=m.x,z=m.z+X.BW, right=x+X.BL, y=X.BH;
@@ -158,14 +143,6 @@
         });
         if(e.ups)stop('ups',[(e.ups[0]+e.ups[1])*.5,y+1.25,e.ups[2]],13,2.85,.55,f);
         for(var a=x+X.CORE+.6;a<right-X.CORE-2;a+=3.75)box(a,y+3.1,z+.14,3.6,.14,.75,ink,'bldg',M.steel,'ext');
-        // Supervised riser and pre-action trim, separate from the smoke sample line.
-        var rz=zS+.9;
-        run([[core,y+1.28,rz],[core+.9,y+1.28,rz],[core+.9,(f+1)*H-.55,rz]],'sprk',red,null,.105);
-        S.cyl(core+.9,y+1.76,rz,.185,.36,material(red,'sprk'));
-        gauge(core+.9,y+2.32,rz+.08,'sprk');
-        box(core+1.5,y+1,rz,.55,.68,.23,ink,'fap',M.cubicle);
-        box(core+1.58,y+1.28,rz+.24,.37,.21,.02,green,'fap',M.screen);
-        stop('valve',[core+1,y+1.8,rz],10,.67,.51,f);
         if(!f) {
           var er=fl.net.er[0];
           stop('mmr',[er[0],1.7,er[2]],11,.45,1.04,0);
@@ -192,23 +169,12 @@
             (S.staff||(S.staff=[])).push({type:'inspector',pts:[[cx,y+.016,cz],[cx,y+.016,cz]],mode:'still',spd:0,
               col:rgb('#DD711F'),L:'int',f:f,yaw:2.48});
             stop('ports',[px+.5,y+X.rh+.58,pz+.7],8,-2.46,.44,f);
-            stop('heads',[px,cy-.65,pz+1],10,.75,.38,f);
             stop('switch',[hi.hx0+1,y+1.6,hi.hz1-1-G.PER],10,-2.6,.55,f);
           }
           hi.pods.forEach(function(pd,idx){
-            var xh=pd.px-G.COLD/2+.45, end=Math.max(pd.zA,pd.zB), zz=hi.hz1-1;
-            run([[xh,cy,zz],[xh,cy,pd.za]],'sprk',FC.fire,'fireW',.058);
-            run([[xh-.9,cy+.05,hi.hz1-.62],[xh-.9,cy+.05,pd.za],[xh-.9,cy+.05,pd.za-.8]],'vesda',C.vesda,null,.034);
-            for(var k=pd.za;k<end;k+=3) {
-              S.cyl(xh,cy-.105,k,.033,.11,material(amber,'sprk'));
-              S.cyl(xh,cy-.14,k,.087,.036,material(steel,'sprk'));
-              S.cyl(xh-.9,cy-.01,k,.058,.08,material(red,'vesda'));
-            }
             if(!idx){
               tag('air',[pd.px-.9,y+.8,pd.za+2],'Cold aisle • server intake','冷通道 • 服务器进风');
               tag('returnAir',[pd.px+X.rd+.6,y+2.6,pd.za+2],'Hot air return ↑','热风回流 ↑');
-              tag('fireW',[xh,cy+.32,pd.za],'Heat-operated sprinkler','感温喷头');
-              tag('vesda',[xh-.9,cy+.57,pd.za+2],'Smoke sampling • air only','感烟采样 • 仅空气');
             }
           });
           if(G.air==='IEC'){

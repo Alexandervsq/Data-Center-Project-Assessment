@@ -430,8 +430,9 @@
 
   /* ================================================================ 6 · fire detection and suppression */
   function fire(S, ctx) {
-    var o = kit(S);
-    var gSm = o.grp('smoke', .8, 4), gSg = o.grp('sig', 5, 4, false), gAg = o.grp('agent', 3, 4, false), gW = o.grp('water', 3, 4, false), gSp = o.grp('spray', 2, 3, false);
+    var o=kit(S),gas=!!(ctx.R&&ctx.R.fs&&ctx.R.fs.gasZones);
+    var gSm=o.grp('sample',.8,4),gInc=o.grp('smoke',.8,4,false),gSg=o.grp('sig',5,4,false),
+        gAg=gas?o.grp('agent',3,4,false):null,gW=o.grp('water',3,4,false),gSp=o.grp('spray',2,3,false),gCall=o.grp('call',4,2,false);
     o.floor(-5, -3.5, 5, 3.5);
     for (var i = 0; i < 4; i++) { o.box(-2 + i * .62, 0, -.6, -1.4 + i * .62, 2.2, .6, C.rack, 'rack', 0, { mz: 5 }); }
     o.box(-5, 3.2, -3.5, 5, 3.25, 3.5, rgb('#DDE2EA'), 'site', M.tiles, { a: .3 });
@@ -442,38 +443,53 @@
     o.tip([-4.95, 1.35, -2.75, -4.65, 2.05, -2.05], 'Aspirating smoke detector — an aspirator draws air through the pipes, a filter cleans it, a laser chamber counts smoke particles', '吸气式感烟探测器 — 抽气泵经管网吸入空气，过滤后由激光腔检测烟雾颗粒', 'vesda');
     var sp = []; for (var s = 0; s < 5; s++) { var sx = -3.4 + s * 1.6; sp.push({ pts: [[sx, py - .4, -2.4], [sx, py, -2.4], [-4.2, py, -2.4], [-4.8, py, -2.4], [-4.8, 2.0, -2.4]], hi: 9 }); }
     o.stream(gSm, sp, 4, .9, .05, [140, 150, 165], [140, 150, 165], 150);
-    o.plume(gSm, [-.8, 2.2, 0], .2, 8, .35, 3, .12, [120, 128, 140], 90);
-    o.tag(gSm, [-1.2, 3.5, -2.4], 'Air sampled continuously → detector (alert long before visible smoke)', '持续采样空气 → 探测器（在可见烟雾出现前报警）');
+    o.plume(gInc, [-.8, 2.2, 0], .2, 8, .35, 3, .12, [120, 128, 140], 90);
+    o.tag(gSm,[-1.2,3.5,-2.4],'Sampling pipe → smoke detector','采样管 → 感烟探测器');
     /* fire alarm panel */
     o.box(4.7, 1.2, -1.2, 4.9, 2.0, -.4, RED, 'fap', 0); o.screen(4.69, 1.55, -1.1, 4.7, 1.85, -.5);
-    o.tip([4.65, 1.15, -1.25, 4.95, 2.05, -.35], 'Fire alarm control panel — confirms the alarm with a second detector, sounds alarms, starts the discharge countdown and informs the NOC', '火灾报警控制器 — 以第二个探测器确认报警，发出声光报警，启动喷放倒计时并通知NOC', 'fap');
-    o.flow(gSg, [[-4.8, 1.7, -2.4], [-4.8, 2.6, -3.2], [4.8, 2.6, -3.2], [4.8, 1.6, -.8]], .03, K.sig); o.tag(gSg, [0, 2.8, -3.2], 'Alarm → fire panel → NOC; HVAC dampers close', '报警 → 火灾报警控制器 → NOC；空调风阀关闭');
-    /* clean agent: cylinders, manifold, discharge pipe, nozzles */
-    for (var c = 0; c < 3; c++) { o.cyl(3.2 + c * .4, 0, 2.9, .16, 1.5, RED, 'agent', M.tank, 16); o.cyl(3.2 + c * .4, 1.5, 2.9, .06, .18, ALU, 'agent', M.steel); }
+    o.tip([4.65,1.15,-1.25,4.95,2.05,-.35],'Fire alarm panel • location and alarm status go to the fire control room','火灾报警控制器 • 火警位置和状态送至消防控制室','fap');
+    o.flow(gSg,[[-4.8,1.7,-2.4],[-4.8,2.6,-3.2],[4.8,2.6,-3.2],[4.8,1.6,-.8]],.03,K.sig);
+    o.tag(gSg,[0,2.8,-3.2],'Fire panel • NOC status link','火警主机 • NOC状态链路');
+    o.box(4.84,0,.083,4.944,2.86,2.15,ALU,'fap',M.clad);
+    o.box(4.766,1.18,.27,4.84,1.41,.48,RED,'fap',M.steel);
+    o.box(4.75,1.24,.304,4.768,1.344,.448,WHITE,'fap',0);
+    o.box(4.752,2.23,.262,4.84,2.47,.484,RED,'fap',M.steel);
+    o.box(4.731,2.36,.281,4.756,2.42,.462,WHITE,'fap',M.glow);
+    o.tip([4.69,1.15,.22,4.861,1.48,.57],'Manual call point • alarm only in this example','手动报警按钮 • 此处仅发出报警','fap');
+    o.both(gCall,[[4.756,1.24,.34],[4.74,1.66,.34],[4.74,1.66,-.43]],.019,K.sig);
+    o.both(gCall,[[4.74,1.8,-.43],[4.74,2.34,-.43],[4.74,2.34,.35]],.019,K.sig);
+    if(gas){
+    for (var c = 0; c < 3; c++) { o.cyl(3.2 + c * .4, 0, 2.9, .16, 1.5, RED, 'agent', M.tank, 16); o.cyl(3.2 + c * .4, 1.5, 2.9, .06, .25, ALU, 'agent', M.steel); }
     o.pipe([[3.2, 1.75, 2.9], [4.0, 1.75, 2.9]], .04, ALU, 'agent', M.steel); o.pipe([[3.6, 1.75, 2.9], [3.6, 3.05, 2.9], [3.6, 3.05, 0], [-3, 3.05, 0]], .04, ALU, 'agent', M.steel);
     [-2.2, .2, 2.4].forEach(function (nx) { o.cyl(nx, 2.92, 0, .05, .13, ALU, 'agent', M.steel); });
-    o.tip([3, 0, 2.7, 4.2, 1.9, 3.1], 'Clean-agent cylinders (e.g. HFC-227ea or FK-5-1-12) — discharge in about 10 s to a safe design concentration', '洁净气体钢瓶（如HFC-227ea或FK-5-1-12）— 约10 s内喷放至安全设计浓度', 'agent');
-    o.flow(gAg, [[3.6, 1.75, 2.9], [3.6, 3.05, 2.9], [3.6, 3.05, 0], [-2.2, 3.05, 0]], .04, K.gas);
-    [-2.2, .2, 2.4].forEach(function (nx) { S.emitter({ type: 'cloud', gr: gAg, L: 'site', box: [nx - 1.6, .2, -1.6, nx + 1.6, 3, 1.6], n: 40, c: [230, 234, 240], a: 70, size: .45, t0: 0 }); });
-    o.tag(gAg, [.2, 3.3, .3], 'Agent fills the room; safe for people and IT', '气体充满房间；对人员和IT设备安全');
+      o.tip([3,0,2.7,4.2,1.9,3.1],'Supplemental clean agent • verify exposure limits, pressure relief and retention','补充洁净气体灭火 • 校核暴露限值、泄压及保持时间','agent');
+      o.flow(gAg,[[3.6,1.75,2.9],[3.6,3.05,2.9],[3.6,3.05,0],[-2.2,3.05,0]],.049,K.gas);
+      [-2.2,.2,2.4].forEach(function(nx){
+        S.emitter({type:'agentTrace',gr:gAg,L:'site',f:0,p:[nx,2.906,0],c:[184,166,255],n:94});
+      });
+      o.tag(gAg,[.2,3.3,.3],'Agent outlets • evacuated zone','灭火剂喷口 • 已疏散区域');
+    }
     /* pre-action sprinklers: valve station, dry pipe, heads */
     o.box(-4.7, 0, 1.6, -4.1, 1.8, 2.2, RED, 'sprk', M.steel); o.cyl(-4.4, .2, 1.9, .12, 1.3, RED, 'sprk', M.steel);
-    o.tip([-4.75, 0, 1.55, -4.05, 1.85, 2.25], 'Pre-action valve station — opens only when the detection system confirms a fire', '预作用阀组 — 仅在探测系统确认火灾后开启', 'sprk');
+    o.tip([-4.75,0,1.55,-4.05,1.85,2.25],'Double interlock • detection and reduced air pressure admit water','双联锁 • 火灾探测与管网失压均满足才进水','sprk');
     o.pipe([[-4.4, 1.5, 1.9], [-4.4, 3.1, 1.9], [4.4, 3.1, 1.9]], .04, REDP, 'sprk', M.steel);
     [-2.8, -.4, 2.0].forEach(function (hx2) { o.cyl(hx2, 2.95, 1.9, .03, .15, ALU, 'sprk', M.steel); o.cyl(hx2, 2.93, 1.9, .015, .03, rgb('#E25555'), 'sprk', M.glow); });
-    o.flow(gW, [[-6, .2, 1.9], [-4.4, .2, 1.9], [-4.4, 3.1, 1.9], [4.4, 3.1, 1.9]], .045, K.fire);
-    S.emitter({ type: 'spray', gr: gSp, L: 'site', heads: [[-.4, 2.9, 1.9]], n: 40, floor: 0, c: [130, 190, 240], a: 150, size: .05 });
-    o.tag(gW, [-4.6, 3.4, 1.9], 'Fire water from the ring main fills the dry pipe', '环网消防水充入干式管网'); o.tag(gSp, [-.4, 3.5, 1.9], 'Only the head above the fire opens (glass bulb bursts at its rated temperature)', '仅火源上方喷头开启（玻璃泡在额定温度破裂）');
-    var steps = [
-      [T('Air is sampled continuously', '持续采样空气'), T('An aspirator draws room air through small holes in the red sampling pipes to the detector. Its laser chamber senses smoke particles far below what a person could see or smell.', '抽气泵经红色采样管上的小孔持续吸入机房空气。激光腔检测远低于人眼或嗅觉可察觉水平的烟雾颗粒。'), ['smoke'], { t: [-1.2, 2.4, -1], d: 9, yaw: .35, pit: .35 }],
-      [T('Alert, Action, Fire', '预警、行动、火警'), T('Rising smoke levels give staged alarms. The first lets staff find an overheating part; higher levels and a second detector confirm a fire.', '烟雾浓度上升时分级报警。初级报警让人员查找过热部件；更高等级及第二个探测器确认火灾。'), ['smoke', 'sig'], { t: [-4.6, 1.8, -2.2], d: 3.6, yaw: .9, pit: .2 }],
-      [T('Fire panel and NOC', '火灾报警控制器与NOC'), T('The fire panel sounds alarms, informs the NOC, closes the HVAC dampers so the agent stays in the room, and starts a short countdown for people to leave.', '火灾报警控制器发出声光报警、通知NOC、关闭空调风阀使气体留在室内，并开始短暂倒计时供人员撤离。'), ['sig'], { t: [3.6, 1.7, -.8], d: 4.6, yaw: 1.3, pit: .2 }],
-      [T('Clean agent discharge', '洁净气体喷放'), T('The cylinders release the agent through the nozzles in about 10 seconds. It reaches a concentration that stops the fire without water and without harming people or the IT equipment.', '钢瓶约10 s内经喷嘴喷放，达到灭火浓度；无需用水，对人员及IT设备无害。'), ['agent'], { t: [1, 1.8, 1.2], d: 9, yaw: .6, pit: .3 }],
-      [T('Pre-action sprinklers: valve opens', '预作用喷淋：阀门开启'), T('As a back-up, the pre-action valve opens only when detection confirms a fire. Water then fills the dry pipe above the racks.', '作为后备，预作用阀仅在探测确认火灾后开启，水随即充满机柜上方的干式管网。'), ['water'], { t: [-3.4, 2.2, 1.9], d: 5.6, yaw: .5, pit: .3 }],
-      [T('Only the hot head opens', '仅高温喷头开启'), T('Each sprinkler head stays shut until its glass bulb bursts at the rated temperature, so water falls only where the fire is.', '每个喷头保持关闭，直至玻璃泡在额定温度破裂，水只喷洒在着火位置。'), ['spray', 'water'], { t: [-.4, 2.3, 1.9], d: 4, yaw: .3, pit: .25 }]
+    o.flow(gW, [[-6, .2, 1.9], [-4.4, .2, 1.9], [-4.4, 3.1, 1.9], [-.4, 3.1, 1.9],[-.4,2.9,1.9]], .045, K.fire);
+    S.emitter({ type: 'spray', gr: gSp, L: 'site', heads: [[-.4, 2.9, 1.9]], n: 284, floor: 0, c: [130, 190, 240], a: 150, size: .05 });
+    o.tag(gW,[-4.6,3.4,1.9],'Water via double-interlock valve','水流经双联锁阀组');
+    o.tag(gSp,[-.4,3.5,1.9],'Heat opens this sprinkler','此喷头受热开启');
+    var steps=[
+      [T('Air sampling','空气采样'),T('The aspirator pulls air through calibrated sampling holes. The response depends on air paths, pipe design and alarm thresholds.','吸气探测器通过设计的采样孔抽气。响应取决于气流、管网设计与报警阈值。'),['sample'],{t:[-1.2,2.4,-1],d:9,yaw:.35,pit:.35}],
+      [T('Early warning','早期预警'),T('The panel displays an abnormal detector signal. A warning alone releases neither water nor agent.','控制器显示异常探测信号。仅有预警不会喷水或喷放气体。'),['smoke','sig','sample'],{t:[-4.6,1.8,-2.2],d:3.6,yaw:.9,pit:.2}],
+      [T('Manual alarm example','手动报警示例'),T('A call point reports an alarm. A sounder and beacon warn occupants. The manual agent release, where provided, is separate.','手报发出火警，声光警报器提醒人员。气体灭火手动启动装置另设。'),['call'],{t:[4.7,1.68,-.22],d:3.26,yaw:-1.27,pit:.181}],
+      [T('Sprinkler example','喷淋示例'),T('In this double-interlock example the detection input and low supervisory pressure allow water into the dry network. The open, heat-operated sprinkler discharges.','本双联锁示例中，火灾探测与管网低气压均满足后管网进水，已受热开启的喷头喷水。'),['sig','water','spray'],{t:[-.4,2.3,1.9],d:4.6,yaw:.3,pit:.25}]
     ];
-    return { title: T('Fire detection and suppression', '火灾探测与灭火'), intro: T('See how a data hall finds a fire early and puts it out with a clean agent, with pre-action sprinklers as the back-up.', '了解数据机房如何及早发现火灾，以洁净气体灭火，并以预作用喷淋作为后备。'),
-      facts: [T('Aspirating detection: alerts before visible smoke', '吸气式探测：在可见烟雾前报警'), T('Clean agent: about 10 s discharge, no water', '洁净气体：约10 s喷放，无水'), T('Pre-action: water only after confirmation', '预作用：确认火灾后才充水')],
+    if(gas){
+      steps.push([T('Separate agent example','独立气体灭火示例'),T('Confirmed inputs initiate warning and an evacuation interval. The approved design governs HVAC, dampers and release controls.','信号确认后启动警报及疏散延时。空调、风阀与喷放控制遵循批准的设计。'),['sig'],{t:[3.5,1.7,-.45],d:4.67,yaw:-1.18,pit:.2}]);
+      steps.push([T('Protected enclosure','气体防护区'),T('Violet marks the nozzle outlets after release conditions are met. Check pressure relief, leakage and retention. Exposure and re-entry need a site safety plan.','满足喷放条件后，紫色标示喷口。校核泄压、泄漏和保持时间，人员暴露与重新进入须执行现场安全方案。'),['agent'],{t:[1,1.8,1.2],d:9,yaw:.6,pit:.3}]);
+    }
+    return {title:T('Fire detection and suppression','火灾探测与灭火'),intro:T('Compare independent examples. Return to the campus and choose Fire protection to follow the actual study layout.','比较独立示例。返回园区并选择消防，可沿方案布置追踪系统。'),
+      facts:[T('Air sampling • continuous','吸气采样 • 连续'),T('Water • double interlock','水 • 双联锁'),gas?T('Agent • supplemental example','气体 • 补充示例'):T('No hall agent in this study','本方案机房无气体灭火配置')],
       steps: steps, cam: { t: [0, 1.6, 0], d: 12, yaw: .6, pit: .36 } };
   }
 

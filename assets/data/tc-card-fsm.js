@@ -23,13 +23,13 @@
   ];
   var THEORY = [['layers', 'layers'], ['asdT', 'asd'], ['agentT', 'agent'], ['cctvT', 'cctv'], ['pointsT', 'points'], ['liionT', 'liion'], ['kpi', 'kpi']];
   var FAQ = [
-    [['Why not ordinary sprinklers in a data hall?', '为什么机房不用普通喷淋？'], ['Wet pipes can leak, and one damaged head would flood live IT. Pre-action systems only fill with water after a detector alarm and only discharge where a head opens; smaller rooms use clean-agent gas that leaves no residue.', '湿式管道可能泄漏，一个损坏的喷头就会淹没运行中的IT设备。预作用系统仅在探测器报警后充水，且只在开启的喷头处放水；较小房间采用不留残留的洁净气体。']],
-    [['Is gas suppression safe for people?', '气体灭火对人员安全吗？'], ['Halocarbon agents at design concentration stay below their no-observed-adverse-effect level (NOAEL); inert gases lower oxygen to ≈ 12–14 %. Pre-discharge alarms, a time delay and abort switches still make sure people leave before release.', '设计浓度下的卤代烷灭火剂低于其无可见不良影响水平（NOAEL）；惰性气体将氧浓度降至约12–14%。仍通过预喷放报警、延时及中止按钮确保人员在释放前撤离。']],
-    [['How early does aspirating detection warn?', '吸气式探测能提前多久预警？'], ['It samples the air continuously and responds at very low smoke densities (EN 54-20 class A), typically while a component is still overheating or smouldering — before ceiling point detectors and long before flames.', '持续采样空气，在极低烟雾浓度下响应（EN 54-20 A级），通常在部件仍处于过热或阴燃阶段——早于吊顶点型探测器，远早于明火。']],
+    [['Why study preaction for IT rooms?', '为何在机房研究预作用喷淋？'], ['The dry branch limits some accidental water-release risks. Added controls and water delivery time require review. Wet-pipe, preaction and alternative systems depend on the adopted code, insurer and hazard.', '干式支管降低部分误放水风险，但需校核联动及供水时间。湿式、预作用或其他系统应结合适用规范、保险要求和危险等级选择。']],
+    [['What does agent protection require?', '气体防护需要考虑哪些问题？'], ['Assess exposure limits, alarms and egress, room leakage, pressure relief, equipment exposure and re-entry procedures. Clean agent does not automatically replace required water protection.', '应评估暴露限值、报警与疏散、防护区泄漏、泄压、设备影响及重新进入程序。洁净气体不能自动替代规定的水灭火系统。']],
+    [['How soon can smoke be detected?', '多早可以探测到烟雾？'], ['Air paths, dilution, sampling locations, transport time and detector settings affect response. Verify the installed network with tests under the intended airflow conditions.', '响应取决于气流、稀释、采样位置、输送时间及探测器设置。需在设计气流工况下测试已安装管网。']],
     [['How many security layers does a data center need?', '数据中心需要几层安防？'], ['Tier III/IV and colocation sites typically use seven: perimeter, gate, building, mantrap, data-hall door, customer cage and locked rack — each with detection, delay and verification.', 'Tier III/IV及托管站点通常设七层：周界、入口、建筑、防尾随门、机房门、客户笼位及上锁机柜——每层均具备探测、延迟与确认。']],
     [['How long must CCTV recordings be kept?', '录像需保存多久？'], ['Colocation customers and auditors commonly ask for ≥ 90 days; banks and government may require more. Storage grows with cameras × bit rate × days — see the calculator.', '托管客户及审计通常要求≥90天；银行与政府可能要求更长。存储量随摄像机数×码率×天数增长——见计算器。']],
     [['What does the NOC monitor?', 'NOC监控哪些内容？'], ['Everything with an alarm: the power chain (EPMS), cooling and environment (BMS), capacity (DCIM), fire, leak detection, access and video — with written procedures for every event.', '所有带报警的系统：供电链（EPMS）、制冷与环境（BMS）、容量（DCIM）、消防、漏水检测、门禁与视频——每类事件均有书面处置程序。']],
-    [['How are lithium-ion battery fires handled?', '锂电池火灾如何应对？'], ['Prevention first: LFP chemistry, BMS supervision, off-gas detection that isolates strings before thermal runaway, ventilation, separation per NFPA 855 and suppression chosen from UL 9540A test results.', '以预防为先：LFP化学体系、BMS监控、在热失控前隔离电池组的逸出气体探测、通风、按NFPA 855的间距，以及依据UL 9540A测试结果选择的灭火方式。']]
+    [['What about battery rooms?', '电池室如何防护？'], ['Battery hazards need a separate analysis of fire spread, gas accumulation, ventilation, explosion hazards and emergency response. Gas detection and clean agent alone cannot guarantee control of thermal runaway.', '电池危险需单独分析火灾蔓延、气体积聚、通风、爆炸风险和应急响应。单独依靠气体探测和洁净气体灭火无法保证控制热失控。']]
   ];
 
   /* ---------------------------------------------------------------- illustration (1860 × 840), Rev. 18
@@ -68,30 +68,30 @@
   }
   function fire(c) {
     var R = c.R, fs = R.fs, gas = fs.gasZones > 0, o = '';
-    o += L.banner(20, 312, 1820, ['② FIRE: DETECT → DECIDE → SUPPRESS | 火灾：探测→判断→灭火', '② 火灾：探测→判断→灭火 | FIRE'], ['aspirating detection sees smoke early; ' + (gas ? 'clean agent in the halls' : 'pre-action water in the halls') + ' • example sequence only', '吸气式探测早期发现烟雾；' + (gas ? '机房采用洁净气体' : '机房采用预作用喷淋') + ' • 仅为示例流程'], null, 'tcZone4');
+    o += L.banner(20,312,1820,['② FIRE PROTECTION | 消防','② 消防 | FIRE PROTECTION'],gas?['Detection • manual alarm • preaction • supplemental agent example','火灾探测 • 手动报警 • 预作用喷淋 • 补充气体灭火示例']:['Detection • manual alarm • preaction • hydrants','火灾探测 • 手动报警 • 预作用喷淋 • 消火栓'],null,'tcZone4');
     o += L.zbox(30, 350, 990, 250, '#F7F8FD', '#C9CDE0') + L.R(40, 572, 970, 8, '#C9CDE0', ' rx="2"');
     /* fire-alarm loop: detector, cylinders, valve set, panel, battery room */
     o += L.fl('fap vesda agent preact liion f3 f4', L.thin('M70 380V360H1600V400M1100 360V448M984 360V430M1326 360V420', 'sig', 2.2, '4 3'));
     var rk = L.rackRow(160, 470, 14, 44, 100, { blink: true });
-    o += rk + L.bubbles(352, 380, 40, 88, 7, 5, '#8E95AE', .55, false, 3, 7);
+    o += rk;
     var vp = '<path d="M96 372H1000" stroke="#E5534B" stroke-width="5"/>';
     for (var i = 0; i < 13; i++) vp += '<circle cx="' + (130 + i * 68) + '" cy="372" r="3.4" fill="#fff" stroke="#E5534B" stroke-width="1.8"/>';
     o += L.hot('vesda', ['Aspirating smoke detection', '吸气式感烟探测'], 36, 352, 380, 112, L.fl('vesda f1 f2', vp) + L.vesda(44, 380, 52, 120) + L.label(118, 436, '07', ['Aspirating detection', '吸气式探测'], ['≈ ' + fs.asd + ' detectors | EN 54-20 class A', '约' + fs.asd + '台 | EN 54-20 A级'], 'start'),
-      ['pipes sample the air through small holes; the detector sees smoke long before a ceiling detector', '管网经小孔持续采样空气；探测器远早于吊顶探测器发现烟雾']);
+      ['Small holes draw samples. Detection time depends on airflow and placement.', '小孔连续采样，响应取决于气流及位置。']);
     var pa = L.sprinklers(110, 404, 860, 12) + L.R(970, 430, 28, 118, '#C93A33', ' rx="4"') + '<circle cx="984" cy="470" r="9" fill="#fff" stroke="#8E1F1A" stroke-width="2"/><path d="M978 470h12" stroke="#8E1F1A" stroke-width="2"/>' + '<path d="M984 430V404" stroke="#C93A33" stroke-width="5"/>';
-    o += L.hot('preact', ['Pre-action sprinklers', '预作用喷淋'], 600, 392, 416, 170, (gas ? '<g opacity=".55">' + pa + '</g>' : pa) + L.label(612, 436, '08', ['Pre-action sprinklers', '预作用喷淋'], gas ? ['where the AHJ requires', '按消防部门要求'] : ['double interlock | dry pipes', '双连锁 | 干式管道'], 'start'),
-      ['pipes stay dry until a detector AND a heated head both act; only the opened heads spray', '探测器报警且喷头受热开启后管道才充水；仅开启的喷头喷水']);
+    o += L.hot('preact', ['Pre-action sprinklers', '预作用喷淋'], 600, 392, 416, 170, pa + L.label(612, 436, '08', ['Pre-action sprinklers', '预作用喷淋'], ['double interlock | dry pipes','双联锁 | 干式管道'], 'start'),
+      ['Detection and low pressure admit water. A heat-operated sprinkler discharges locally.','火灾探测与管网失压使阀组进水，受热开启的喷头局部喷水。']);
     var ag = L.zbox(1036, 350, 200, 250, '#FCEFEE', '#EBC3BF') + L.gasCyl(1060, 460, 5) + '<path d="M1068 448V438H1000V386" fill="none" stroke="#B9BFD3" stroke-width="4"/>';
     [300, 600, 900].forEach(function (x) { ag += '<path d="M' + x + ' 386V394" stroke="#B9BFD3" stroke-width="4"/><path d="M' + (x - 7) + ' 396h14" stroke="#8E95AE" stroke-width="3"/>'; });
     ag += '<path d="M300 386H1000" stroke="#B9BFD3" stroke-width="4"/>';
-    o += L.hot('agent', ['Clean-agent gas', '洁净气体'], 1036, 350, 200, 250, (gas ? ag : '<g opacity=".45">' + ag + '</g>') + L.label(1136, 384, '09', ['Clean agent', '洁净气体'], gas ? [fs.gasZones + ' zones | ' + F(fs.agentKg) + ' kg', fs.gasZones + '区 | ' + F(fs.agentKg) + ' kg'] : ['MMR | electrical rooms', 'MMR | 电气室']),
-      [t(fs.suppression).split(', plus')[0], fs.suppression[1].split('，并')[0]]);
-    o += L.hot('fap', ['Fire alarm panel', '火灾报警控制器'], 1252, 350, 150, 250, L.zbox(1252, 350, 150, 250, '#F7F8FD', '#C9CDE0') + L.firePanel(1292, 420, 70, 120) + L.label(1328, 384, '10', ['Fire panel', '火警主机'], ['cause & effect', '联动矩阵']), ['decides from the detector levels: alarms, HVAC and damper shutdown, door release, discharge', '根据探测分级决策：报警、关闭空调及风阀、释放门禁、喷放']);
+    if(gas)o+=L.hot('agent',['Supplemental agent','补充气体灭火'],1036,350,200,250,ag+L.label(1136,384,'09',['Clean agent','洁净气体'],['example zone','示例防护区']),fs.suppression);
+    else o+=L.hot('fap',['Manual alarm','手动报警'],1036,350,200,250,L.zbox(1036,350,200,250,'#F7F8FD','#C9CDE0')+L.label(1136,384,'10',['Manual call point','手动报警按钮'],['alarm only','仅报警'])+L.R(1101,456,70,70,'#B42638',' rx="5"')+L.R(1113,476,46,23,'white')+L.R(1128,486,16,5,'#B42638'),['Call point → alarm panel → notification','手报 → 火警主机 → 人员警报']);
+    o+=L.hot('fap',['Fire control room','消防控制室'],1252,350,150,250,L.zbox(1252,350,150,250,'#F7F8FD','#C9CDE0')+L.firePanel(1292,420,70,120)+L.label(1328,384,'10',['Fire panel','火警主机'],['cause & effect','联动矩阵'])+L.R(1267,553,23,24,'#B42638')+L.R(1271,561,15,8,'white')+L.text(1296,571,['MCP','手报'],'tc-ls'),['Fire control room • alarm, supervision and notification. The NOC receives status.','消防控制室 • 报警、监管与通知。NOC接收状态。']);
     var li = L.zbox(1416, 350, 204, 250, '#F7F8FD', '#C9CDE0') + L.battRack(1430, 440, 3, 120, 112, true) + L.fan(1590, 420, 13, 1.6, true) + L.R(1566, 470, 30, 26, '#3A3F63', ' rx="3"') + '<circle cx="1581" cy="483" r="6" fill="#E39B1B"/>' + L.text(1581, 516, ['off-gas', '逸出气体'], 'tc-ls', ' text-anchor="middle" style="font-size:10.5px;font-weight:700"');
-    o += L.hot('liion', ['Li-ion battery room', '锂电池室'], 1416, 350, 204, 250, li + L.label(1518, 384, '11', ['Li-ion room', '锂电池室'], ['off-gas | NFPA 855', '逸出气体 | NFPA 855']), ['off-gas sensors isolate a string before thermal runaway; ventilation, spacing and UL 9540A-based suppression', '逸出气体探测在热失控前隔离电池组；通风、间距及基于UL 9540A的灭火']);
+    o+=L.hot('liion',['Li-ion room study','锂电室研究'],1416,350,204,250,li+L.label(1518,384,'11',['Li-ion example','锂电示例'],['hazard review','危险评估']),['Review propagation, gas detection, ventilation and explosion hazards separately.','单独评估热蔓延、气体探测、通风及爆炸危险。']);
     var fp = L.zbox(1636, 350, 204, 250, '#F7F8FD', '#C9CDE0') + L.tankBox(1650, 470, 96, 84, 16, 'tcWater', .75) + L.pump(1760, 560, .75, '#C93A33');
-    o += L.fl('firepump preact f5', L.pipe('M1790 560V606H984V548', 'fire', 5, true, true));
-    o += L.hot('firepump', ['Fire pumps & water', '消防泵与水池'], 1636, 350, 204, 250, fp + L.label(1738, 384, '12', ['Fire pumps', '消防泵'], ['duty + standby', '主备泵']), ['fire-water reservoir, electric and diesel pumps and a jockey pump keep the mains pressurised', '消防水池、电动及柴油消防泵和稳压泵保持管网压力']);
+    o+=L.fl('firepump preact',L.pipe('M1790 560V606H984V548 M1688 606V572','fire',5,false,false));
+    o+=L.hot('firepump',['Fire pumps & water','消防泵与水池'],1636,350,204,250,fp+L.label(1738,384,'12',['Fire pumps','消防泵'],['duty + standby','主备泵'])+L.text(1652,585,['Hydrant','消火栓'],'tc-ls'),['Fire main feeds hydrants and the wet riser. Only the selected preaction branch fills on demand.','环网供给消火栓和湿式立管，仅动作的预作用支管充水。']);
     return o;
   }
   function sequence(c) {
@@ -100,12 +100,12 @@
     o += '<path d="M50 710C380 708 520 702 640 694S900 674 1000 670 1160 668 1200 668" fill="none" stroke="#8E95AE" stroke-width="2.4" stroke-dasharray="5 4"/>' + L.text(56, 692, ['smoke', '烟雾'], 'tc-ls', ' style="font-size:11.5px;font-weight:700;fill:#8E95AE"');
     o += '<path d="M50 ' + y + 'H1210" stroke="#17153F" stroke-width="2.2"/>' + L.arrowHead(1220, y, 'r', '#17153F', 9);
     var ev = [
-      [130, 'f1', '#16A34A', ['Alert', '警告'], ['very low smoke', '极低烟雾'], ['staff check the room', '人员到场检查']],
-      [330, 'f2', '#E39B1B', ['Action', '行动'], ['smoke is rising', '烟雾上升'], ['standby, NOC informed', '待命，通知NOC']],
-      [530, 'f3', '#E5534B', ['Fire 1', '火警1'], gas ? ['pre-discharge alarm', '预喷放报警'] : ['fire alarm', '火灾报警'], ['HVAC off, doors close', '关空调、关门']],
-      [730, 'f4', '#8E1F1A', ['Fire 2', '火警2'], gas ? ['second detector confirms', '第二探测器确认'] : ['detection confirmed', '确认探测报警'], gas ? ['example 30 s delay', '示例延时30 s'] : ['pressure loss verified', '确认管网失压']],
-      [930, 'f5', '#C93A33', gas ? ['Agent discharge', '气体喷放'] : ['Pre-action valve opens', '预作用阀开启'], gas ? ['in ≤ 10 s (halocarbon)', '≤10 s（卤代烷）'] : ['pipes fill with water', '管道充水'], gas ? ['hold ≥ 10 min', '保持≥10 min'] : ['only heated heads spray', '仅受热喷头喷水']],
-      [1120, 'f6', '#3F3CBB', ['Reset', '复位'], ['ventilate, inspect', '通风、检查'], ['recharge, report', '充装、报告']]
+      [130,'f1','#16A34A',['Sampling','采样'],['continuous airflow','持续气流'],['detector monitors','探测器监视']],
+      [330,'f2','#E39B1B',['Alert','预警'],['smoke signal','烟雾信号'],['operator indication','值班显示']],
+      [530,'f3','#E5534B',['Alarm','火警'],['fire control room','消防控制室'],['occupant notification','人员警报']],
+      [730,'f4','#8E1F1A',gas?['Release logic','喷放联锁']:['Double interlock','双联锁'],gas?['warning and egress','警报与疏散']:['detection + low air','探测与失压'],gas?['HVAC per design','按设计联动空调']:['valve admits water','阀组进水']],
+      [930,'f5','#C93A33',gas?['Agent discharge','气体喷放']:['Sprinkler','喷头动作'],gas?['one enclosure','一个防护区']:['heated head opens','感温开启'],gas?['verify retention','校核保持时间']:['local discharge','局部喷水']],
+      [1120,'f6','#3F3CBB',['Recovery','恢复'],['authorised re-entry','授权重新进入'],['inspect and restore','检查与恢复']]
     ];
     ev.forEach(function (e) {
       o += L.fl(e[1], '<circle cx="' + e[0] + '" cy="' + y + '" r="12" fill="' + e[2] + '"/>' + L.text(e[0], y + 30, e[3], 'tc-lt', ' text-anchor="middle" style="font-size:14px;fill:' + e[2] + '"') + L.text(e[0], y + 50, e[4], 'tc-ls', ' text-anchor="middle" style="font-size:12.5px"') + L.text(e[0], y + 68, e[5], 'tc-ls', ' text-anchor="middle" style="font-size:12.5px"'));
@@ -139,12 +139,17 @@
       { k: ['access'], t: ['L5–L7 hall, cage, rack', 'L5–L7 机房、笼位、机柜'], d: ['≈ <b>' + F(fs.readers) + ' access-controlled doors</b>: the data-hall door, the customer cage and finally the locked rack.', '约<b>' + F(fs.readers) + '个门禁点</b>：机房门、客户笼位，最后是上锁的机柜。'] },
       { k: ['noc'], t: ['NOC watches 24/7', 'NOC全天候监视'], d: ['Every alarm — security, fire, power, cooling — reaches the NOC, which follows a written procedure (SOP / EOP) for each event.', '所有报警——安防、消防、电力、制冷——上传NOC，每类事件按书面程序（SOP/EOP）处置。'] },
       { k: ['vesda', 'f1', 'f2'], t: ['Very early detection', '极早期探测'], d: ['≈ ' + fs.asd + ' aspirating detectors sample the air through pipes and raise <b>Alert</b> and <b>Action</b> when smoke thresholds are reached. Response depends on airflow and sampling design.', '约' + fs.asd + '台吸气式探测器经管网采样，达到阈值后发出<b>警告</b>与<b>行动</b>报警。响应时间取决于气流与采样设计。'] },
-      { k: ['fap', 'f3', 'f4'], t: ['Fire panel decides', '火警主机判断'], d: ['The panel reports the detector state to operators. The approved cause-and-effect matrix determines HVAC actions, alarms and release interlocks. The illustrated timer applies only to an example gas zone.', '主机向操作员报告探测状态。空调联动、警报及释放联锁以批准的因果矩阵为准。图示倒计时仅为气体防护区示例。'] },
-      gas ? { k: ['agent', 'f5'], t: ['Clean agent discharges', '洁净气体喷放'], d: ['In ' + fs.gasZones + ' gas zones the agent (' + F(fs.agentKg) + ' kg) is a planning estimate. Agent type, enclosure integrity and the approved design govern discharge and hold time.', fs.gasZones + '个气体防区的' + F(fs.agentKg) + ' kg为估算值。喷放和保持时间取决于灭火剂种类、防区密闭性和批准的设计。'] }
-        : { k: ['preact', 'f5'], t: ['Pre-action water', '预作用喷水'], d: ['In this double-interlock example, both detection and a pressure drop in the supervised piping must occur to admit water. A heated sprinkler opens locally. A leak can also lower pressure.', '本双联锁示例中，探测报警与受监控管网失压均发生时阀组才进水。喷头受热后局部开启，泄漏也会引起失压。'] },
-      { k: ['preact', 'firepump'], t: ['Fire water', '消防水'], d: ['A fire-water reservoir with duty and standby pumps (electric + diesel) and a jockey pump keeps the sprinkler mains pressurised' + (gas ? '; pre-action covers the areas the fire authority requires.' : '.'), '消防水池配主备消防泵（电动+柴油）及稳压泵，保持喷淋管网压力' + (gas ? '；预作用覆盖消防部门要求的区域。' : '。')] },
-      { k: ['liion'], t: ['Li-ion battery room', '锂电池室'], d: ['Off-gas sensors isolate a battery string before thermal runaway; ventilation, spacing per NFPA 855 and suppression chosen from UL 9540A tests contain an event.', '逸出气体探测在热失控前隔离电池组；通风、按NFPA 855的间距及依据UL 9540A测试选择的灭火方式控制事故。'] },
-      { k: ['bms', 'epms', 'dcim', 'leak', 'f6'], t: ['Monitoring & reset', '监控与复位'], d: ['BMS (≈ ' + F(fs.bmsPts) + ' points), EPMS (≈ ' + F(fs.meters) + ' meters), DCIM and leak detection feed the NOC; after an event the room is ventilated, inspected, recharged and reported.', 'BMS（约' + F(fs.bmsPts) + '点）、EPMS（约' + F(fs.meters) + '块电表）、DCIM及漏水检测上传NOC；事件后房间通风、检查、充装并报告。'] }
+      {k:['fap','f3','f4'],t:['Fire control room','消防控制室'],d:['The panel locates the alarm. Separate circuits report faults and supervisory signals. The approved matrix determines notification, smoke control and interfaces. The NOC receives status.','主机定位火警，独立回路报告故障和监管信号。人员警报、防排烟及接口按批准的联动矩阵执行，NOC接收状态。']},
+      {k:['fap','fMcp'],t:['Manual alarm example','手动报警示例'],d:['The manual call point near the exit initiates an alarm and occupant notification. It does not operate the agent release or sprinkler valve.','疏散出口旁的手报发出报警并通知人员，不触发气体喷放或喷淋阀。']},
+      ...(gas?[
+        {k:['agent','fWarn'],t:['Agent warning example','气体预警示例'],d:['The releasing panel checks confirmed inputs and interlocks. Warning and an evacuation interval precede automatic release. The project must address ventilation, dampers and exposure.','灭火控制器核对确认输入及联锁。预警和疏散延时先于自动喷放。项目需考虑通风、风阀及人员暴露。']},
+        {k:['agent','f5'],t:['Agent discharge','气体喷放'],d:['A dedicated cylinder bank feeds nozzles in the selected enclosure. Review voids, pressure relief, acoustic exposure and retention. Equipment quantities here are illustrative.','独立钢瓶组向选定防护区的喷嘴供气。校核夹层、泄压、噪声及浓度保持。设备数量仅作示意。']}
+      ]:[]),
+      {k:['preact','f5'],t:['Independent sprinkler example','独立喷淋示例'],d:['Detection plus falling supervisory air pressure opens the double-interlock valve in this example. Water leaves the heated, open head. Air loss alone can indicate leakage.','本示例中，探测确认以及管网气压下降共同打开双联锁阀组，受热开启的喷头出水。单独失压可能表示泄漏。']},
+      {k:['firepump','fYard'],t:['Yard hydrant demand','室外消火栓用水'],d:['The duty pump supplies an open hydrant via the buried ring main. Pressure maintenance and standby duty are distinct. Size storage and pumps for the approved combined demand.','主泵经埋地环网向开启的消火栓供水，稳压泵与备用泵功能不同。按批准的组合用水需求确定水池与泵配置。']},
+      {k:['firepump','fHose'],t:['Wet standpipe','湿式立管'],d:['The landing valve draws from the wet riser upstream of the preaction branch. Fire brigade inlets allow external supply.','楼层消火栓阀由预作用分支上游湿式立管供水。消防水泵接合器供外部补水。']},
+      {k:['liion'],t:['Battery hazards','电池危险'],d:['Check battery chemistry and product test data. Review propagation, ventilation, gas hazards and explosion protection separately.','核对电池化学体系和产品测试数据。单独评估热蔓延、通风、气体危险和防爆。']},
+      {k:['bms','epms','dcim','leak','f6'],t:['Recovery and records','恢复与记录'],d:['The fire strategy governs re-entry and restoration. Inspect affected systems, document tests and track any impairment. The NOC monitors equipment status.','按消防策略授权重新进入与恢复。检查受影响系统，记录测试与停用状态。NOC监视设备。']}
     ];
   }
   function principleSvg() {
@@ -154,21 +159,21 @@
     [[150, '#16A34A', ['Alert', '警告']], [138, '#E39B1B', ['Action', '行动']], [122, '#E5534B', ['Fire 1', '火警1']], [96, '#8E1F1A', ['Fire 2', '火警2']], [50, '#9AA0BC', ['Point detector', '点型探测器']]].forEach(function (lv) {
       o += '<path d="M30 ' + lv[0] + 'H326" stroke="' + lv[1] + '" stroke-width="1.6" stroke-dasharray="5 4"/>' + L.text(36, lv[0] - 3, lv[2], 'tc-ls', ' style="font-size:11px;font-weight:700;fill:' + lv[1] + '"');
     });
-    return o + L.text(178, 186, ['aspirating detection warns minutes earlier', '吸气式探测提前数分钟预警'], 'tc-ls', ' text-anchor="middle" style="font-weight:700"') + '</svg>';
+    return o + L.text(178, 186, ['illustrative thresholds • verify response', '示例阈值 • 测试验证响应'], 'tc-ls', ' text-anchor="middle" style="font-weight:700"') + '</svg>';
   }
   function right(c) {
     var R = c.R, fs = R.fs;
-    return L.principle('asdT', 'fire', ['See smoke before fire', '起火前发现烟雾'], principleSvg(), ['Aspirating detection raises alert, action and fire levels while a component is still overheating — long before a point detector or a flame.', '在部件仍处于过热阶段时，吸气式探测即发出警告、行动及火警分级报警——远早于点型探测器或明火。']) +
+    return L.principle('asdT','fire',['Smoke sampling','烟雾采样'],principleSvg(),['Air movement and dilution affect how fast the detector sees smoke. Test the installed sampling network and programmed alarm thresholds.','气流和稀释影响感烟响应。测试已安装采样管网及报警阈值。']) +
       L.chips([['bms', 'monitor', ['BMS', '楼宇自控']], ['epms', 'bolt', ['EPMS', '电力监控']], ['dcim', 'grid', ['DCIM', 'DCIM']], ['leak', 'drop', ['Leak detection', '漏水检测']], ['kpi', 'gauge', ['Performance KPIs', '性能指标']]]) +
       L.kpis([['layers', String(fs.securityLayers), ['layers', '层'], ['Security layers', '安防层级'], ['fence → rack', '围栏→机柜']],
-        ['agentT', '≤ 10', 's', ['Agent discharge', '气体喷放'], ['NFPA 2001 halocarbon', 'NFPA 2001卤代烷']],
-        ['asdT', '≤ 120', 's', ['ASD transport', '吸气传输时间'], ['EN 54-20 | NFPA 72', 'EN 54-20 | NFPA 72']],
-        ['cctvT', '≥ 90', ['days', '天'], ['Video retention', '录像保存'], ['≈ ' + F(fs.cams) + ' cameras', '约' + F(fs.cams) + '台摄像机']]]);
+        ['agentT',fs.gasZones?String(fs.gasZones):'0',['zones','区'],['Agent allowance','气体估算'],['planning only','仅作规划']],
+        ['asdT',String(fs.asd),['units','台'],['ASD allowance','探测器估算'],['verify layout','核实布置']],
+        ['cctvT',F(fs.cams),['units','台'],['Cameras','摄像机'],['planning only','仅作规划']]]);
   }
   function bottom(c) {
     var R = c.R, fs = R.fs, h = '';
     h += L.tile(0, 'layers', 'shield', ['Security layers', '安防层级'], [fs.securityLayers + ' layers', fs.securityLayers + '层'], '<ul class="tc-chain">' + [['Fence', '围栏'], ['Gate', '入口'], ['Building', '建筑'], ['Mantrap', '防尾随'], ['Hall door', '机房门'], ['Cage', '笼位'], ['Rack lock', '机柜锁']].slice(0, fs.securityLayers).map(function (x) { return '<li>' + L.te(x) + '</li>'; }).join('') + '</ul>' + L.note(['Every door event is logged and linked to video.', '每次门禁事件均记录并联动视频。']));
-    h += L.tile(1, 'agentT', 'fire', ['Suppression options', '灭火方式'], ['design', '设计'], L.mtable([['Agent', '灭火剂'], ['Design', '设计浓度'], ['Discharge', '喷放']], [['HFC-227ea', '≈ 7–8 %', '≤ 10 s'], ['FK-5-1-12', '≈ 4.2–5.3 %', '≤ 10 s'], ['IG-541', '≈ 38–42 %', '60–120 s'], [t(['Pre-action water', '预作用喷水']), '–', t(['per head', '逐喷头'])]]) + L.note(['Gas needs a tight room (door-fan test).', '气体灭火需房间密闭（门风扇测试）。']), '#FCE9E7');
+    h+=L.tile(1,'agentT','fire',['Suppression options','灭火方式'],['study','研究'],L.mtable([['System','系统'],['Review','校核']],[[t(['Sprinklers','喷淋']),t(['Water delivery','供水时间'])],[t(['Hydrants','消火栓']),t(['Flow and pressure','流量与压力'])],[t(['Clean agent','洁净气体']),t(['Integrity and exposure','密闭性与暴露'])]])+L.note(['Confirm protection by hazard and enclosure.','按危险及防护区核实保护措施。']),'#FCE9E7');
     h += L.tile(2, 'pointsT', 'monitor', ['Monitoring points', '监控点位'], ['this basis', '本基准'], L.facts([[['BMS points', 'BMS点位'], F(fs.bmsPts), ['mechanical & environment', '机电与环境']], [['EPMS meters', 'EPMS电表'], F(fs.meters), ['power chain', '供电链']], [['Cameras', '摄像机'], F(fs.cams), ['≥ 90 days', '≥90天']], [['Access doors', '门禁点'], F(fs.readers), ['card + biometric', '卡+生物识别']]]));
     var codes = DB.standards.filter(function (s) { return s.a === 'FIRE'; });
     h += L.tile(3, 'fstd', 'law', ['Fire codes', '消防规范'], ['knowledge base', '知识库'], '<div class="tc-pins">' + codes.slice(0, 10).map(function (s) { return '<span>' + L.e(s.c.replace(/\s*\(.*\)/, '').slice(0, 24)) + '</span>'; }).join('') + '</div>' + L.note([codes.length + ' fire and life-safety references (Indonesia, NFPA, EN, ISO).', codes.length + '项消防与生命安全规范（印尼、NFPA、EN、ISO）。']));
@@ -186,7 +191,18 @@
     calc: Object.assign({}, X.CALC, { asdT: X.CALC.asd, agentT: X.CALC.agent, cctvT: X.CALC.cctv, pointsT: X.CALC.points }),
     steps: steps,
     gloss: [['ASD', '吸气式感烟探测', 'Aspirating smoke detection (VESDA-type).', '吸气式感烟探测（VESDA类）。'], ['PIDS', '周界入侵探测', 'Perimeter intrusion detection system.', '周界入侵探测系统。'], ['NOAEL', '无可见不良影响水平', 'No-observed-adverse-effect level of an agent.', '灭火剂的无可见不良影响浓度。'], ['NVR', '网络录像机', 'Network video recorder.', '网络录像机。'], ['EOP / SOP / MOP', '应急/标准/方法操作程序', 'Emergency, standard and method of procedure documents.', '应急、标准及方法操作程序文件。']],
-    sources: ['NFPA 75 / 76 / 72 / 2001 / 855', 'EN 54-20', ['Permen PU 26/2008 (fire safety in buildings)', 'Permen PU 26/2008（建筑防火）'], 'UL 9540A', ['ASTM F2656 / IWA 14 (vehicle barriers)', 'ASTM F2656 / IWA 14（车辆路障）'], ['Assessment engine fire & security sizing', '评估引擎消防及安防估算']],
+    sources:[
+      ['Indonesia PP 16/2021 art. 31','印尼 PP 16/2021 第31条','https://peraturan.go.id/files/pp16-2021bt.pdf#page=25'],
+      ['Permen PU 26/2008 · manual alarm','公共工程部第26/2008号令 · 手动报警','https://pelayanan.jakarta.go.id/download/regulasi/peraturan-menteri-pekerjaan-umum-nomor-26-prt-m-2008-tentang-persyaratan-teknis-sistem-proteksi-kebakaran-pada-bangunan-gedung-dan-lingkungan.pdf#page=198'],
+      ['Permen PU 26/2008 · fire control room','公共工程部第26/2008号令 · 消防控制室','https://pelayanan.jakarta.go.id/download/regulasi/peraturan-menteri-pekerjaan-umum-nomor-26-prt-m-2008-tentang-persyaratan-teknis-sistem-proteksi-kebakaran-pada-bangunan-gedung-dan-lingkungan.pdf#page=237'],
+      ['ISO/IEC 22237-6','ISO/IEC 22237-6','https://www.iso.org/standard/82250.html'],
+      ['ISO 7240-11 · manual call points','ISO 7240-11 · 手报','https://www.iso.org/standard/55319.html'],
+      ['ISO 7240-20 · aspirating detection','ISO 7240-20 · 吸气探测','https://www.iso.org/standard/50806.html'],
+      ['ISO 14520-1 · gas systems','ISO 14520-1 · 气体灭火','https://www.iso.org/standard/79444.html'],
+      ['FM 5-32 · equipment rooms','FM 5-32 · 设备房','https://www.fm.com/FMAApi/data/ApprovalStandardsDownload?isGated=false&itemId=%7B2D62FBAB-83CA-4B26-A447-72D7EF6D574D%7D#page=18'],
+      ['Viking · double interlock example','Viking · 双联锁示例','https://www.vikinggroupinc.com/sites/default/files/documents/Preaction%20System%20Manual.pdf#page=18'],
+      'NFPA 75 / 76 / 72 / 2001 / 855','EN 54-20','UL 9540A','ASTM F2656'
+    ],
     stage: function (c) {
       var R = c.R, fs = R.fs;
       card.tag = ['<b>' + fs.securityLayers + '</b> security layers from fence to rack, very early smoke detection, ' + (fs.gasZones ? 'clean-agent gas in <b>' + fs.gasZones + '</b> zones' : 'pre-action sprinklers in the halls') + ' and a 24/7 NOC watching ≈ <b>' + F(fs.bmsPts) + '</b> BMS points and <b>' + F(fs.cams) + '</b> cameras.',

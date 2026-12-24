@@ -21,8 +21,8 @@
      'chiller reject coil','Evaporator → compressor → condenser → expansion device → evaporator.','蒸发器 → 压缩机 → 冷凝器 → 节流元件 → 蒸发器。'],
     ['network','Fibre & MMR','光纤与互联室','#ac80ff','fibre fibre2',
      'mmr switch hall','Wired connection • violet inbound, pink outbound.','有线连接，紫色入站，粉色出站。'],
-    ['fire','Fire protection','消防','#fd536f','vesda alarm smoke agent spray fireW',
-     'heads valve pump noc','Air sampling operates continuously. Suppression is on standby during normal operation.','持续采样，正常运行时灭火系统待机。'],
+    ['fire','Fire protection','消防','#fd536f','vesda alarm mcp notice smoke agent spray fireW yardWater hoseWater release valveTrip supervise sense gasTrip',
+     'heads sample callPoint fireRoom pump yardHydrant valve','Air sampling operates continuously. Suppression is on standby during normal operation.','持续采样，正常运行时灭火系统待机。'],
     ['control','Controls & access','监控与门禁','#88cf65','sec mon',
      'gate control relay noc','Access events and equipment readings go to the indoor control room.','门禁事件和设备读数传送至室内监控中心。']
   ].map(function(a){return {id:a[0],label:a.slice(1,3),color:a[3],groups:a[4].split(' '),route:a[5].split(' '),hint:a.slice(6),kinds:(KINDS[a[0]]||'').split(' ')};});

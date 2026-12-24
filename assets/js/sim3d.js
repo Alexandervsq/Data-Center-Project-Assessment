@@ -111,6 +111,57 @@
   var SLABEL=true, NIGHT=0, NIGHT_T=0, PLAY=null, MENU=false;
   var LAYERS=g.DCFlowLayers.create();
   // Optional isolation on the Rack coolant layer. Only heat crosses the plate pack.
+  var FIRE='normal';
+  function fireZone(){return SCN&&SCN.fire&&SCN.fire.levels[BUILD+'-'+LEVEL];}
+  function fireStep(keys){
+    if(!keys||!SCN||!SCN.fire)return '';
+    var has=function(k){return keys.indexOf(k)>=0;};
+    if(has('f5'))return has('agent')?'gas':'trip';
+    if(has('fMcp'))return 'manual';
+    if(has('fYard'))return 'hydrant';
+    if(has('fHose'))return 'hose';
+    if(has('fWarn'))return 'warn';
+    if(has('f1')||has('f2'))return 'alert';
+    if(has('f3')||has('f4'))return 'panel';
+    return '';
+  }
+  function fireRoute(mode){
+    return g.DC3DFire.describe(mode||FIRE,fireZone()).route.filter(function(id){
+      return SCN.meta.stops.some(function(q){return q.id===id&&(q.mod<0||q.mod===BUILD)&&(q.f<0||q.f===LEVEL);});
+    });
+  }
+  function fireUI(pane){
+    var zone=fireZone(),mod=g.DC3DFire,opts=mod.options(zone);
+    if(opts.indexOf(FIRE)<0)FIRE='normal';
+    var step=fireStep(FLOWK),mode=step||FIRE,drill=mod.describe(mode,zone),labels={
+      heads:['Heads','喷头'],sample:['ASD','吸气'],fireRoom:['Control room','消防控制室'],callPoint:['Call point','手报'],
+      yardHydrant:['Hydrant','消火栓'],ringMain:['Main','环网'],pump:['Pumps','水泵'],valve:['Valve','阀组'],
+      hose:['Hose valve','消火栓阀'],bottles:['Cylinders','钢瓶'],nozzle:['Nozzle','喷嘴'],gasPanel:['Release panel','灭火控制器']
+    };
+    var note=step==='panel'?['Alarm status reaches the fire control room.','火警状态送至消防控制室。']:drill.note;
+    var sel='<select data-fire aria-label="'+te(['Fire protection example','消防示例'])+'">'+
+      opts.map(function(id){return '<option value="'+id+'"'+(id===mode?' selected':'')+'>'+te(mod.describe(id,zone).label)+'</option>';}).join('')+'</select>';
+    pane.innerHTML='<div class="tc3-circuit-f"><b>'+te(['Demo','演示'])+' · B'+(BUILD+1)+' F'+(LEVEL+1)+'</b>'+sel+
+      (mode!=='normal'?'<button type="button" data-fire-reset>'+te(['Reset','复位'])+'</button>':'')+'</div>'+
+      '<p aria-live="polite">'+te(note)+'</p>'+
+      '<div class="tc3-circuit-j">'+fireRoute(mode).map(function(id){
+        return '<button type="button" data-jump="'+id+'" aria-pressed="'+(id===TOUR)+'">'+te(labels[id])+'</button>';
+      }).join('')+'</div>';
+  }
+  function illuminateFire(mode){
+    g.DC3DFire.describe(mode,fireZone()).groups.forEach(function(name){
+      if(SCN.gid[name]!=null)LIT[SCN.gid[name]]=1;
+    });
+  }
+  function fireDemo(id){
+    stopPlay();TC.stopFlow();
+    FIRE=g.DC3DFire.options(fireZone()).indexOf(id)>=0?id:'normal';
+    if(FIRE!=='normal'&&fireRoute().length)visit(fireRoute()[0]);
+    FLOWK=null;LIT={};LAB_SIG=TAGSIG='';
+    illuminateFire(FIRE);layerUI();kick();
+    var s=HOST.querySelector('[data-fire]');if(s)s.focus({preventScroll:true});
+  }
+
   var LOOP='both';
   function coolingRoute(){
     if(hasDoor())return ['chiller','pumps','manifold','hall'];
@@ -120,8 +171,11 @@
   }
   function circuitUI(single){
     var pane=HOST.querySelector('.tc3-circuit');
-    var on=single&&single.id==='liquid'&&!INSIDE&&!KPI&&!RACKOPEN&&!hasDoor()&&SCN.gid.fw!=null;
+    var fire=single&&single.id==='fire'&&!RACKOPEN&&!INSIDE&&!KPI&&!!SCN.fire;
+    pane.classList.toggle('tc3-fire',!!fire);
+    var on=fire||single&&single.id==='liquid'&&!INSIDE&&!KPI&&!RACKOPEN&&!hasDoor()&&SCN.gid.fw!=null;
     pane.hidden=!on;HOST.classList.toggle('with-circuit',!!on);
+    if(fire){fireUI(pane);return;}
     if(!on){pane.innerHTML='';return;}
     function filter(id,name){
       return '<button type="button" data-loop="'+id+'" aria-pressed="'+(LOOP===id)+'">'+te(name)+'</button>';
@@ -199,6 +253,7 @@
   }
   function showLayers(id,toggle){
     stopPlay();
+    if(FIRE!=='normal'){FIRE='normal';LIT=null;}
     LOOP='both';
     if(id==='kpi'){kpiMode(!KPI);return;}
     if(KPI)kpiMode(false);
@@ -225,7 +280,7 @@
     if(PLAY){stopPlay();return;}
     var seq=[],sel=LAYERS.selected();
     sel.forEach(function(k){
-      (k==='liquid'?coolingRoute():g.DCFlowLayers.byId[k].route).forEach(function(id){
+      (k==='liquid'?coolingRoute():k==='fire'?fireRoute():g.DCFlowLayers.byId[k].route).forEach(function(id){
         if(seq.indexOf(id)<0&&SCN.meta.stops.some(function(s){return s.id===id&&(s.mod===BUILD||s.mod<0||id==='noc')&&(s.f<0||s.f===LEVEL||id==='mmr'||id==='noc');}))seq.push(id);
       });
     });
@@ -327,10 +382,12 @@
     var sc = null; keys.forEach(function (k) { if (SCEN[k]) sc = SCEN[k]; });
     if(keys.length===1 && keys[0]==='firezone')sc={vesda:1};
     if(keys.join(',')==='gen,fuel')sc=SCEN.o5;
-    if(keys.join(',')==='preact,firepump')sc={fireW:1};
-    if(keys.indexOf('f1')>=0||keys.indexOf('f2')>=0)sc={vesda:1,smoke:1};
-    if(keys.indexOf('f3')>=0||keys.indexOf('f4')>=0)sc={alarm:1,mon:1};
-    if (keys.indexOf('f5')>=0) sc = keys.indexOf('agent')>=0 ? {agent:1} : {fireW:1,spray:1};
+    var drill=fireStep(keys);
+    if(keys.join(',')==='preact,firepump')sc={vesda:1};
+    if(drill){
+      sc={};
+      (drill==='panel'?['alarm','sense']:g.DC3DFire.describe(drill,fireZone()).groups).forEach(function(id){sc[id]=1;});
+    }
     if (sc) { SCN.groups.forEach(function (gp, i) { if (sc[gp.name] != null) out[i] = sc[gp.name]; }); return out; }
     var best = 0, score = SCN.groups.map(function (gp) { var s = 0; keys.forEach(function (k) { if (gp.tags.indexOf(k) >= 0) s++; }); if (s > best) best = s; return s; });
     var full = score.some(function (s) { return s === keys.length; });
@@ -462,11 +519,19 @@
           var px = cx + (b[0] + fx * (b[3] - b[0]) - cx) * grow + wob, pz = cz + (b[2] + fz * (b[5] - b[2]) - cz) * grow, py = b[4] - (b[4] - b[1]) * fy * grow;
           put(px, py + oy, pz, e.c, e.a * on * grow, e.size);
         }
+      } else if(e.type==='agentTrace'){
+        // Short violet tracers show the nozzle outlets.
+        for(k=0;k<e.n;k++){
+          var angle=k%10*TAU/10,u=(h1(k*1.82)+T*1.42)%1,radius=.093+.747*u;
+          put(e.p[0]+Math.sin(angle)*radius,e.p[1]+oy+.027-.147*u*u,e.p[2]+Math.cos(angle)*radius,e.c,223*on*(1-u),.043+.061*u);
+        }
       } else if (e.type === 'spray') {
         e.heads.forEach(function (hd, hi) {
           for (k = 0; k < e.n; k++) {
-            var ph3 = (k / e.n + T * 1.1 + h1(hi * 3.3)) % 1, a3 = h1(hi * 7 + k) * TAU, rr = ph3 * 1.4;
-            put(hd[0] + Math.cos(a3) * rr, hd[1] - ph3 * (hd[1] - e.floor) + oy, hd[2] + Math.sin(a3) * rr, e.c, e.a * on * (1 - ph3 * .5), e.size);
+            // Schematic spray deflects radially and falls, with a range of launch angles.
+            var ph3=(h1(k*3.919)+T*(.96+.36*h1(k*2.613)))%1,a3=h1(hi*7+k)*TAU;
+            var rr=.044+ph3*(1.05+2.96*h1(k*7.812)),fall=ph3*(.19+.81*ph3);
+            put(hd[0]+Math.cos(a3)*rr,hd[1]-fall*(hd[1]-e.floor)+oy,hd[2]+Math.sin(a3)*rr,e.c,e.a*on*(1-ph3*.7),e.size*(.48+.94*h1(k*2.158)));
           }
         });
       } else if (e.type === 'walker') {
@@ -510,6 +575,9 @@
     return Object.keys(OPEN_SIDES).join('.');
   }
   function maskFn(Ly) {
+    if(Ly==='fireMain')return !INSIDE&&!KPI&&(TOUR==='ringMain'||onlyFlow()==='fire'||!!fireStep(FLOWK));
+    if(Ly==='pumpLid')return MODE===2&&TOUR==='pump'&&eye(CAM)[1]<4.23;
+    if(Ly&&Ly.slice(0,8)==='fireZone')return Ly==='fireZone'+BUILD+'-'+LEVEL;
     if(Ly==='plantDeck')return MODE===2&&!ROOFOFF&&CUT===255&&!!TOUR;
     if(Ly==='relayLid')return MODE===2&&TOUR==='relay';
     if(Ly==='earthView')return MODE===2&&TOUR==='earthing';
@@ -537,7 +605,7 @@
     roofRule(); kindStates(); groupStates();
     var sv = SHV, R = cl(CAM.d * .9, 30, 1600), moved = !sv || Math.hypot(sv.c[0] - CAM.t[0], sv.c[2] - CAM.t[2]) > sv.R * .12 || Math.abs(sv.R - R) > sv.R * .15 || sv.exp !== EXP || sv.mode !== MODE || sv.scn !== SCN;
     var F0 = { cut: CUT, VP: VP, E: e, X: EXP, S: ST4, G: GST, T: TIME, sun: SUN, mask: maskFn };
-    var covered=ROOFOFF+'-'+maskFn('nocLid')+'-'+maskFn('hallLid')+'-'+stationVisibility(e)+'-'+maskFn('txCore')+'-'+maskFn('relayLid');
+    var covered=ROOFOFF+'-'+maskFn('nocLid')+'-'+maskFn('hallLid')+'-'+stationVisibility(e)+'-'+maskFn('txCore')+'-'+maskFn('relayLid')+'-'+maskFn('fireMain')+'-'+maskFn('pumpLid');
     if(!sv||sv.covered!==covered||sv.cut!==CUT)moved=true;
     if (moved && !LITE) { SHV = shadowView(); SHV.covered=covered;SHV.cut=CUT;SHV.exp = EXP; SHV.mode = MODE; SHV.scn = SCN; F0.LVP = SHV.LVP; RD.shadow(F0); }
     var shOn = !LITE && !!SHV;
@@ -600,7 +668,17 @@
     exchange:['CDU plate exchanger','CDU板式换热器','fw tcs','* Example temperatures • heat crosses plates from IT coolant to facility water. Fluids stay separate.','* 示例温度 • 热量经板片从设备冷却液传至设施水，两侧流体隔离。'],
     mmr:['Fibre & MMR','光纤与互联室','fibre fibre2','Purple IN / pink OUT • carrier fibre ⇄ patch panel ⇄ core switch','紫色入 / 粉色出 • 运营商光纤 ⇄ 配线架 ⇄ 核心交换机'],
     switch:['Server network','服务器网络','fibre fibre2','Cable tray ⇄ hall switch ⇄ rack switch ⇄ server network port','线缆桥架 ⇄ 机房交换机 ⇄ 柜顶交换机 ⇄ 服务器网口'],
-    pump:['Fire pump house','消防泵房','','Standby • tank → pump suction → discharge header → ring main','备用 • 消防水池 → 泵吸入口 → 出水总管 → 环网'],
+    fireRoom:['Fire control room','消防控制室','alarm','Dedicated entrance-level room • alarm panel, pump and smoke-control status, telephone and response plans','首层独立消防控制室 • 报警控制器、水泵与防排烟状态、消防电话及预案'],
+    annunciator:['Alarm & status panels','报警与状态显示','alarm','Alarm location and system status • a separate link sends indications to the NOC','报警位置与系统状态 • 独立链路将状态转发到NOC'],
+    callPoint:['Manual call point','手动报警按钮','mcp notice','Manual fire alarm by the exit • the horn and beacon warn occupants','出口旁手动报警 • 声光警报器通知人员'],
+    sample:['Air sampling detector','吸气式感烟探测器','vesda','Sample port → pipe network → aspirator and sensor → fire alarm panel','采样孔 → 采样管网 → 吸气探测器 → 火灾报警控制器'],
+    hose:['Standpipe & hose valve','立管与消火栓阀','hoseWater','A wet riser feeds the landing outlet independently of the preaction valve','湿式立管独立向楼层消火栓供水，不经过预作用阀'],
+    ringMain:['Fire water ring main','消防给水环网','fireW','Buried pipes projected at grade • one route illustrates demand. Actual flow can split.','埋管投影至地表 • 示意一条供水路线，实际水流可分流。'],
+    yardHydrant:['Yard hydrant','室外消火栓','yardWater','Buried main → hydrant → hose • the fire brigade inlet is a separate connection','埋地环网 → 消火栓 → 水带 • 消防水泵接合器另设'],
+    pump:['Fire pump house','消防泵房','fireW','Storage → suction header → duty pump → discharge header • diesel backup and pressure maintenance','消防水池 → 吸水总管 → 主泵 → 出水总管 • 柴油备用泵与稳压泵'],
+    gasPanel:['Agent release panel','气体灭火控制器','release','Dedicated release controls • the manual fire alarm is a separate device','独立喷放控制 • 手动火灾报警装置单独设置'],
+    bottles:['Agent cylinder bank','洁净气体钢瓶组','agent','Storage → flexible connector → manifold → protected room • quantities illustrative','储瓶 → 高压软管 → 汇流管 → 防护区 • 数量为示意'],
+    nozzle:['Agent discharge nozzle','气体喷嘴','agent','Violet marks the gas path in one example zone. Check voids, obstructions and enclosure leakage.','紫色显示单个示例防护区的灭火剂通路。校核夹层、遮挡和防护区泄漏。'],
     valve:['Pre-action valve','预作用阀','vesda mon','Double interlock example • detection and loss of supervisory pressure release the valve','双联锁示例 • 火灾探测及管网失压共同触发阀组'],
     heads:['Smoke & sprinklers','感烟与喷头','vesda','Sample air → detector • separate water branches serve heat-operated sprinklers','采样空气 → 探测器 • 独立配水支管连接感温喷头'],
     noc:['Control room','监控中心','mon','Building 1 • indoor operations wing • BMS, EPMS and DCIM monitoring','1号楼室内运维区一层 • BMS、EPMS和DCIM通过地板下线缆监控设备'],
@@ -645,7 +723,7 @@
   function visit(id,overview) {
     if(!SCN)return;
     TC.stopFlow(); clearTour();
-    if(!id){setMode(MODE_SET?MODE:2);home();return;}
+    if(!id){FIRE='normal';setMode(MODE_SET?MODE:2);home();return;}
     var stops=SCN.meta.stops;
     function find(key){return stops.find(function(o){return o.id===key&&(o.mod<0||o.mod===BUILD)&&(o.f<0||o.f===LEVEL||key==='mmr'||key==='noc');});}
     if(!STOPS[id])return;
@@ -655,6 +733,10 @@
     if(p.f>=0)LEVEL=p.f;
     if(p.mod>=0)BUILD=p.mod;else if(TOUR==='noc')BUILD=0;
     LIT={};var groups=STOPS[TOUR][2].split(' ');
+    if(onlyFlow()==='fire'){
+      if(g.DC3DFire.options(fireZone()).indexOf(FIRE)<0)FIRE='normal';
+      illuminateFire(FIRE);
+    }
     SCN.groups.forEach(function(q,i){if(q.idle&&groups.indexOf(q.name)>=0)LIT[i]=1;});
     EXP=0; setMode(TOUR==='front'||TOUR==='gate'?1:2);
     flyTo(p,overview||id==='floor');
@@ -678,6 +760,7 @@
       if(MENU&&!ev.target.closest('.tc3-layer-list,.tc3-layers,[data-t3=flow]')){MENU=false;layerUI();}
     });
     HOST.addEventListener('change',function(ev){
+      if(ev.target.hasAttribute('data-fire')){fireDemo(ev.target.value);return;}
       if(ev.target.hasAttribute('data-layer-preset')){showLayers(ev.target.value);return;}
       if(ev.target.hasAttribute('data-layer')){showLayers(ev.target.dataset.layer,true);return;}
       if(ev.target.hasAttribute('data-cabinet')){chooseCabinet(SCN.cabinets[+ev.target.value]);return;}
@@ -690,6 +773,7 @@
       } else if(k==='view') visit(ev.target.value);
     });
     HOST.addEventListener('click', function (ev) {
+      if(ev.target.closest('[data-fire-reset]')){ev.stopPropagation();fireDemo('normal');return;}
       var loop=ev.target.closest('[data-loop]');
       if(loop){
         ev.stopPropagation();stopPlay();LOOP=loop.dataset.loop;
@@ -749,7 +833,7 @@
       var lb = ev.target.closest('[data-k3]'); if (lb) { ev.stopPropagation(); go(lb.getAttribute('data-k3')); return; }
       var b = ev.target.closest('button'); if (!b || !HOST.contains(b)) return; ev.stopPropagation();
       if(b.hasAttribute('data-tour-go')){ guideClick(b.getAttribute('data-tour-go')); return; }
-      if ((TOUR||RACKOPEN) && (b.hasAttribute('data-m3') || /^(reset|top)$/.test(b.getAttribute('data-c3')))) {TC.stopFlow();clearTour();home();}
+      if ((TOUR||RACKOPEN) && (b.hasAttribute('data-m3') || /^(reset|top)$/.test(b.getAttribute('data-c3')))) {TC.stopFlow();FIRE='normal';clearTour();home();}
       if (b.hasAttribute('data-m3')) { setMode(+b.getAttribute('data-m3'), true); return; }
       var tg = b.getAttribute('data-t3'); if(tg==='night')NIGHT_T=1-NIGHT_T;else if (tg==='lab'){if(TOUR==='floor')SLABEL=!SLABEL;else LBL=!LBL;} else if(tg==='rot'){stopPlay();ROT=!ROT;} else if(tg==='flow'){MENU=!MENU;layerUI();if(MENU)HOST.querySelector('[data-layer]').focus({preventScroll:true});return;}
       var c3 = b.getAttribute('data-c3');
@@ -980,7 +1064,7 @@
     LABS.forEach(function (l, i) { l.el = box.children[i]; l.w = 0; });
   }
   function placeLabels(VP) {
-    if (!LABS.length) { LABRC = []; return; }
+    if (!LABS.length&&!LIT) { LABRC = []; return; }
     var placed = LABRC = [], k = 1 / Math.max(.2, SCALE), lift0 = 22 * k;
     ['.tc3-tb', '.tc3-tr', '.tc3-proc', '.tc3-cap', '.tc3-hint', '.tc3-lay', '.tc3-step', '.tc3-guide', '.tc3-route', '.tc3-layers', '.tc3-layer-hint', '.tc3-circuit', '.tc3-layer-list', '.tc3-kpi'].forEach(function (s) { var u = HOST.querySelector(s); if (u && u.offsetWidth && !u.hidden) placed.push([u.offsetLeft, u.offsetTop - CV.offsetTop, u.offsetLeft + u.offsetWidth, u.offsetTop + u.offsetHeight - CV.offsetTop]); });
     var pts = LABS.map(function (l) { var a = l.a, v = mm.xf(VP, [a.p[0], a.p[1] + (a.f||0) * EXP, a.p[2]]); return { l: l, v: v }; });
@@ -1096,6 +1180,11 @@
         a.lastYaw=yaw; a.lastTime=TIME;
       }
       if(!a.circle && a.type!=='truck' && a.type!=='car'){
+        // The discharge view represents a vacated enclosure, not a safe exposure demonstration.
+        if(!INSIDE&&fireZone()&&fireZone().agent&&GST[SCN.gid.agent*4]>0){
+          var hazard=fireZone().halls[0].bounds;
+          if(x>=hazard[0]&&x<=hazard[3]&&z>=hazard[2]&&z<=hazard[5]&&y>=hazard[1]-.09&&y<=hazard[4])return;
+        }
         var eyePos=eye(CAM), offset=[x-eyePos[0],y+.91+(a.f||0)*EXP-eyePos[1],z-eyePos[2]];
         var forward=mm.norm(mm.sub3(CAM.t,eyePos)), dist=mm.dot(offset,forward);
         if(dist< -1.2 || Math.hypot(offset[0],offset[1],offset[2])>1.46*dist+2) return;
@@ -1166,7 +1255,7 @@
       TC.stopFlow();
       var prev={tour:TOUR,mode:MODE,build:BUILD,level:LEVEL,cut:CUT,
         view:{t:CAM.t.slice(),d:CAM.d,pit:CAM.pit,yaw:CAM.yaw,fov:CAM.fov||FOV}};
-      clearTour();RETURN_VIEW=prev;
+      FIRE='normal';clearTour();RETURN_VIEW=prev;
     }
     BUILD=slot.mod;LEVEL=slot.f;
     var info=g.DC3DRack.select(SCN,slot);RD.updateCabinet(info.buffers);
@@ -1367,7 +1456,7 @@
     var info = null; try { info = g.DC3DInside.build(id, CTX); } catch (er) { console.error(er); }
     if (!info) return;
     if (RACKOPEN) openRack(false);
-    if (TOUR || KPI) clearTour();
+    FIRE='normal';if (TOUR || KPI) clearTour();
     stopPlay(); if (TC.stopFlow) TC.stopFlow(); stopInPlay();
     if (!INSIDE) INSIDE = { campus: { SCN: SCN, CAM: { t: CAM.t.slice(), d: CAM.d, yaw: CAM.yaw, pit: CAM.pit, fov: CAM.fov }, MODE: MODE, CUT: CUT, EXP_T: EXP_T, ROT: ROT } };
     INSIDE.id = id; INSIDE.info = info; INSIDE.step = -1;
@@ -1471,7 +1560,7 @@
     if (!on) { clearTour(); setMode(2); home(); return; }
     if (INSIDE) exitInside(true);
     if (RACKOPEN) { RETURN_VIEW = null; RACKOPEN = false; }
-    TC.stopFlow(); clearTour(); BUILD = 0; LEVEL = SCN.meta.nf - 1; MENU = false; LAYERS.set(null); FLOWS = true;
+    TC.stopFlow(); FIRE='normal';clearTour(); BUILD = 0; LEVEL = SCN.meta.nf - 1; MENU = false; LAYERS.set(null); FLOWS = true;
     kpiGo(id, kpi);
   }
   function kpiPanel() {
@@ -1501,7 +1590,7 @@
   var STEL = null, LASTCARD = null;
   function rebuild(ctx) {
     var t0 = performance.now();
-    LOOP='both';PLAN = LY.designPlan(ctx, PREV); SCN = SITE.build(ctx, PLAN); LAYERS.available(SCN); FLOWS=!!LAYERS.selected().length; RD.upload(SCN); SHV = null; RACKOPEN = false; TAGSIG = '';
+    FIRE='normal';LOOP='both';PLAN = LY.designPlan(ctx, PREV); SCN = SITE.build(ctx, PLAN); LAYERS.available(SCN); FLOWS=!!LAYERS.selected().length; RD.upload(SCN); SHV = null; RACKOPEN = false; TAGSIG = '';
     var rc0 = HOST && HOST.querySelector('.tc3-rack'); if (rc0) rc0.hidden = true;
     EXP_FULL = Math.max(SCN.meta.H * 1.35, 10);
     if (g.DC3D_DEBUG) console.log('3D build', Math.round(performance.now() - t0) + ' ms', SCN.nv + ' vertices');
@@ -1530,7 +1619,7 @@
     }
     if ((newCard||wasInspecting) && !MODE_SET) MODE = 2;
     var kp0 = KPI && !newCard ? KPI : null;
-    BUILD=0;LEVEL=SCN.meta.nf-1;clearTour();
+    FIRE='normal';BUILD=0;LEVEL=SCN.meta.nf-1;clearTour();
     EXP_T = MODE === 4 ? EXP_FULL : 0;
     var moved = rebuilt && oldFence && SCN.meta.fence.some(function (v, i) { return Math.abs(v - oldFence[i]) > Math.max(6, Math.abs(oldFence[i]) * .12); });
     if (newCard || !HOMEV || rebuilt || wasInspecting) home(true); else if (moved) home(false);
@@ -1547,11 +1636,16 @@
       o1:'ups',o2:'gen',o3:'gen',o4:'ups',o5:'gen',o6:'grid',bwy:'ports',rpdu:'ports',aipow:'ports',hall:'hall',airack:'hall',gpu:'hall',
       mmr:'mmr',crah:'coil',air:'aisle',crac:'coil',iec:'coil',aisle:'aisle',resair:'coil',rdhx:'coil',
       chwp:'pumps',pipes:'pumps',cwp:'pumps',chiller:'chiller',tower:'reject',dry:'drybank',fws:'waterPump',makeup:'reject',
-      cdu:'exchange',manifold:'manifold',coolant:'exchange',firezone:'heads',vesda:'heads',preact:'valve',agent:'heads',
-      fap:'noc',monzone:'noc',bms:'noc',dcim:'noc',epms:'noc',firepump:'pump',secsite:'gate',access:'gate'};
+      cdu:'exchange',manifold:'manifold',coolant:'exchange',firezone:'heads',vesda:'heads',preact:'valve',agent:'bottles',fMcp:'callPoint',fYard:'yardHydrant',fHose:'hose',fWarn:'gasPanel',
+      fap:'fireRoom',monzone:'noc',bms:'noc',dcim:'noc',epms:'noc',firepump:'pump',secsite:'gate',access:'gate'};
     var order=(keys||[]).map(function(k){return ids[k];}).filter(Boolean);
-    if(keys&&keys.indexOf('f5')>=0)order.unshift('heads');
+    if(keys&&keys.indexOf('f5')>=0)order.unshift(keys.indexOf('agent')>=0?'bottles':'heads');
     if(keys&&keys.indexOf('firepump')>=0)order.unshift('pump');
+    var exercise=fireStep(keys);
+    if(exercise==='manual')order.unshift('callPoint');
+    else if(exercise==='hydrant')order.unshift('yardHydrant');
+    else if(exercise==='hose')order.unshift('hose');
+    else if(exercise==='warn')order.unshift('gasPanel');
     if(keys&&keys.join(',')==='hall,ups')order.unshift('ports');
     order.push(origin.id);
     for(var i=0;i<order.length;i++){
@@ -1566,6 +1660,12 @@
     if((RACKOPEN || KPI) && k && HOST){clearTour();toolbar();}
     STEP = k && info ? info : null; stepBadge();
     if (String(k) === String(FLOWK)) return;
+    if(k)FIRE='normal';
+    if(!TOUR&&k&&fireStep(k)&&SCN&&SCN.fire){
+      var dest=stepStop(k,{id:'floor',mod:BUILD,f:LEVEL});
+      if(dest){TOUR=dest.id;STEP_ORIGIN={id:'',mod:BUILD,f:LEVEL};}
+    }
+    if(!k&&STEP_ORIGIN&&!STEP_ORIGIN.id){STEP_ORIGIN=null;TOUR=null;tourUI();}
     if(TOUR && SCN){
       if(k)stopPlay();
       if(k && !STEP_ORIGIN)STEP_ORIGIN={id:TOUR,mod:BUILD,f:LEVEL};
@@ -1585,6 +1685,7 @@
     if(CUT!==255){CUT=255;SHV=null;}
     if (!k && FLOWK && SCN) home();
     FLOWK = k; LIT = litFor(k); LAB_SIG = '';
+    if(HOST&&onlyFlow()==='fire')layerUI();
     if (FLOWK && SCN && !DRAG) {   /* frame the equipment and flows of the step; open the building when they are inside */
       var list = [], inside = false, outside = false;
       SCN.picks.forEach(function (pk) {
@@ -1632,5 +1733,5 @@
     inside: function (id, step) { if (id) { if (!INSIDE || INSIDE.id !== id) enterInside(id); if (step != null) insideStep(step, true); } else exitInside(true); return INSIDE ? { id: INSIDE.id, step: INSIDE.step, steps: INSIDE.info.steps.length, nv: SCN.nv } : null; },
     lit: function (keys) { var L2 = litFor(keys); return L2 ? SCN.groups.filter(function (gp, i) { return L2[i]; }).map(function (gp) { return gp.name; }) : []; },
     find: function (kind) { if (!SCN) return null; var l = []; SCN.picks.forEach(function (pk) { if (KIND[pk.k] === kind && pk.mod <= 0) l.push(pk.b); }); return boxOf(l); }, step: function (keys) { flow(keys, keys ? { t: ['Test', 'Test'], i: 0, n: 1 } : null); }, rack: function (on) { if(on)chooseCabinet();else openRack(false); },
-    state: function () { return { building:BUILD,level:LEVEL,stationRoom:roomVisit()?.id||null,openWalls:Object.keys(OPEN_SIDES),particles:NP+NW,wind:{cold:WINDCOUNT[0],warm:WINDCOUNT[1],rack:WINDCOUNT[2]},time:TIME,rackView:RACKOPEN?SHELF:null,cabinet:RACKOPEN&&g.DC3DRack.info?g.DC3DRack.info.slot:null,door:DOOR,pull:PULL,zone:TOUR||'campus',flowFilter:LAYERS.selected(),coolantLoop:LOOP,roofVisible:!ROOFOFF,night:NIGHT,playing:!!PLAY, flying:!!(GOAL&&GOAL.legs),tour:TOUR, cut:CUT, cam: CAM, mode: MODE, card: CARD, meta: SCN && SCN.meta, counts: SCN && SCN.n, nv: SCN && SCN.nv, study: STUDY, plan: PLAN && { n: PLAN.n, b: PLAN.b, L: PLAN.L, W: PLAN.W }, groups: SCN && SCN.groups.map(function (gp, i) { return gp.name + ':' + GST[i * 4].toFixed(2); }), paths: SCN && SCN.paths.reduce(function (o, pa) {  var nm = SCN.groups[pa.gr] ? SCN.groups[pa.gr].name : pa.gr; o[nm] = o[nm] || {}; o[nm][pa.mod || 0] = (o[nm][pa.mod || 0] || 0) + 1; return o; }, {}) }; } };
+    state: function () { return { building:BUILD,level:LEVEL,stationRoom:roomVisit()?.id||null,openWalls:Object.keys(OPEN_SIDES),particles:NP+NW,wind:{cold:WINDCOUNT[0],warm:WINDCOUNT[1],rack:WINDCOUNT[2]},time:TIME,rackView:RACKOPEN?SHELF:null,cabinet:RACKOPEN&&g.DC3DRack.info?g.DC3DRack.info.slot:null,door:DOOR,pull:PULL,zone:TOUR||'campus',flowFilter:LAYERS.selected(),coolantLoop:LOOP,fireMode:FIRE,fireSelection:fireZone()&&[BUILD,LEVEL,!!fireZone().head,!!fireZone().agent],roofVisible:!ROOFOFF,night:NIGHT,playing:!!PLAY, flying:!!(GOAL&&GOAL.legs),tour:TOUR, cut:CUT, cam: CAM, mode: MODE, card: CARD, meta: SCN && SCN.meta, counts: SCN && SCN.n, nv: SCN && SCN.nv, study: STUDY, plan: PLAN && { n: PLAN.n, b: PLAN.b, L: PLAN.L, W: PLAN.W }, groups: SCN && SCN.groups.map(function (gp, i) { return gp.name + ':' + GST[i * 4].toFixed(2); }), paths: SCN && SCN.paths.reduce(function (o, pa) {  var nm = SCN.groups[pa.gr] ? SCN.groups[pa.gr].name : pa.gr; o[nm] = o[nm] || {}; o[nm][pa.mod || 0] = (o[nm][pa.mod || 0] || 0) + 1; return o; }, {}) }; } };
 })(window);

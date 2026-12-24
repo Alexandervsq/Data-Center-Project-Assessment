@@ -9,9 +9,7 @@
    systems(X)     in every building and on every floor: power from the transformer yard to LV, UPS, batteries and the busways;
                   generators and fuel; chilled-water headers, risers, gallery mains and branches with valves; condenser water to
                   the towers; facility water and the liquid technology loop; heat-exchanger cutaways (coil, CDU, chiller) with
-                  their temperatures; the fibre network (carriers → entrance rooms → MDA → hall switches → top-of-rack); fire
-                  protection (ring main, hydrants, risers, pre-action valve stations, sprinkler mains, aspirating detection, clean
-                  agent, fire alarm panel); security route; monitoring signals; tags that name inputs and outputs; particles.
+                  their temperatures; the fibre network (carriers → entrance rooms → MDA → hall switches → top-of-rack); security route (fire protection in sim3d-fire.js); monitoring signals; tags that name inputs and outputs; particles.
    Public: window.DC3DSys. */
 (function (g) {
   'use strict';
@@ -166,7 +164,7 @@
     var S = X.S, b0 = S.bb.slice(), fpx = b0[3] + 12, fpz = X.m0.z - X.pl.Dy + 4, i;
     shell(S, fpx, fpz, fpx + 10, fpz + 9, 4.6, { k: 'fire', c: C.fireL, t: C.fire, m: M.block });
     /* duty electric pump, diesel pump with its engine, jockey pump, controllers, suction and discharge headers */
-    [[fpx + 1.2, 'e'], [fpx + 4.2, 'd'], [fpx + 7.4, 'j']].forEach(function (q) {
+    [[fpx + 1.2, 'e'], [fpx + 4.2, 'd'], [fpx + 7.3, 'j']].forEach(function (q) {
       var x = q[0], big = q[1] !== 'j';
       S.box(x, .12, fpz + 3, x + (big ? 2.4 : 1.2), .35, fpz + 4.2, { c: C.skid, L: 'int', k: 'fire', m: M.steel });
       S.cylH('x', x + .2, x + (big ? 1.1 : .6), fpz + 3.6, .9, big ? .42 : .22, { c: RED, L: 'int', k: 'fire', seg: 12, pick: 1 });
@@ -174,11 +172,11 @@
       else S.cylH('x', x + (big ? 1.1 : .6), x + (big ? 2.2 : 1.1), fpz + 3.6, .9, big ? .3 : .16, { c: C.motor, L: 'int', k: 'fire', seg: 12 });
       S.box(x, .12, fpz + 7.4, x + .9, 2, fpz + 8.4, { c: RED, L: 'int', k: 'fire', mz: M.cubicle, mn: M.cubicle });
     });
-    S.pipe([[fpx + .8, .9, fpz + 1.2], [fpx + 9.2, .9, fpz + 1.2]], .2, { c: RED, L: 'int', k: 'fire' });
+    S.pipe([[fpx + .8, .9, fpz + 1.2], [fpx + 10, .9, fpz + 1.2]], .2, { c: RED, L: 'int', k: 'fire' });
     S.pipe([[fpx + .8, 2.6, fpz + 5.6], [fpx + 9.2, 2.6, fpz + 5.6], [fpx + 10.4, 2.6, fpz + 5.6]], .2, { c: RED, L: 'site', k: 'fire' });
     for (i = 0; i < 3; i++) S.pipe([[fpx + 1.6 + i * 3, .9, fpz + 3.6], [fpx + 1.6 + i * 3, 2.6, fpz + 3.6], [fpx + 1.6 + i * 3, 2.6, fpz + 5.6]], .12, { c: RED, L: 'int', k: 'fire' });
     S.box(fpx + 10, 1.6, fpz + 6.6, fpx + 10.4, 2.4, fpz + 8, { c: RED, L: 'site', k: 'fire', m: M.steel });   /* test header with hose valves */
-    [0, 1].forEach(function (a3) { var tx = fpx + 15.5 + a3 * 9.5; S.cyl(tx, 0, fpz + 4.5, 4.2, 8.4, { c: C.fire, t: C.fireL, L: 'site', k: 'fire', m: M.tank, pick: 1, seg: 26 }); S.pipe([[tx - 4.2, .9, fpz + 4.5], [fpx + 10, .9, fpz + 4.5], [fpx + 10, .9, fpz + 1.2]], .22, { c: RED, k: 'fire' }); });
+    [0, 1].forEach(function (a3) { var tx = fpx + 15.5 + a3 * 9.5; S.cyl(tx, 0, fpz + 4.5, 4.2, 8.4, { c: C.fire, t: C.fireL, L: 'site', k: 'fire', m: M.tank, pick: 1, seg: 26 }); });
     S.anchor('fire', [fpx + 5, 4.6, fpz + 4.5], 0, 'site', 3);
     return { fpx: fpx, fpz: fpz, out: [fpx + 10.4, 2.6, fpz + 5.6] };
   }
@@ -235,20 +233,11 @@
     var cp = me.cp || { chws: 14, chwDT: 8, airDT: 12, twAppr: 4 }, model = me.model || {}, wb = (R.L && R.L.wb) || 28, cws = model.cws || (wb + (cp.twAppr || 4));
     var tS = F1(cp.chws, 0), tR = F1(cp.chws + cp.chwDT, 0), aS = 24, aR = F1(24 + cp.airDT, 0);
     var gTx = GR('txlv'), gLU = GR('lvups'), gBus = GR('bus'), gUB = GR('upsbat'), gGen = GR('gen'), gFuel = GR('fuel'), gCHW = GR('chw'), gCW = GR('cw'), gFW = GR('fw'), gTCS = GR('tcs');
-    var gTES = GR('tes'), gPHE = GR('phe'), gMKP = GR('mkp'), gFib = GR('fibre'), gFib2 = GR('fibre2'), gSec = GR('sec'), gV = GR('vesda'), gFW2 = GR('fireW'), gAg = GR('agent'), gSp = GR('spray'), gSm = GR('smoke');
-    var gMon = GR('mon'), gAl = GR('alarm'), gAir = GR('air'), gPl = GR('plume'), gWm = GR('warm'), gEx = GR('exhaust'), gRf = GR('refr');
+    var gTES = GR('tes'), gPHE = GR('phe'), gMKP = GR('mkp'), gFib = GR('fibre'), gFib2 = GR('fibre2'), gSec = GR('sec');
+    var gMon = GR('mon'), gAir = GR('air'), gPl = GR('plume'), gWm = GR('warm'), gEx = GR('exhaust'), gRf = GR('refr');
     var IN = function (fl) { return { L: 'int', f: fl }; }, SP = { L: 'span', f: 0 };
     function o2(b, k) { return { L: b.L, f: b.f, k: k }; }
-    var st = X.site, fp = X.fp, ofc = X.ofc, OFC = X.OFC, nocP = [OFC.noc[0], 2, OFC.noc[2]];
-    /* ---------------------------------------------------------------- fire ring main and hydrants round the buildings */
-    var rx0 = st.rx0 + 2, rx1 = st.rx1 - 2, rz0 = st.rz0 + 2, rz1 = st.rz1 - 2, ring = [[rx0, .3, rz0], [rx1, .3, rz0], [rx1, .3, rz1], [rx0, .3, rz1], [rx0, .3, rz0]];
-    S.pipe([fp.out, [fp.out[0] + 2, .3, fp.out[2]], [rx1, .3, fp.out[2]], [rx1, .3, rz0]], .16, { c: RED, k: 'fire', fg: NOEDGE });
-    S.pipe(ring, .16, { L:'int', c: RED, k: 'fire', fg: NOEDGE });
-    S.flow(gFW2, [fp.out, [fp.out[0] + 2, .3, fp.out[2]], [rx1, .3, fp.out[2]], [rx1, .3, rz0], [rx0, .3, rz0], [rx0, .3, rz1]], .22, FC.fire, { L: 'site', k: 'fire' });
-    S.tag(gFW2, [fp.out[0], 4.6, fp.out[2]], T('Duty pump → fire main', '工作泵 → 消防环网'));
-    var per = 0, hyd = 0;
-    for (i = 0; i < 4; i++) { var a = ring[i], b = ring[i + 1], len = Math.hypot(b[0] - a[0], b[2] - a[2]); for (var s = 25; s < len; s += 55) { var hx = a[0] + (b[0] - a[0]) * s / len, hz = a[2] + (b[2] - a[2]) * s / len; S.cyl(hx, 0, hz, .17, .85, { c: RED, k: 'hydrant', seg: 10, pick: 1 }); S.cyl(hx, .85, hz, .2, .12, { c: rgb('#B71C1C'), k: 'hydrant', seg: 10 }); hyd++; } }
-    S.count('hydrant', hyd);
+    var st = X.site, nocP = X.OFC.noc;
     /* ---------------------------------------------------------------- carriers and the campus fibre backbone */
     var m0 = X.MODS[0], er0 = m0.fl[0].net.er, mda0 = m0.fl[0].net.mda;
     var cabA = [st.fx0 + 22, st.fz1 + 31], cabB = [st.fx1 + 26, (st.fz0 + st.fz1) / 2];
@@ -290,39 +279,6 @@
     /* ---------------------------------------------------------------- per building */
     X.MODS.forEach(function (info, bi) {
       var m = info.m, x0 = m.x, z0 = m.z, x1 = x0 + BL, z1 = z0 + BW, Y = info.yard, A0 = info.an, full = bi === 0, few = !full && X.big; S.mod = bi;
-      var coreX = x0 + CORE + .6;
-      /* fire riser in the west core, sprinkler main along the corridor and into every hall; pre-action valve stations; call points */
-      var rzF = info.fl[0].zS + .9;
-      S.pipe([[coreX, .2, rzF], [coreX, BH - .4, rzF]], .11, { c: RED, L: 'int', k: 'sprk' });
-      S.pipe([[rx0, .3, z1 + 1], [coreX, .3, z0 + BW + 1], [coreX, .3, rzF]], .12, { c: RED, L: 'site', k: 'sprk' });
-      S.box(x0 + CORE + 2.2, .9, z1 + .12, x0 + CORE + 2.8, 1.5, z1 + .35, { c: RED, L: 'ext', k: 'hydrant', pick: 1 });   /* fire-brigade inlet */
-      S.flow(gFW2, [[rx0, .3, z1 + 1], [coreX, .3, z1 + 1], [coreX, .3, rzF], [coreX, BH - .6, rzF]], .16, FC.fire, o2(SP, 'sprk'));
-      for (f = 0; f < nf; f++) {
-        var FL = info.fl[f], yF = FL.yF, yM = f * H + H - .55, eA = FL.eA || {};
-        S.box(coreX + .5, yF, rzF - .3, coreX + 1.3, yF + 1.7, rzF + .3, { c: RED, L: 'int', k: 'sprk', f: f, m: M.steel, pick: 1 });
-        S.pipe([[coreX, yM, rzF], [x1 - CORE - .6, yM, rzF]], .08, { c: RED, L: 'int', k: 'sprk', f: f });
-        for (var cp2 = x0 + CORE + 6; cp2 < x1 - CORE; cp2 += 18) S.box(cp2, yF + 1.3, FL.zS + .02, cp2 + .25, yF + 1.6, FL.zS + .12, { c: RED, L: 'int', k: 'fap', f: f, fg: NOEDGE });
-        if (full && f === X.fTop) { S.tag(gFW2, [coreX + .9, yF + 2.4, rzF], T('Pre-action valve station', '预作用阀组')); S.anchor('sprk', [coreX + .9, yF + 1.7, rzF], f, 'int', 3); }
-        FL.halls.forEach(function (hi, hix) {
-          var cx = (hi.hx0 + hi.hx1) / 2, yS = hi.yC - .25, zIn = hi.hz1 - 1;
-          S.pipe([[cx, yM, rzF], [cx, yM, zIn], [cx, yS, zIn], [hi.hx0 + 1, yS, zIn], [hi.hx1 - 1, yS, zIn]], .07, { c: RED, L: 'int', k: 'sprk', f: f });
-          S.flow(gFW2, [[coreX, yM, rzF], [cx, yM, rzF], [cx, yM, zIn], [cx, yS, zIn], [hi.hx0 + 1, yS, zIn]], .08, FC.fire, o2(IN(f), 'sprk'));
-          /* aspirating detector of the hall, sampling pipes along the cold aisles */
-          var vx = hi.hx0 + .8, vz = hi.hz1 - .12;
-          S.box(vx - .35, hi.y + 1.1, vz - .1, vx + .35, hi.y + 1.8, vz, { c: C.vesda, L: 'int', k: 'vesda', f: f, pick: 1 });
-          hi.pods.forEach(function (pd) { var xv = pd.px - G.COLD / 2 - .45; S.flow(gV, [[xv, hi.yC - .2, pd.zA + .5], [xv, hi.yC - .2, vz - .5], [vx, hi.yC - .2, vz - .5], [vx, hi.y + 1.8, vz - .2]], .05, FC.vesda, o2(IN(f), 'vesda')); });
-          /* the alarm signal of the hall detector to the fire alarm panel and on to the NOC */
-          signal([[vx,hi.y+1.55,vz],[vx,yM,vz],[coreX+.9,yM,vz],[coreX+.9,yM,rzF],[coreX+.9,.42,rzF],
-            [coreX+.9,.42,z1+.7],[OFC.fap[0],.42,z1+.7],[OFC.fap[0],.42,OFC.fap[2]],OFC.fap],gAl,'fap');
-        });
-        /* clean agent: cylinders in the corridor, discharge pipe over the electrical rooms with nozzles */
-        if (X.fs.gasZones && eA.y != null) {
-          var gx = x1 - CORE - 10, ya = f * H + H - .7, zA = (eA.za + eA.zb) / 2;
-          S.pipe([[gx + 1.4, yF + 1.6, FL.zS + 1], [gx + 1.4, ya, FL.zS + 1], [gx + 1.4, ya, zA], [x0 + CORE + 2, ya, zA]], .06, { c: rgb('#9AA0B0'), L: 'int', k: 'agent', f: f });
-          for (var nz = x0 + CORE + 4; nz < x1 - CORE - 4; nz += 8) S.cyl(nz, ya - .25, zA, .07, .25, { c: C.steel, L: 'int', k: 'agent', f: f, seg: 6 });
-          S.flow(gAg, [[gx + 1.4, yF + 1.6, FL.zS + 1], [gx + 1.4, ya, FL.zS + 1], [gx + 1.4, ya, zA], [x0 + CORE + 2, ya, zA]], .08, rgb('#E2E8F0'), o2(IN(f), 'agent'));
-        }
-      }
       /* ---------------------------------------------------------------- power: transformer yard → LV (every floor), LV → UPS → batteries; UPS → busways */
       // Route the incomers to switchboards, then distribute across the installed UPS and
       // battery aisles. When a floor shares an upstream room, its feed uses the riser.
@@ -527,22 +483,16 @@
     });
     S.mod = -1;
     S.tag(gMon, [nocP[0], 6, nocP[2]], T('NOC: BMS, EPMS, DCIM and fire alarms, 24/7', 'NOC：BMS、EPMS、DCIM与火警，7×24'));
-    S.tag(gAl, [OFC.fap[0], 3.2, OFC.fap[2]], T('Fire alarm control panel: detection → release', '火灾报警控制器：探测 → 释放'));
     // MV relay telemetry leaves the panel in its cable trench below the operating aisle.
     var mx=X.sub.mvx0+8.33,mz=X.sub.mvz0+1.4;
     signal([[mx,1.62,mz],[mx+.38,1.62,mz],[mx+.38,.09,mz],[mx+.38,.09,mz-2.52],
       [nocP[0],.09,mz-2.52],[nocP[0],.09,nocP[2]],nocP],gMon,'noc');
-    [[fp.fpx + 5, 4.8, fp.fpz + 4.5]].forEach(function (q) {
-      signal([q, [q[0],.21,q[2]], [nocP[0],.21,q[2]], [nocP[0],.21,nocP[2]], nocP],gMon,'noc');
-    });
-    var alarmX=nocP[0]-1.33;
-    signal([OFC.fap,[OFC.fap[0],.17,OFC.fap[2]],[alarmX,.17,OFC.fap[2]],[alarmX,.17,nocP[2]],[alarmX,2,nocP[2]]],gAl,'fap');
     function signal(pts, group, kind) {
       S.pipe(pts,.033,{c:C.tray,k:kind,L:'span',seg:4});
-      S.flow(group,pts,.06,group === gAl ? FC.vesda : rgb('#178C99'),{L:'span',k:kind});
+      S.flow(group,pts,.06,rgb('#178C99'),{L:'span',k:kind});
     }
-    /* ---------------------------------------------------------------- the showcase hall: heat-exchanger cutaways, smoke, gas, sprinklers, security route */
-    showcase(X, { gCHW: gCHW, gFW: gFW, gTCS: gTCS, gRf: gRf, gAir: gAir, gSm: gSm, gAg: gAg, gSp: gSp, gSec: gSec, tS: tS, tR: tR, aS: aS, aR: aR, cws: cws });
+    /* ---------------------------------------------------------------- the showcase hall: heat exchangers and security route */
+    showcase(X, { gCHW: gCHW, gFW: gFW, gTCS: gTCS, gRf: gRf, gAir: gAir, gSec: gSec, tS: tS, tR: tR, aS: aS, aR: aR, cws: cws });
   }
   /* Illustrative recirculation paths. Sources and returns follow the selected room
      conditioning method (ASHRAE Handbook, Applications, ch. 20). A wave marks
@@ -609,7 +559,7 @@
     }
     air(gAir,paths,X.AIRC);air(X.GR('returnAir'),returns,X.AIRH);
   }
-  /* heat-exchanger cutaways and the fire sequence in the showcase hall; the visitor's route through the security layers */
+  /* heat exchangers in the showcase hall; the visitor's route through the security layers */
   function showcase(X, o) {
     var S = X.S, G = X.G, m0 = X.m0, info = X.MODS[0], FL = info.fl[X.fTop], hi = FL.halls[0], A0 = info.an, pl = X.pl, rd = X.rd, rh = X.rh, H = X.H;
     S.mod = 0;
@@ -619,17 +569,6 @@
       if (X.unit === 'fanwall' && hi.units[0]) {
         var u = hi.units[0], cx = u[0], cy = u[1], cz = u[2] - .75;
         tag(o.gCHW, [cx, cy + 2.4, cz], 'Coil: return air ' + o.aR + ' °C → supply ' + o.aS + ' °C; water ' + o.tS + ' → ' + o.tR + ' °C', '盘管：回风' + o.aR + ' °C → 送风' + o.aS + ' °C；水' + o.tS + ' → ' + o.tR + ' °C');
-      }
-      /* smoke at a rack, clean agent filling the hall, sprinkler water from the heads */
-      var pd0 = hi.pods[0];
-      if (pd0) {
-        S.emitter({ type: 'plume', gr: o.gSm, p: [pd0.px + rd * .5, hi.y + rh + .1, (pd0.za + pd0.zA) / 2], r: .3, n: 24, rise: .8, life: 6, size: .9, c: [120, 124, 136], a: 120, L: 'int', f: X.fTop, cap: hi.yC - .2 });
-        if (X.fs.gasZones) S.emitter({ type: 'cloud', gr: o.gAg, f: X.fTop, L: 'int', box: [hi.hx0 + .5, hi.y + .2, hi.hz0 + .5, hi.hx1 - .5, hi.yC - .3, hi.hz1 - .5], n: 260, size: 1.4, c: [236, 236, 248], a: 70 });
-        var heads = []; hi.pods.slice(0, 6).forEach(function (pd) { for (var zz = pd.za; zz < pd.zA; zz += 3) heads.push([pd.px - G.COLD / 2 + .45, hi.yC - .3, zz]); });
-        S.emitter({ type: 'spray', gr: o.gSp, f: X.fTop, L: 'int', heads: heads.slice(0, 1), n: 28, size: .22, c: [80, 160, 230], a: 200, floor: hi.y });
-        tag(o.gSm, [pd0.px, hi.yC + .4, pd0.za], 'Smoke drawn into the sampling pipes → detector', '烟雾被吸入采样管 → 探测器');
-        tag(o.gAg, [(hi.hx0 + hi.hx1) / 2, hi.yC + .4, (hi.hz0 + hi.hz1) / 2], 'Protected zone • agent release example', '防护区 • 气体喷放示例');
-        tag(o.gSp, [(hi.hx0 + hi.hx1) / 2, hi.yC + .4, hi.hz1 - 2], 'Pre-action: water only after detection and a sprinkler opens', '预作用：探测确认且喷头开启后才放水');
       }
     }
     /* chiller cutaway: evaporator and condenser shells see-through, refrigerant between them */
