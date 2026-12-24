@@ -36,6 +36,7 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; colo
 .blk { display: block; font-size: .92em; }
 .muted { color: var(--muted); }
 .small { font-size: .82rem; }
+.std-docs { margin-top: 2px; font-size: .8rem; font-weight: 400; line-height: 1.5; }
 .nowrap { white-space: nowrap; }
 .num { font-variant-numeric: tabular-nums; }
 .hidden { display: none !important; }
@@ -310,6 +311,7 @@ footer { text-align: center; color: var(--muted); font-size: .78rem; padding: 18
 
 .fsel { max-width: 100%; min-width: 0; }
 .filters > * { min-width: 0; }
+.filters > .search { min-width: min(220px, 100%); }
 
 /* ------------------------------------------------------------------ v2: workspace, proposals, exports */
 .projbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 10px 14px; margin-bottom: 14px; }

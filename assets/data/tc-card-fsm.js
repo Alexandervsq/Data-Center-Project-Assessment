@@ -182,7 +182,7 @@
   }
   function stdPanel() {
     var REG = { INT: ['International', '国际'], US: ['USA', '美国'], EU: ['Europe', '欧洲'], CN: ['China', '中国'], ID: ['Indonesia', '印度尼西亚'], SG: ['Singapore', '新加坡'] };
-    var rows = DB.standards.filter(function (s) { return s.a === 'FIRE' || /NFPA|SC-0|UL 9540|EN 54/.test(s.c); }).sort(function (a, b) { return (a.r === 'ID' ? 0 : 1) - (b.r === 'ID' ? 0 : 1); }).map(function (s) { return ['<b>' + L.e(s.c) + '</b>', L.te(REG[s.r] || [s.r, s.r]), L.te([s.en, s.zh])]; });
+    var rows = DB.standards.filter(function (s) { return s.a === 'FIRE' || /NFPA|SC-0|UL 9540|EN 54/.test(s.c); }).sort(function (a, b) { return (a.r === 'ID' ? 0 : 1) - (b.r === 'ID' ? 0 : 1); }).map(function (s) { return ['<b>' + L.e(s.c) + '</b>' + (DB.stdDocs ? DB.stdDocs(s) : ''), L.te(REG[s.r] || [s.r, s.r]), L.te([s.en, s.zh])]; });
     return L.freePanel('fstd', '§', ['Fire & life-safety codes', '消防与生命安全规范'], ['From the standards library of this website', '来自本网站规范库'], L.ptable([['Code', '规范'], ['Region', '地区'], ['Scope', '范围']], rows), 'x');
   }
   var card = {
@@ -195,10 +195,10 @@
       ['Indonesia PP 16/2021 art. 31','印尼 PP 16/2021 第31条','https://peraturan.go.id/files/pp16-2021bt.pdf#page=25'],
       ['Permen PU 26/2008 · manual alarm','公共工程部第26/2008号令 · 手动报警','https://pelayanan.jakarta.go.id/download/regulasi/peraturan-menteri-pekerjaan-umum-nomor-26-prt-m-2008-tentang-persyaratan-teknis-sistem-proteksi-kebakaran-pada-bangunan-gedung-dan-lingkungan.pdf#page=198'],
       ['Permen PU 26/2008 · fire control room','公共工程部第26/2008号令 · 消防控制室','https://pelayanan.jakarta.go.id/download/regulasi/peraturan-menteri-pekerjaan-umum-nomor-26-prt-m-2008-tentang-persyaratan-teknis-sistem-proteksi-kebakaran-pada-bangunan-gedung-dan-lingkungan.pdf#page=237'],
-      ['ISO/IEC 22237-6','ISO/IEC 22237-6','https://www.iso.org/standard/82250.html'],
-      ['ISO 7240-11 · manual call points','ISO 7240-11 · 手报','https://www.iso.org/standard/55319.html'],
-      ['ISO 7240-20 · aspirating detection','ISO 7240-20 · 吸气探测','https://www.iso.org/standard/50806.html'],
-      ['ISO 14520-1 · gas systems','ISO 14520-1 · 气体灭火','https://www.iso.org/standard/79444.html'],
+      ['ISO/IEC 22237-6','ISO/IEC 22237-6'],
+      ['ISO 7240-11 · manual call points','ISO 7240-11 · 手报'],
+      ['ISO 7240-20 · aspirating detection','ISO 7240-20 · 吸气探测'],
+      ['ISO 14520-1 · gas systems','ISO 14520-1 · 气体灭火'],
       ['FM 5-32 · equipment rooms','FM 5-32 · 设备房','https://www.fm.com/FMAApi/data/ApprovalStandardsDownload?isGated=false&itemId=%7B2D62FBAB-83CA-4B26-A447-72D7EF6D574D%7D#page=18'],
       ['Viking · double interlock example','Viking · 双联锁示例','https://www.vikinggroupinc.com/sites/default/files/documents/Preaction%20System%20Manual.pdf#page=18'],
       'NFPA 75 / 76 / 72 / 2001 / 855','EN 54-20','UL 9540A','ASTM F2656'

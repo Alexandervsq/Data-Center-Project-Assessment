@@ -24,7 +24,7 @@
       ['Event log capacity', '事件记录容量', 'events', '≥ 10,000'],
       ['BMS interface', 'BMS接口', '-', 'BACnet / Modbus gateway']
     ],
-    std: ['NFPA 72', 'NFPA 75', 'NFPA 76', 'EN 54', 'GB 50116', 'GB 4717', 'SNI 03-3985'],
+    std: ['NFPA 72', 'NFPA 75', 'NFPA 76', 'EN 54', 'GB 50116', 'GB 4717', 'SNI 3985'],
     t: [['100% device test, cause-and-effect matrix verification, battery capacity test.', '设备100%测试、联动矩阵验证、电池容量测试。']] },
 
   { id: 'FP-02', sys: 'FP', cls: 'M', en: 'Aspirating Smoke Detection (ASD / VESDA-type)', zh: '吸气式感烟火灾探测（极早期）',
@@ -93,7 +93,7 @@
       ['Max. water delivery time', '最大出水时间', 's', '≤ 60'],
       ['Valve approvals', '阀门认证', '-', 'UL / FM']
     ],
-    std: ['NFPA 13', 'NFPA 75', 'EN 12845', 'GB 50084', 'SNI 03-3989'],
+    std: ['NFPA 13', 'NFPA 75', 'EN 12845', 'GB 50084', 'SNI 3989'],
     t: [['Trip test, water delivery time test, hydrostatic test 200 psi / 1.4 MPa for 2 h.', '跳阀试验、出水时间测试、管网水压试验1.4 MPa保压2 h。']] },
 
   { id: 'FP-06', sys: 'FP', cls: 'S', en: 'Fire Pump Set & Hydrant System', zh: '消防泵组及消火栓系统',

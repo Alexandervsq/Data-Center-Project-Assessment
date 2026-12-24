@@ -213,7 +213,7 @@
     }, fallNote: ['The selected design has no liquid cooling; the card shows benchmark A08 (AI factory, Batam).', '所选设计无液冷；卡片显示基准A08（巴淡AI工厂）。'],
     gloss: [['TCS / FWS', '技术冷却环路/设施水系统', 'Technology cooling system (rack side) / facility water system (plant side), per ASHRAE.', 'ASHRAE定义的技术冷却环路（机柜侧）/设施水系统（机房侧）。'], ['QD', '快插接头', 'Quick disconnect coupling (dripless).', '无滴漏快插接头。'], ['PG25', '25%丙二醇', 'Water with 25 % propylene glycol.', '含25%丙二醇的水溶液。'], ['NVLink', 'NVLink', 'NVIDIA high-speed GPU interconnect.', 'NVIDIA高速GPU互连。']],
     sources: [
-      ['ISO/IEC 22237-4 environmental control','ISO/IEC 22237-4 环境控制','https://www.iso.org/standard/78552.html'],
+      ['ISO/IEC 22237-4 environmental control','ISO/IEC 22237-4 环境控制'],
       ['ASHRAE TC 9.9 facility water classes, p. 8','ASHRAE TC 9.9 设施供水等级，第8页','https://www.ashrae.org/file%20library/technical%20resources/bookstore/supplemental%20files/therm-gdlns-5th-r-e-refcard.pdf#page=8'],
       ['OCP cold plates, manifolds and quick disconnects','OCP冷板、歧管和快速接头','https://www.opencompute.org/documents/ocp-acs-liquid-cooling-cold-plate-requirements-pdf#page=9'],
       ['NVIDIA DGX GB rack hardware','NVIDIA DGX GB机柜硬件','https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html'],

@@ -644,9 +644,9 @@
     });
     used.sort(function (a, b) { return a[0].toLowerCase() < b[0].toLowerCase() ? -1 : 1; });
     var body = '<div class="tc-gl">' + used.map(function (gl) { return '<div><b>' + e(gl[0]) + '</b><span>' + (lang() === 'zh' ? e(gl[1]) + ' — ' + e(gl[3]) : e(gl[2])) + '</span></div>'; }).join('') + '</div>';
-    var codes = {}; (card.units || []).forEach(function (u) { var q = u.eq && eqOf(typeof u.eq === 'function' ? u.eq(CTX) : u.eq); if (q) q.std.forEach(function (s) { codes[s.replace(/[:\s]\d{4}.*$/, '').trim()] = 1; }); });
-    var stds = DB.standards.filter(function (s) { var c = s.c.replace(/[:\s]\d{4}.*$/, '').trim(); return Object.keys(codes).some(function (k) { return k && (c.indexOf(k) === 0 || k.indexOf(c) === 0); }); });
-    if (stds.length) body += '<div><h3>' + te(UI.stds) + '</h3>' + ptable(null, stds.map(function (s) { return [e(s.c), te([s.en, s.zh])]; })) + '</div>';
+    var codes = []; (card.units || []).forEach(function (u) { var q = u.eq && eqOf(typeof u.eq === 'function' ? u.eq(CTX) : u.eq); if (q) codes = codes.concat(q.std); });
+    var stds = DB.stdFor ? DB.stdFor(codes) : [];
+    if (stds.length) body += '<div><h3>' + te(UI.stds) + '</h3>' + ptable(null, stds.map(function (s) { return [e(s.c) + DB.stdDocs(s), te([s.en, s.zh])]; })) + '</div>';
     body += '<div class="tc-src"><b>' + te(['Sources:', '来源：']) + '</b> ' + (card.sources || []).map(function(source){
       var url=Array.isArray(source)&&source[2];
       return url&&/^https:\/\//.test(url)?'<a href="'+e(url)+'" target="_blank" rel="noopener noreferrer">'+te(source)+' ↗</a>':te(source);

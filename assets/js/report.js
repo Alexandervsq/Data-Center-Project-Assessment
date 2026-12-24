@@ -241,7 +241,7 @@
       T('Spatial conformity (KKPR / PKKPR), environmental approval (AMDAL or UKL-UPL per PP 22/2021), building approval PBG and SLF (PP 16/2021).', '空间用途符合性（KKPR/PKKPR）、环境审批（按PP 22/2021办理AMDAL或UKL-UPL）、建筑审批PBG及SLF（PP 16/2021）。'),
       T('PSE registration (Permenkomdigi 5/2025) and personal-data protection (UU 27/2022); sector rules such as POJK 11/2022 for bank workloads.', 'PSE登记（Permenkomdigi 5/2025）及个人数据保护（UU 27/2022）；行业规定如银行业务适用POJK 11/2022。'),
       T('PLN connection agreement, SLO certificate for installations, captive-power / IUPTLS where on-site generation exceeds limits; K3 electrical safety (Permenaker 12/2015).', 'PLN接入协议、电气装置SLO证书、现场发电超限时的自备电力许可（IUPTLS）；电气K3安全（Permenaker 12/2015）。'),
-      T('Design to SNI 8799 / Uptime ' + tierName + ', SNI 1726:2019 seismic, PUIL 2011, Permen PU 26/2008 fire safety; green building (Permen PUPR 21/2021, GREENSHIP).', '按SNI 8799/Uptime ' + tierName + '、SNI 1726:2019抗震、PUIL 2011、Permen PU 26/2008消防设计；绿色建筑（Permen PUPR 21/2021、GREENSHIP）。')
+      T('Design to SNI 8799 / Uptime ' + tierName + ', SNI 1726:2019 seismic, PUIL 2020, Permen PU 26/2008 fire safety; green building (Permen PUPR 21/2021, GREENSHIP).', '按SNI 8799/Uptime ' + tierName + '、SNI 1726:2019抗震、PUIL 2020、Permen PU 26/2008消防设计；绿色建筑（Permen PUPR 21/2021、GREENSHIP）。')
     ]);
     table([T('Code / standard', '规范/标准'), T('Scope', '范围')], R.standards.filter(function (s) { return s.r === 'ID'; }).concat(R.standards.filter(function (s) { return s.r === 'INT'; }).filter(function (s, i) { return i < 14 || /30134-\d/.test(s.c); })).map(function (s) { return [s.c, T(s.en, s.zh)]; }), [38, 62]);
 

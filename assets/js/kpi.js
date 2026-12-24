@@ -459,7 +459,7 @@
   function kb() {
     var html = '<p>' + L('The ISO/IEC 30134 series defines how a data center measures its use of energy, water and carbon. Part 1 sets the common rules and Parts 2 to 9 define one KPI each. The series sets no limits, so the target values belong in the contract.', 'ISO/IEC 30134系列规定数据中心如何计量能源、水及碳的使用。第1部分为共同规则，第2至9部分各规定一项指标。该系列不设限值，目标值应在合同中约定。') + '</p>' +
       '<div class="tblw" style="margin-top:10px"><table class="t"><thead><tr><th>' + L('Part', '部分') + '</th><th>KPI</th><th>' + L('Question it answers', '回答的问题') + '</th><th>' + L('Formula', '公式') + '</th><th>' + L('Unit', '单位') + '</th><th>' + L('Best value', '理想值') + '</th><th>' + L('Edition', '版本') + '</th></tr></thead><tbody>' +
-      I.parts.map(function (q) { return '<tr><td><b>' + q.n + '</b></td><td><b>' + (q.sym ? sub(q.sym) : '–') + '</b><div class="small muted">' + L(q.en, q.zh) + '</div></td><td class="small">' + S(q.ask) + '</td><td class="nowrap">' + S(q.f) + '</td><td class="nowrap small">' + g.esc(Array.isArray(q.unit) ? Lt(q.unit[0], q.unit[1]) : q.unit) + '</td><td class="small">' + S(q.ideal) + '</td><td class="small"><a href="' + q.url + '" target="_blank" rel="noopener">' + g.esc(edText(q)) + ' ↗</a>' + (q.st ? '<div class="muted">' + S(q.st) + '</div>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+      I.parts.map(function (q) { return '<tr><td><b>' + q.n + '</b></td><td><b>' + (q.sym ? sub(q.sym) : '–') + '</b><div class="small muted">' + L(q.en, q.zh) + '</div></td><td class="small">' + S(q.ask) + '</td><td class="nowrap">' + S(q.f) + '</td><td class="nowrap small">' + g.esc(Array.isArray(q.unit) ? Lt(q.unit[0], q.unit[1]) : q.unit) + '</td><td class="small">' + S(q.ideal) + '</td><td class="small">' + g.esc(edText(q)) + (q.st ? '<div class="muted">' + S(q.st) + '</div>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
 
     html += '<h4>' + L('Each part in detail', '各部分详解') + '</h4>' + I.parts.map(function (q) {
       function sec(en, zh, list) { return list && list.length ? '<h4>' + L(en, zh) + '</h4>' + ul(list) : ''; }
@@ -469,8 +469,7 @@
         sec('What counts', '统计范围', q.count) + sec('How to measure', '计量方法', q.meas) + sec('How to report', '报告要求', q.rep) + (q.ex ? '<p class="mono">' + S(q.ex) + '</p>' : '') +
         (q.der ? '<h4>' + L('Variants', '派生指标') + '</h4><div class="tblw"><table class="t"><tbody>' + q.der.map(function (d) { return '<tr><td class="nowrap"><b>' + sub(d[0]) + '</b></td><td>' + S(d[1]) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '') +
         sec('Limits of use', '使用限制', q.not) + sec('In this website', '本站应用', q.here ? [q.here] : null) +
-        '<p class="small muted">' + (q.b === 'f' ? L('Summarised from the full text.', '依据标准全文归纳。') : L('Summarised from the publisher’s preview pages and published guidance. Check the full text before a contract refers to it.', '依据出版方预览页及公开资料归纳，合同引用前请核对标准全文。')) +
-        ' <a href="' + q.url + '" target="_blank" rel="noopener">' + L('Standard', '标准') + ' ↗</a>' + (q.amd ? ' <a href="' + q.amd + '" target="_blank" rel="noopener">' + L('Amendment', '修改单') + ' ↗</a>' : '') + (q.old ? ' <a href="' + q.old + '" target="_blank" rel="noopener">' + L('Replaced 2016 edition', '被取代的2016年版') + ' ↗</a>' : '') + '</p></div></details>'; }).join('');
+        '<p class="small muted">' + (q.b === 'f' ? L('Summarised from the full text.', '依据标准全文归纳。') : L('Summarised from the publisher’s preview pages and published guidance. Check the full text before a contract refers to it.', '依据出版方预览页及公开资料归纳，合同引用前请核对标准全文。')) + '</p></div></details>'; }).join('');
 
     html += '<h4>' + L('Measuring points', '测点布置') + '</h4>' + diagram(0) +
       '<div class="tblw" style="margin-top:10px"><table class="t"><thead><tr><th>KPI</th><th>' + L('Where', '位置') + '</th><th>' + L('Device', '装置') + '</th><th>' + L('Specification', '技术规范') + '</th></tr></thead><tbody>' +
@@ -486,7 +485,7 @@
 
     html += '<div class="grid g2" style="margin-top:16px"><div><h4 style="margin-top:0">' + L('Reference: reporting in the European Union', '参考：欧盟报告制度') + '</h4><p class="small">' + L(I.eu.en, I.eu.zh) + ' <a href="' + I.eu.url + '" target="_blank" rel="noopener">' + g.esc(I.eu.c) + ' ↗</a></p><div class="tblw"><table class="t"><tbody>' +
       I.eu.rows.map(function (r) { return '<tr><td><b>' + S(r[0]) + '</b></td><td class="small">' + S(r[1]) + '</td></tr>'; }).join('') + '</tbody></table></div></div>' +
-      '<div><h4 style="margin-top:0">' + L('Related documents of the same committee', '同一委员会的相关文件') + '</h4><div class="tblw"><table class="t"><tbody>' + I.related.map(function (r) { return '<tr><td class="nowrap small"><a href="' + r.url + '" target="_blank" rel="noopener">' + g.esc(r.c) + ' ↗</a></td><td class="small">' + S(r.d) + '</td></tr>'; }).join('') + '</tbody></table></div></div></div>' +
+      '<div><h4 style="margin-top:0">' + L('Related documents of the same committee', '同一委员会的相关文件') + '</h4><div class="tblw"><table class="t"><tbody>' + I.related.map(function (r) { return '<tr><td class="nowrap small">' + g.esc(r.c) + '</td><td class="small">' + S(r.d) + '</td></tr>'; }).join('') + '</tbody></table></div></div></div>' +
       '<p class="small muted" style="margin-top:12px">' + L('These are summaries in our own words. The standards are sold by ISO, IEC and the national bodies, in Indonesia by BSN.', '以上内容为本站自行归纳。标准原文由ISO、IEC及各国标准机构发售，印尼为BSN。') + '</p>';
     return html;
   }
