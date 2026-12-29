@@ -36,6 +36,7 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; colo
 .blk { display: block; font-size: .92em; }
 .muted { color: var(--muted); }
 .small { font-size: .82rem; }
+.std-docs { margin-top: 2px; font-size: .8rem; font-weight: 400; line-height: 1.5; }
 .nowrap { white-space: nowrap; }
 .num { font-variant-numeric: tabular-nums; }
 .hidden { display: none !important; }
@@ -75,6 +76,12 @@ nav.tabs { position: relative; display: flex; gap: 2px; flex-wrap: nowrap; overf
 .tab:hover { color: #fff; }
 .tab.on { color: #fff; border-bottom-color: var(--cyan); }
 .tab .zh { color: #9fe6f6; font-weight: 500; }
+/* narrower windows: app.js (fitTabs) takes the first step that keeps the menu on one line */
+.tabs:is([data-fit="1"], [data-fit="3"]) .tab { padding-left: 10px; padding-right: 10px; gap: 6px; }
+.tabs:is([data-fit="2"], [data-fit="4"], [data-fit="5"]) .tab { font-size: .84rem; padding-left: 8px; padding-right: 8px; gap: 5px; }
+.tabs:is([data-fit="2"], [data-fit="4"]) .tab svg { width: 15px; height: 15px; }
+.tabs[data-fit="5"] { padding-left: 12px; padding-right: 12px; }
+.tabs[data-fit="5"] .tab svg { display: none; }
 
 /* ------------------------------------------------------------------ layout */
 main { flex: 1; width: 100%; margin: 0; padding: 22px clamp(16px, 2.2vw, 36px) 60px; }
@@ -310,6 +317,7 @@ footer { text-align: center; color: var(--muted); font-size: .78rem; padding: 18
 
 .fsel { max-width: 100%; min-width: 0; }
 .filters > * { min-width: 0; }
+.filters > .search { min-width: min(220px, 100%); }
 
 /* ------------------------------------------------------------------ v2: workspace, proposals, exports */
 .projbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 10px 14px; margin-bottom: 14px; }
@@ -522,15 +530,6 @@ html.sld-lock { overflow: hidden; }
 .sld-b.on, .sld-b.on:hover { background: var(--deep, #17153f); border-color: var(--deep, #17153f); color: #fff; }
 @media (max-width: 760px) { .sld-view, .sld-box .sld-view { max-height: 68vh; } .sld-info { width: 100%; } }
 @media print { .sld-bar, .sld-note { display: none; } .sld-view { max-height: none; overflow: visible; border: 0; } }
-
-/* Source notes next to the archived bilingual engineering documents. */
-.review-notes{background:#f0f6fb;border:1px solid #d7e5f1;border-radius:12px;padding:16px 20px;margin-bottom:18px;color:#192e4b}
-.review-notes p{margin:4px 0 12px;font-size:.93rem;color:#415678}
-.review-notes details{border-top:1px solid #d5e1ed;padding:.53rem 0;color:#334959;font-size:.9rem;line-height:1.54}
-.review-notes details:last-child{padding-bottom:0}
-.review-notes summary{font-weight:700;color:#233f67;cursor:pointer}
-.review-notes details div{margin:.4rem 0}
-.review-notes a{display:inline-block;margin:.1rem 1.1rem .12rem 0;color:#274bc0;font-weight:650}
 
 /* KPIs to ISO/IEC 30134 (site v4.6) */
 sub { font-size: .72em; line-height: 0; }

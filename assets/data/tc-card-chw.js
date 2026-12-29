@@ -205,7 +205,7 @@
     basisOk: function (x) { return x.R.me.chN > 0; }, fallNote: ['The selected design has no chilled-water plant; the card shows benchmark A05.', '所选设计无冷冻水系统；卡片显示基准A05。'],
     gloss: [['CHW / CW', '冷冻水/冷却水', 'Chilled water / condenser water.', '冷冻水/冷却水。'], ['CoC', '浓缩倍数', 'Cycles of concentration in a cooling tower.', '冷却塔浓缩倍数。'], ['COP', '性能系数', 'Coefficient of performance: cooling output ÷ power input.', '制冷量与输入功率之比。'], ['RT', '冷吨', 'Refrigeration ton = 3.517 kW.', '冷吨 = 3.517 kW。'], ['PDAM', '市政供水公司', 'Perusahaan Daerah Air Minum — municipal water utility.', '印尼地方供水公司。']],
     sources: [['ASHRAE TC 9.9 • A1–A4 and H1 inlet ranges', 'ASHRAE TC 9.9 • A1–A4及H1进风范围','https://www.ashrae.org/file%20library/technical%20resources/bookstore/supplemental%20files/therm-gdlns-5th-r-e-refcard.pdf#page=4'],
-      ['ASHRAE Handbook • air distribution and containment, ch. 20','ASHRAE手册 • 气流组织与通道封闭，第20章','https://handbook.ashrae.org/Handbooks/A23/IP/A23_Ch20/a23_ch20_ip.aspx'],
+      ['ASHRAE Handbook • air distribution and containment, ch. 20','ASHRAE手册 • 气流组织与通道封闭，第20章'],
       ['NVIDIA DGX GB • air-cooled peripherals in a liquid-cooled system','NVIDIA DGX GB • 液冷系统中的风冷部件','https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html'], 'AHRI 550/590', ['CTI and Legionella guidance (ASHRAE 188)', 'CTI及军团菌指南（ASHRAE 188）'], ['Climate data: knowledge base (design dry/wet-bulb per location)', '气候数据：知识库（各地点设计干/湿球）'], ['Assessment engine cooling model (MECH / WUE coefficients)', '评估引擎制冷模型（MECH/WUE系数）']],
     stage: function (c) {
       var R = c.R;

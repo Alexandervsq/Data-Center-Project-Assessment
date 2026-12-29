@@ -5,42 +5,44 @@
 (function(g){
   'use strict';
   var D=g.DCDB;
+  /* key: [name, address]. No address = no free official copy (standards that are only sold, PLN files that are gone): the name is printed without a link. */
   var sources={
     limits:['Grid Code · Tables 2–3, pp. 27–28','https://jdih.esdm.go.id/common/dokumen-external/PM%20ESDM%20No%2020%20Tahun%202020.pdf#page=28'],
-    rup:['Kepmen ESDM 188.K/TL.03/MEM.L/2025','https://jdih.esdm.go.id/dokumen/view?id=2584'],
+    rup:['Kepmen ESDM 188.K/TL.03/MEM.L/2025','https://jdih.esdm.go.id/dokumen/download?id=2025kmesdm188k.pdf'],
     g300:['Hitachi Energy · ELK-14 300 kV','https://www.hitachienergy.com/products-and-solutions/high-voltage-switchgear-and-breakers/gas-insulated-switchgear/gis-for-72-5-1200-kv/econiq-gis-elk-14-300-kv'],
-    arrest:['IEC 60099-4','https://webstore.iec.ch/en/publication/735'],
-    earth:['IEEE Std 80','https://standards.ieee.org/ieee/80/4089/'],
+    arrest:['IEC 60099-4',''],
+    earth:['IEEE Std 80',''],
     fire:['USBR · FIST 4-1A','https://www.usbr.gov/power/data/fist/FIST_4-1A_%285-2024%29.pdf#page=190'],
     dc:['USBR · FIST 4-1B','https://www.usbr.gov/power/data/fist/FIST_4-1B_%2801-2026%29.pdf#page=49'],
-    id:['ESDM · Permen 20/2020','https://jdih.esdm.go.id/dokumen/view?id=2120'],
+    id:['ESDM · Permen 20/2020','https://jdih.esdm.go.id/common/dokumen-external/PM%20ESDM%20No%2020%20Tahun%202020.pdf'],
     tariff:['Permen ESDM 7/2024 · Art. 3(c–d), pp. 4–5','https://jdih.esdm.go.id/common/dokumen-external/Permen%20ESDM%20No%207%20Tahun%202024.pdf#page=4'],
     induction:['USBR · Transformer principles','https://www.usbr.gov/tsc/techreferences/mands/mands-pdfs/Trnsfrmr.pdf#page=23'],
     grid:['Grid Code · CCA1 2.3.2–2.3.7, pp. 63–67','https://jdih.esdm.go.id/common/dokumen-external/PM%20ESDM%20No%2020%20Tahun%202020.pdf#page=63'],
     other:['Grid Code · 275/150 kV, p. 469','https://jdih.esdm.go.id/common/dokumen-external/PM%20ESDM%20No%2020%20Tahun%202020.pdf#page=469'],
-    pln:['PLN · 70/20 kV, p. 19','https://web.pln.co.id/statics/uploads/2021/10/materi-diseminasi-2021-2030-publik.pdf#page=19'],
-    plan:['PLN · IBT 500/150 & 275/150 kV, p. 42','https://web.pln.co.id/statics/uploads/2017/05/BUKU_1_RUPTL_2015_2024.pdf#page=42'],
+    pln:['PLN · 70/20 kV, p. 19',''],
+    plan:['PLN · IBT 500/150 & 275/150 kV, p. 42',''],
     sg:['SP Group · App. 17.5–17.6','https://www.spgroup.com.sg/dam/jcr%3A66289889-80d2-4559-a479-a804d5323f19/How%20to%20Apply%20for%20Electricity%20Connection%20-%20Nov%2026.pdf#page=91'],
     mv:['Siemens · NXAIR S 24 kV','https://cache.industry.siemens.com/dl/files/481/109972481/att_1290483/v1/NXAirS_24kV_medium_voltage_switchgear_up_to_31.5kA_EN_2023.pdf#page=24'],
     gis:['Siemens Energy · GIS 72.5–550 kV','https://assets.siemens-energy.com/dam/a1651504-1468-482f-b02b-b0820124012b/Gas-insulated-switchgear-72-550kV-EN-pdf_Original%20file.pdf#page=4'],
     indoor:['Hitachi Energy · GIS locations','https://www.hitachienergy.com/products-and-solutions/substations/gis-substations'],
     airMV:['Siemens · indoor NXAIR M, p. 11','https://cache.industry.siemens.com/dl/files/288/109972288/att_1289673/v1/ha_25.75_NXAIR_M_en.pdf?download=true#page=11'],
     gisHV:['Hitachi Energy · ELK-3','https://www.hitachienergy.com/us/en/products-and-solutions/high-voltage-switchgear-and-breakers/gas-insulated-switchgear/gis-for-72-5-1200-kv/gis-elk-3-up-to-550-kv'],
-    gisMV:['Hitachi Energy · IGA ≤170 kV','https://www.hitachienergy.com/content/dam/documents/external/application_guide_iga_1hc0151157_ad_en.pdf#page=11'],
-    mvSpec:['IEC 62271-200','https://webstore.iec.ch/en/publication/96236'],
-    gisSpec:['IEC 62271-203','https://webstore.iec.ch/en/publication/65853'],
-    cb:['IEC 62271-100','https://webstore.iec.ch/en/publication/62785'],
-    es:['IEC 62271-102','https://webstore.iec.ch/en/publication/27712'],
-    ins:['IEC 60071-1','https://webstore.iec.ch/en/publication/59657'],
-    ct:['IEC 61869-1','https://webstore.iec.ch/en/publication/34049'],
-    tx:['IEC 60076-1','https://webstore.iec.ch/en/publication/588'],
-    station:['IEC 61936-1','https://webstore.iec.ch/en/publication/64490'],
-    sas:['IEC 61850','https://iec61850.dvl.iec.ch/what-is-61850/'],
+    gisMV:['Hitachi Energy · IGA ≤170 kV','https://publisher.hitachienergy.com/preview?DocumentID=1HC0151157&LanguageCode=en&DocumentPartId=&Action=Launch'],
+    mvSpec:['IEC 62271-200',''],
+    gisSpec:['IEC 62271-203',''],
+    cb:['IEC 62271-100',''],
+    es:['IEC 62271-102',''],
+    ins:['IEC 60071-1',''],
+    ct:['IEC 61869-1',''],
+    tx:['IEC 60076-1',''],
+    station:['IEC 61936-1',''],
+    sas:['IEC 61850',''],
     k2:['ESDM · Permen 10/2021 electrical safety','https://jdih.esdm.go.id/storage/document/Permen%20ESDM%20Nomor%2010%20Tahun%202021%20tentang%20Keselamatan%20Ketenagalistrikan.pdf'],
-    slo:['ESDM · SLO FAQ (2024)','https://gatrik.esdm.go.id/assets/uploads/download_index/files/81afd-faq-slo-07082024.pdf'],
+    sloReg:['Permen ESDM 12/2021','https://peraturan.bpk.go.id/Download/314243/Permen%20ESDM%20No.%2012%20Tahun%202021.pdf'],
+    slo:['ESDM · SLO FAQ (2024)','https://gatrik.esdm.go.id/gatrik/gatrik-api/storage/migrasi/download_index/files/81afd-faq-slo-07082024.pdf'],
     sni:['ESDM · Permen 7/2021 mandatory SNI','https://jdih.esdm.go.id/storage/document/Permen%20ESDM%20No.%207%20Tahun%202021.pdf'],
-    row:['ESDM · Permen 13/2025 right-of-way','https://peraturan.bpk.go.id/Details/328930/permen-esdm-no-13-tahun-2025'],
-    rus:['USDA RUS Bulletin 1724E-300','https://www.rd.usda.gov/files/UEP_Bulletin_1724E-300.pdf'],
+    row:['ESDM · Permen 13/2025 right-of-way','https://peraturan.bpk.go.id/Download/390825/permen-esdm-no-13-tahun-2025.pdf'],
+    rus:['USDA RUS Bulletin 1724E-300','https://www.rd.usda.gov/sites/default/files/UEP_Bulletin_1724E-300.pdf'],
     ref:['Reviewed 500 kV GIS design (2026)','']
   };
   var cases=[
@@ -193,7 +195,7 @@
     ['aux20','EL-32',150,'20 kV station service & standby diesel','20 kV站用电及备用柴油机','A 20 kV incomer, a VT cubicle and breaker-fed auxiliary cubicles supply two 20/0.4 kV station transformers. A diesel set backs the essential 400/230 V section through a transfer switch.','20 kV进线柜、PT柜及断路器出线柜向两台20/0.4 kV站用变供电。柴油发电机经切换开关为400/230 V重要负荷段备用。','dc ref','auxiliary'],
     ['bond','EL-18',20,'Earthing & cable trenches','接地网及电缆沟','Bond the structures, enclosures and fences as designed. Review step and touch potential, earth grid continuity, cable segregation and sealed penetrations.','按设计连接构架、外壳及围栏。复核跨步电压、接触电压、接地网连续性、电缆分隔和孔洞封堵。','station earth','earthing'],
     ['shield','EL-19',70,'Lightning masts & shield wires','避雷针及避雷线','Masts or overhead shield wires above the gantries protect the yard and buildings from direct strikes. Bond them to the earthing grid.','构架上方的避雷针或避雷线防止直击雷，并与接地网可靠连接。','station earth','earthing'],
-    ['contain','EL-33',70,'Oil containment & fire separation','事故油收集与防火分隔','The illustration uses individual bunds, separation walls, an oil collection route and a supervised deluge branch. Confirm the fire strategy and containment volume for the site.','图示采用独立贮油坑、防火隔墙、集油通道和受监控的雨淋支路。须按场地复核消防策略及容积。','station fire','bund'],
+    ['contain','EL-33',70,'Oil containment & fire separation','事故油收集与防火分隔','The website’s 3D model uses individual bunds, separation walls, an oil collection route and a supervised deluge branch. Confirm the fire strategy and containment volume for the site.','网站三维模型采用独立贮油坑、防火隔墙、集油通道和受监控的雨淋支路。须按场地复核消防策略及容积。','station fire','bund'],
     ['bldg','EL-35',70,'GIS hall & control building','GIS室及控制楼','The GIS hall has an overhead crane and a wide door for maintenance. The control building holds the relay & control room, AC/DC room, telecom room and battery rooms, with fire detection and ventilation by room.','GIS室设桥式起重机及检修大门。控制楼内设继电保护及控制室、交直流室、通信室及蓄电池室，按房间设置火灾探测及通风。','station ref','relay'],
     ['yard','EL-35',20,'Fence, roads, lighting & CCTV','围栏、道路、照明及监控','A guarded gate, inner and outer fences, roads for transformer delivery, drainage, area lighting and pole cameras secure and serve the yard.','门卫、内外围栏、可运输变压器的道路、排水、场地照明及立杆摄像机，保障站区安全与运维。','station ref','earthing'],
     ['water','EL-35',150,'Water, drainage & hazardous waste','给排水及危废','A ground water tank and pump house, sub-drainage, a septic tank and a store for hazardous waste such as used oil and batteries complete the station.','地下水池及泵房、地下排水、化粪池以及废油、废电池等危险废物库。','station ref','auxiliary']
@@ -237,12 +239,12 @@
     ['Permen ESDM 20/2020 · CCA1 2.3','ID','Transformer protection and Table 8 exceptions, bus differential, diameter, breaker failure and remote trip. Check the regional annex and winding connection.','变压器保护及表8例外、母差、串保护、失灵及远跳。须核对地区附录和绕组接线。','grid'],
     ['Kepmen ESDM 188.K/TL.03/MEM.L/2025','ID','Approval of PLN RUPTL 2025–2034. Planning context. Request current point-of-connection availability from PLN.','批准PLN 2025至2034年供电规划。接入点可用性须向PLN另行确认。','rup'],
     ['Permen ESDM 10/2021 · Electrical safety (K2)','ID','Every installation in operation needs an operating-worthiness certificate (SLO) after inspection; new installations first obtain an installation identity number (NIDI). Covers substations and customer HV/MV installations.','运行中的电力装置须经检验取得运行合格证（SLO）；新装置须先取得装置识别号（NIDI）。适用于变电站及用户高/中压装置。','k2'],
-    ['Permen ESDM 12/2021 · SLO validity','ID','The Ministry FAQ attributes SLO validity periods to this regulation, e.g. 10 years for transmission, distribution and HV/MV consumer installations. Verify against the regulation text.','能矿部问答将SLO有效期归于本条例，如输电、配电及高/中压用户装置10年。须以条例原文核实。','slo'],
+    ['Permen ESDM 12/2021 · SLO validity','ID','The Ministry FAQ attributes SLO validity periods to this regulation, e.g. 10 years for transmission, distribution and HV/MV consumer installations. Verify against the regulation text.','能矿部问答将SLO有效期归于本条例，如输电、配电及高/中压用户装置10年。须以条例原文核实。','sloReg slo'],
     ['Permen ESDM 7/2021 · Mandatory SNI','ID','Makes SNI mandatory for electrical installation systems and products, including SNI 0225:2020 PUIL 2020 for installations up to 1 kV such as station-service boards and buildings.','规定电力装置系统及产品强制执行SNI，包括适用于1 kV及以下装置（如站用电配电盘及建筑）的SNI 0225:2020 PUIL 2020。','sni'],
     ['Permen ESDM 13/2025 · Transmission right-of-way','ID','Clearances under SUTT/SUTET lines and compensation for land, buildings and crops below them. Replaced Permen ESDM 13/2021. Check line routes into the substation.','高压/超高压线路下方的安全距离及对土地、建筑和作物的补偿。取代能矿部2021年第13号令。须核查进站线路路径。','row'],
     ['IEC 61936-1','INT','AC power installations above 1 kV, including substation layout, protection and earthing.','1 kV以上交流电力装置，包括变电站布局、保护及接地。','station'],
     ['IEC 62271-200','INT','Metal-enclosed AC switchgear above 1 kV up to and including 52 kV, including the 24 kV class.','1 kV以上至52 kV（含）交流金属封闭开关设备，包括24 kV级。','mvSpec'],
-    ['IEC 62271-203','INT','Gas-insulated metal-enclosed AC switchgear above 52 kV. Applies to the transmission GIS shown.','52 kV以上交流气体绝缘金属封闭开关设备。用于图示输电GIS。','gisSpec'],
+    ['IEC 62271-203','INT','Gas-insulated metal-enclosed AC switchgear above 52 kV. Applies to the transmission GIS (EL-24).','52 kV以上交流气体绝缘金属封闭开关设备。适用于输电GIS（EL-24）。','gisSpec'],
     ['IEC 62271-100','INT','Alternating-current circuit breakers.','交流断路器。','cb'],
     ['IEC 62271-102','INT','Alternating-current disconnectors and earthing switches.','交流隔离开关和接地开关。','es'],
     ['IEC 60099-4','INT','Metal-oxide surge arresters without gaps for AC systems.','交流系统用无间隙金属氧化物避雷器。','arrest'],
@@ -253,7 +255,7 @@
     ['USDA RUS Bulletin 1724E-300','US','Design guide for air-insulated substations up to 345 kV: site, bus arrangements, structures, equipment, grounding, protection and control.','345 kV及以下敞开式变电站设计指南：场地、母线接线、构架、设备、接地、保护及控制。','rus'],
     ['SP Group · App. 17.5–17.6','SG','Singapore customer 230 kV feeder and feeder–transformer connections. Utility requirements subject to approval, for comparison in Indonesia.','新加坡用户230 kV馈线及馈线变压器接线。须经当地电网方批准，在印尼仅供比较。','sg']
   ];
-  standards.forEach(function(s){var src=sources[s[4]];D.standards.push({c:s[0],r:s[1],a:'ELEC',en:s[2],zh:s[3],url:src&&src[1]||'',src:src&&src[0]||'',station:true});});
+  standards.forEach(function(s){D.standards.push({c:s[0],r:s[1],a:'ELEC',en:s[2],zh:s[3],docs:s[4].split(' ').map(function(k){return sources[k];}).filter(function(x){return x&&x[1];}),station:true});});
   // Older assessment records cite these PLN documents. Keep the citations findable and flag the unavailable
   // controlled copies instead of deriving settings from them.
   [['SPLN T6.001:2013','Standard voltages','标准电压'],['SPLN D5.004-1:2012','Power quality','电能质量'],

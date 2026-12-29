@@ -22,7 +22,7 @@
       ['Event log capacity', '事件记录容量', 'events', BID],
       ['BMS interface', 'BMS接口', '-', BID]
     ],
-    std: ['NFPA 72', 'NFPA 75', 'NFPA 76', 'EN 54', 'GB 50116', 'GB 4717', 'SNI 03-3985'],
+    std: ['NFPA 72', 'NFPA 75', 'NFPA 76', 'EN 54', 'GB 50116', 'GB 4717', 'SNI 3985'],
     t: [['100% device test, cause-and-effect matrix verification, battery capacity test.', '设备100%测试、联动矩阵验证、电池容量测试。']] },
 
   { id: 'FP-02', sys: 'FP', cls: 'M', en: 'Aspirating Smoke Detection (ASD / VESDA-type)', zh: '吸气式感烟火灾探测（极早期）',
@@ -158,7 +158,7 @@
     s:[['Map required exits, actual walking distances, accessible mounting and visibility. Check the 60 m provision and applicable exceptions in Permen PU 26/2008.','核对规定出口、实际行走距离、无障碍安装及可见性。核查印尼公共工程部26/2008号令的60 m条款及适用例外。'],
        ['Distinguish MCPs from agent release and abort stations. Account for equipment noise, hearing protection, obstructions and emergency power.','区分手报与灭火启动及停止装置。计及设备噪声、听力防护、遮挡及应急电源。']],
     tpg:[['Call point type / quantity by floor','手报类型 / 各层数量','-',BID],['Longest verified travel route','核实的最远行走路线','m',BID],['Sound / visual coverage study','声光覆盖校核','-',BID],['Circuit current / voltage drop','回路电流 / 压降','A / V',BID]],
-    std:['Permen PU 26/2008 §5.7.1.4.7','SNI 03-3985','ISO 7240-11','NFPA 72'],
+    std:['Permen PU 26/2008 §5.7.1.4.7','SNI 3985','ISO 7240-11','NFPA 72'],
     t:[['Witness alarm identification, indication, notification coverage and circuit fault monitoring. Verify absence of unintended release.','见证报警识别、显示、警报覆盖和线路故障监视，验证无误释放。']] },
 
   { id:'FP-11',sys:'FP',cls:'M',en:'Fire Control Room & Emergency Communications',zh:'消防控制室与应急通信',
@@ -168,7 +168,7 @@
     s:[['Verify required access from two directions, protection of the room and routes, separation, ventilation, lighting, emergency power and operations staffing.','核对双向通道、房间及通道防护、分隔、通风、照明、应急供电与值守。'],
        ['Coordinate all buildings and floors. Provide current plans, zone and valve maps, event records and approved procedures.','协调各楼各层。配备现行图纸、分区及阀门图、事件记录与批准程序。']],
     tpg:[['Room location and access routes','位置及通道','-',BID],['Separation / backup power','防火分隔 / 备用电源','-',BID],['Panel / communications schedule','主机 / 通信清单','-',BID],['Smoke control and water interfaces','防排烟及水系统接口','-',BID]],
-    std:['PP 16/2021 Art. 31','Permen PU 26/2008 §6.9','SNI 03-3985','NFPA 72'],
+    std:['PP 16/2021 Art. 31','Permen PU 26/2008 §6.9','SNI 3985','NFPA 72'],
     t:[['Test indications by building, communications, emergency power, failover and incident response with the operator and fire service.','与运营及消防部门按楼测试状态显示、通信、应急电源、切换及响应。']] },
 
   { id:'FP-12',sys:'FP',cls:'M',en:'Yard Hydrants, Standpipes & Fire Brigade Inlets',zh:'室外消火栓、立管与消防水泵接合器',

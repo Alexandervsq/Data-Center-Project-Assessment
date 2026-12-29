@@ -4,15 +4,15 @@
    Every text here is our own summary: formulas, limits and clause numbers only, no text, table or figure of a standard is copied.
    Basis: Parts 1, 2 (2016 and 2026) and 3 were read in full. Parts 4 to 9 were read as the publisher's preview pages, completed from
    Part 2:2026, Delegated Regulation (EU) 2024/1364 and published course notes; b:'p' marks those parts.
+   The parts carry no address: ISO and IEC only sell them, and this site links free official documents only (see D.standards in kb-core.js).
    "X_Y" in a text prints as X with the subscript Y (DCKPI.sub). Public: window.DCISO. */
 (function (g) {
   'use strict';
-  var D = g.DCDB, ITEH = 'https://standards.iteh.ai/catalog/standards/iso/';
+  var D = g.DCDB;
 
   /* ------------------------------------------------------------------ the nine parts */
   var parts = [
     { n: 1, sym: '', b: 'f', en: 'Overview and general requirements', zh: '概述与通用要求', ed: '2016 + Amd 1:2018', st: ['A new edition is being drafted', '新版正在编制'],
-      url: ITEH + '61e2676f-3543-424c-8d90-9acb6f642667/iso-iec-30134-1-2016', amd: ITEH + '59be6e35-d588-4a63-ae7e-48488a21004d/iso-iec-30134-1-2016-amd-1-2018',
       ask: ['What must every KPI of the series contain?', '本系列每项指标必须包含什么？'], f: ['–', '–'], unit: '–', ideal: ['–', '–'],
       count: [['A KPI has a boundary, a formula, measuring points, a measuring period and a way to report it.', '每项指标须有边界、公式、测点、测量周期及报告方式。'],
               ['The boundary covers space and function. It usually follows the site perimeter and is reported with the value.', '边界包括空间与功能两方面，通常以场地红线为界，并随数值一并报告。'],
@@ -24,7 +24,6 @@
       here: ['Sets the boundary, the wording and the limits of use on every KPI page of this site.', '本站各指标页面的边界、表述及使用限制均以此为依据。'] },
 
     { n: 2, sym: 'PUE', b: 'f', en: 'Power usage effectiveness', zh: '电能使用效率', ed: '2026 (2nd edition)', edz: '2026（第2版）', st: ['Published in January 2026. Replaces the 2016 edition', '2026年1月发布，取代2016年版'],
-      url: ITEH + '395d636d-f37b-43e7-962b-5297532fcddc/iso-iec-30134-2-2026', old: ITEH + 'e91dbb75-46cb-48b7-a8d8-41b3bca973c7/iso-iec-30134-2-2016',
       ask: ['How much energy does the building use for each kWh of IT?', '每1 kWh的IT能耗，整个设施用电多少？'], f: ['PUE = E_DC ÷ E_IT', 'PUE = E_DC ÷ E_IT'], unit: '–', ideal: ['falls towards 1.0', '越接近1.0越好'],
       count: [['E_IT: servers, storage, network, the consoles that run them, and everything inside the racks, including rack PDUs, fans, pumps and controllers.', 'E_IT：服务器、存储、网络、运维这些设备的控制台，以及机柜内的一切设备，包括机架PDU、风扇、水泵及控制器。'],
               ['E_DC: E_IT plus losses in transformers, switchgear, UPS and cables, cooling, lighting, lifts, security, fire systems, and the IT that only runs the building.', 'E_DC：E_IT加上变压器、开关设备、UPS及线路损耗，制冷、照明、电梯、安防、消防，以及仅用于楼宇运行的IT设备。'],
@@ -47,7 +46,6 @@
       here: ['Every PUE before operation is a dPUE. The KPI page gives it at 25, 50, 75 and 100 % IT load, by category, with the meters each category needs.', '投运前的PUE均为dPUE。指标页给出25%、50%、75%、100% IT负载下的数值、各类别数值及所需表计。'] },
 
     { n: 3, sym: 'REF', b: 'f', en: 'Renewable energy factor', zh: '可再生能源系数', ed: '2016 + Amd 1:2018', st: null,
-      url: ITEH + '07124914-8012-4fc5-87d3-ddfe3500ad0d/iso-iec-30134-3-2016', amd: ITEH + 'f2f3f70c-43f1-45cc-a23e-512e3ac66e87/iso-iec-30134-3-2016-amd-1-2018',
       ask: ['What share of the energy is renewable, with proof?', '有凭证的可再生能源占总能耗的比例是多少？'], f: ['REF = E_ren ÷ E_DC', 'REF = E_ren ÷ E_DC'], unit: '–', ideal: ['rises towards 1.0', '越接近1.0越好'],
       count: [['On-site renewable energy, if the site keeps and retires its certificates.', '现场可再生能源发电，且其绿证由数据中心持有并注销。'], ['Certificates bought and retired for the data center.', '为数据中心购买并注销的绿证。'],
               ['The renewable share of the utility supply, if the utility confirms it in writing for the same period.', '电网供电中的可再生部分，须由供电企业就同一周期出具书面证明。'],
@@ -59,7 +57,6 @@
       here: ['The renewable share in input step 4 sets REF. On-site solar counts first, and PLN certificates cover the rest.', '第4步的可再生能源占比决定REF：先计现场光伏，其余由PLN绿证补足。'] },
 
     { n: 4, sym: 'ITEE_sv', b: 'p', en: 'IT equipment energy efficiency for servers', zh: '服务器IT设备能效', ed: '2017 + Amd 1:2025', st: null,
-      url: ITEH + '565913f0-d790-4718-bc50-99cd34f05cda/iso-iec-30134-4-2017', amd: ITEH + 'f24dcdf1-abc1-46da-968f-9abaa4310709/iso-iec-30134-4-2017-amd-1-2025',
       ask: ['How much computing can the installed servers do per kW?', '已安装服务器每kW可提供多少计算能力？'], f: ['ITEE_sv = Σ SMPE ÷ Σ SMPO', 'ITEE_sv = Σ SMPE ÷ Σ SMPO'], unit: ['score/kW', '分/kW'], ideal: ['higher is better', '越高越好'],
       count: [['SMPE is a server’s best benchmark score. SMPO is its power in kW at that score. Add up all servers in the group.', 'SMPE为服务器的最高基准测试得分，SMPO为该得分下的功率（kW），按服务器组求和。'], ['Use one benchmark for a group and never mix benchmarks. Repeat runs should agree within 5 %.', '同一组服务器采用同一基准测试，不得混用；重复测试偏差不超过5%。']],
       meas: [['Take the scores from the maker’s published results or from your own test.', '得分取自厂家公布结果或自行测试。']],
@@ -69,7 +66,6 @@
       here: ['Comes from the server purchase. Enter it in step 4 once the servers are chosen.', '来自服务器采购，选定服务器后在第4步输入。'] },
 
     { n: 5, sym: 'ITEU_sv', b: 'p', en: 'IT equipment utilization for servers', zh: '服务器IT设备利用率', ed: '2017 + Amd 1:2025', st: null,
-      url: ITEH + '4f9116b0-5fbb-4e53-b4d7-659c2b7d2434/iso-iec-30134-5-2017', amd: ITEH + '6513c125-dcb6-485b-afa7-8fa9ebb10ada/iso-iec-30134-5-2017-amd-1-2025',
       ask: ['How busy are the servers?', '服务器的平均利用率是多少？'], f: ['ITEU_sv = Σ CUS ÷ N', 'ITEU_sv = Σ CUS ÷ N'], unit: '%', ideal: ['higher is better', '越高越好'],
       count: [['CUS is the average CPU use of one server, N the number of servers switched on. Servers that are off do not count.', 'CUS为单台服务器的平均CPU利用率，N为开机服务器数量；关机的服务器不计入。'], ['Servers that compute mainly on GPUs or other accelerators are outside this part.', '主要由GPU等加速器计算的服务器不在本部分范围内。']],
       meas: [['Read CPU use at intervals from 1 minute to 1 hour and average it over the year. Give the peak too.', '按1分钟至1小时的间隔读取CPU利用率并计算全年平均值，同时给出峰值。']],
@@ -79,7 +75,6 @@
       here: ['Measured by the IT operator once the servers run. Enter it in step 4 when it is known.', '由IT运营方在服务器运行后测得，获得数据后在第4步输入。'] },
 
     { n: 6, sym: 'ERF', b: 'p', en: 'Energy reuse factor', zh: '能源再利用系数', ed: '2021', st: ['Under revision', '修订中'],
-      url: ITEH + 'c50a1633-8d00-4480-a5f4-c1729b0e5cf5/iso-iec-30134-6-2021',
       ask: ['How much of the energy is used again outside the site?', '有多少能量在场外被再次利用？'], f: ['ERF = E_reuse ÷ E_DC', 'ERF = E_reuse ÷ E_DC'], unit: '–', ideal: ['rises towards 1.0', '越接近1.0越好'],
       count: [['Heat or other energy that someone outside the data center boundary uses.', '由数据中心边界以外的用户使用的热量或其他能量。'], ['Heat used again inside the boundary is not counted here. It lowers PUE instead.', '边界内的热量再利用不计入ERF，其效果体现为PUE降低。']],
       meas: [['Meter the energy where it crosses the boundary, in kWh, over the same 12 months.', '在边界交接点以kWh计量，周期为同一12个月。']],
@@ -89,7 +84,6 @@
       here: ['Zero by default, because the lowland tropics have little demand for low-grade heat. Nearby industry, drying or desalination can change that.', '默认为零，因为热带低地对低品位热的需求很小。邻近工业、烘干或海水淡化可改变这一情况。'] },
 
     { n: 7, sym: 'CER', b: 'p', en: 'Cooling efficiency ratio', zh: '制冷效率比', ed: '2023', st: null,
-      url: ITEH + 'ae2695c0-cda5-47c8-8a5e-8b581c699095/iso-iec-30134-7-2023',
       ask: ['How much heat is removed for each kWh of cooling electricity?', '制冷系统每耗1 kWh电可带走多少热量？'], f: ['CER = Q_removed ÷ E_cooling', 'CER = Q_removed ÷ E_cooling'], unit: 'kWh/kWh', ideal: ['higher is better', '越高越好'],
       count: [['E_cooling covers the whole chain: chillers, pumps, towers or dry coolers, CDUs and the air units in the halls.', 'E_cooling涵盖整个制冷链：冷机、水泵、冷却塔或干冷器、CDU及机房空调末端。'], ['Cooling driven by heat, such as absorption chillers, is outside this part.', '由热能驱动的制冷（如吸收式冷机）不在本部分范围内。']],
       meas: [['Measure the heat in the cooling fluid, from flow and temperature difference. Data-sheet values are not enough.', '在冷却介质中以流量及温差实测热量，不能仅用设备样本数据。'], ['Cover 12 months. Use the same boundary as for PUE.', '覆盖12个月，边界与PUE一致。']],
@@ -100,7 +94,6 @@
       here: ['Calculated from the cooling technology, the climate and the load. The design-day value is given as CPR.', '根据制冷技术、气候及负载计算，设计日数值以CPR给出。'] },
 
     { n: 8, sym: 'CUE', b: 'p', en: 'Carbon usage effectiveness', zh: '碳使用效率', ed: '2022', st: null,
-      url: ITEH + '083a98a3-5db5-403d-a668-1ba35f9c488c/iso-iec-30134-8-2022',
       ask: ['How much CO₂ does operation cause for each kWh of IT?', '每1 kWh的IT能耗，运行产生多少二氧化碳？'], f: ['CUE = C_DC ÷ E_IT', 'CUE = C_DC ÷ E_IT'], unit: 'kg CO₂e/kWh', ideal: ['falls towards 0', '越接近0越好'],
       count: [['C_DC is the CO₂ from running the site. Construction and equipment manufacture are not included.', 'C_DC为运行阶段的二氧化碳排放，不含建造及设备制造。']],
       cat: [[1, ['Basic', '基本'], ['CO₂ from electricity only: the grid and electricity made on site', '仅计电力产生的CO₂：电网供电及现场发电']], [2, ['Intermediate', '中级'], ['Adds every other energy supply and emission source as CO₂e, such as fuel for generator tests and refrigerant leaks', '另计其他全部供能及排放源（以CO₂e计），如发电机试验用油及冷媒泄漏']], [3, ['Advanced', '高级'], ['Reserved for future use', '预留，暂未规定']]],
@@ -112,7 +105,6 @@
       here: ['Uses the national grid factor of 0.79 unless you change it. The regional factor is shown beside it.', '默认采用全国电网因子0.79，可修改；旁边同时给出区域因子。'] },
 
     { n: 9, sym: 'WUE', b: 'p', en: 'Water usage effectiveness', zh: '水使用效率', ed: '2022', st: ['Under revision', '修订中'],
-      url: ITEH + '3ab1c7b3-2184-4fea-918f-477af63dc940/iso-iec-30134-9-2022',
       ask: ['How much water does operation use for each kWh of IT?', '每1 kWh的IT能耗，运行用水多少？'], f: ['WUE = (I_w − O_w) ÷ E_IT', 'WUE = (I_w − O_w) ÷ E_IT'], unit: 'm³/MWh = L/kWh', ideal: ['falls towards 0', '越接近0越好'],
       count: [['I_w is the water that enters the site in a year. O_w is the water that leaves it for reuse, as far as the category allows.', 'I_w为全年进入数据中心的水量，O_w为按所属类别允许扣除的外送回用水量。']],
       cat: [[1, ['Basic', '基本'], ['All water entering counts as used, rainwater included', '全部进水量计为用水，含雨水']], [2, ['Intermediate', '中级'], ['Deducts metered water passed on for non-industrial reuse outside the site', '扣除经计量、送往场外作非工业回用的水量']],
@@ -192,18 +184,18 @@
 
   /* --------------------------------------------------- related documents of the same committee (SC 39) */
   var related = [
-    ['ISO/IEC 22237-1:2021', 'd8e39813-91b3-4ce4-9674-d3dab56cf27e/iso-iec-22237-1-2021', ['Data centre facilities: general concepts, availability and protection classes, granularity levels', '数据中心设施：总则、可用性及防护等级、计量细化等级']],
-    ['ISO/IEC 22237-3:2021', 'cd3e32db-4d33-46de-bfa0-009af783596e/iso-iec-22237-3-2021', ['Power distribution, including the three metering levels that PUE categories use', '供配电，含PUE类别所对应的三级计量']],
-    ['ISO/IEC 22237-4:2021', '9f4fa8e5-dbb1-49fa-b466-4e8211860429/iso-iec-22237-4-2021', ['Environmental control: temperature, humidity and their monitoring', '环境控制：温湿度及其监测']],
-    ['ISO/IEC TS 22237-30:2022', '6b2efe68-393e-46a7-863f-19ce96bb9bff/iso-iec-ts-22237-30-2022', ['Earthquake risk and impact analysis for data centres', '数据中心地震风险与影响分析']],
-    ['ISO/IEC TS 22237-31:2026', '59d306fc-218f-4d73-b4b3-983dd0d92aed/iso-iec-ts-22237-31-2026', ['KPIs for resilience, to be read beside the energy KPIs', '韧性关键指标，可与能耗指标配合使用']],
-    ['ISO/IEC TS 8236-1:2025', 'fa5c0856-ef68-4c6e-aa49-d3a215308422/iso-iec-ts-8236-1-2025', ['Forecasting of IT equipment, an input to dPUE', 'IT设备预测，作为dPUE的输入']],
-    ['ISO/IEC TS 8236-2:2025', 'f083966d-a881-4e5e-8310-f75679c39430/iso-iec-ts-8236-2-2025', ['Forecasting of the facility, an input to dPUE', '设施预测，作为dPUE的输入']],
-    ['ISO/IEC TR 23050:2019', 'c63753f7-53c8-477f-9a70-424e0a4e3124/iso-iec-tr-23050-2019', ['Effect of energy storage and exported electricity on the KPIs', '储能及外送电量对指标的影响']],
-    ['ISO/IEC TR 30133:2023', '513d6b58-c7d7-4912-92ed-8c2bdab4b22a/iso-iec-tr-30133-2023', ['Practices for resource-efficient data centres', '资源高效型数据中心实践']],
-    ['ISO/IEC 21836:2020', 'e6e463e2-3edd-4d6a-9edb-28b3ba16225d/iso-iec-21836-2020', ['Server energy effectiveness metric', '服务器能效指标']],
-    ['ISO/IEC 23544:2021', 'aa4d1fa3-e32a-4b57-a477-4b6331af87ef/iso-iec-23544-2021', ['Application platform energy effectiveness (APEE)', '应用平台能效（APEE）']]
-  ].map(function (r) { return { c: r[0], url: ITEH + r[1], d: r[2] }; });
+    ['ISO/IEC 22237-1:2021', ['Data centre facilities: general concepts, availability and protection classes, granularity levels', '数据中心设施：总则、可用性及防护等级、计量细化等级']],
+    ['ISO/IEC 22237-3:2021', ['Power distribution, including the three metering levels that PUE categories use', '供配电，含PUE类别所对应的三级计量']],
+    ['ISO/IEC 22237-4:2021', ['Environmental control: temperature, humidity and their monitoring', '环境控制：温湿度及其监测']],
+    ['ISO/IEC TS 22237-30:2022', ['Earthquake risk and impact analysis for data centres', '数据中心地震风险与影响分析']],
+    ['ISO/IEC TS 22237-31:2026', ['KPIs for resilience, to be read beside the energy KPIs', '韧性关键指标，可与能耗指标配合使用']],
+    ['ISO/IEC TS 8236-1:2025', ['Forecasting of IT equipment, an input to dPUE', 'IT设备预测，作为dPUE的输入']],
+    ['ISO/IEC TS 8236-2:2025', ['Forecasting of the facility, an input to dPUE', '设施预测，作为dPUE的输入']],
+    ['ISO/IEC TR 23050:2019', ['Effect of energy storage and exported electricity on the KPIs', '储能及外送电量对指标的影响']],
+    ['ISO/IEC TR 30133:2023', ['Practices for resource-efficient data centres', '资源高效型数据中心实践']],
+    ['ISO/IEC 21836:2020', ['Server energy effectiveness metric', '服务器能效指标']],
+    ['ISO/IEC 23544:2021', ['Application platform energy effectiveness (APEE)', '应用平台能效（APEE）']]
+  ].map(function (r) { return { c: r[0], d: r[1] }; });
 
   /* ------------------------------------------------- grid emission factors by PLN system, kg CO₂e/kWh
      Bank Indonesia, Panduan Hijau 2026, table 8 (quoting ESDM data of 2019, combined margin). The guide uses the national
@@ -225,13 +217,16 @@
     8: ['CUE = CO₂ from operation ÷ IT energy. Category 1 counts electricity, category 2 all sources.', 'CUE=运行二氧化碳排放÷IT能耗；类别1仅计电力，类别2计全部排放源。'],
     9: ['WUE = water used ÷ IT energy (m³/MWh = L/kWh), in three categories.', 'WUE=用水量÷IT能耗（m³/MWh = L/kWh），分三个类别。'] };
   parts.forEach(function (p) {
-    D.standards.push({ c: 'ISO/IEC 30134-' + p.n + ':' + p.ed.replace(' (2nd edition)', ''), r: 'INT', a: 'ENERGY', kpi: true, en: S[p.n][0] + (p.st && p.n !== 2 ? ' ' + p.st[0] + '.' : (p.n === 2 ? ' Replaces the 2016 edition.' : '')), zh: S[p.n][1] + (p.st && p.n !== 2 ? p.st[1] + '。' : (p.n === 2 ? '取代2016年版。' : '')), url: p.url, src: 'iTeh Standards' });
+    D.standards.push({ c: 'ISO/IEC 30134-' + p.n + ':' + p.ed.replace(' (2nd edition)', ''), r: 'INT', a: 'ENERGY', kpi: true, en: S[p.n][0] + (p.st && p.n !== 2 ? ' ' + p.st[0] + '.' : (p.n === 2 ? ' Replaces the 2016 edition.' : '')), zh: S[p.n][1] + (p.st && p.n !== 2 ? p.st[1] + '。' : (p.n === 2 ? '取代2016年版。' : '')) });
   });
-  related.forEach(function (r) { D.standards.push({ c: r.c, r: 'INT', a: /22237/.test(r.c) ? 'DESIGN' : 'ENERGY', kpi: true, en: r.d[0] + '.', zh: r.d[1] + '。', url: r.url, src: 'iTeh Standards' }); });
+  related.forEach(function (r) {
+    var have = D.standards.filter(function (s) { return s.c === r.c; })[0]; if (have) { have.kpi = true; return; }   /* listed in kb-core.js already */
+    D.standards.push({ c: r.c, r: 'INT', a: /22237/.test(r.c) ? 'DESIGN' : 'ENERGY', kpi: true, en: r.d[0] + '.', zh: r.d[1] + '。' });
+  });
   [['IEC 62052 / IEC 62053 series', 'ELEC', 'Electricity meters: general requirements and accuracy classes. Class 2 is the minimum for PUE.', '电能表：通用要求及准确度等级。PUE计量至少为2级。'],
    ['EN 1434 series', 'MECH', 'Heat meters. Used for bought chilled water, for CER and for exported heat.', '热量表。用于外购冷冻水、CER及外送热量的计量。'],
-   ['ISO 4064 / OIML R 49', 'MECH', 'Water meters for cold drinking water and hot water. Used for WUE.', '饮用冷水及热水水表，用于WUE计量。']]
-    .forEach(function (r) { D.standards.push({ c: r[0], r: 'INT', a: r[1], kpi: true, en: r[2], zh: r[3] }); });
+   ['ISO 4064 / OIML R 49', 'MECH', 'Water meters for cold drinking water and hot water. Used for WUE.', '饮用冷水及热水水表，用于WUE计量。', [['OIML R 49-1:2024', 'https://www.oiml.org/en/files/pdf_r/r049-1-e24.pdf'], ['OIML R 49-2:2024', 'https://www.oiml.org/en/files/pdf_r/r049-2-e24.pdf']]]]
+    .forEach(function (r) { D.standards.push({ c: r[0], r: 'INT', a: r[1], kpi: true, en: r[2], zh: r[3], docs: r[4] }); });
 
   /* --------------------------------------------------------------------------- glossary */
   var gl = [

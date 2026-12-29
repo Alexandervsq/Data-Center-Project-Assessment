@@ -48,4 +48,10 @@ assert.equal(byId('NV-B300L').spr,8);
 assert.equal(byId('NV-B300L').su,undefined);
 assert.equal(byId('NV-VR').gpu,72);
 assert.ok(DB.tiers.every(t=>!('avail' in t)));
+// Owner's rule (23 Dec 2026): a standard links only to its free official document, never to a page that sells it.
+const shops=/https?:\/\/[^'"\s]*(?:\biso\.org\/|webstore\.iec\.ch|iteh\.ai|standards\.ieee\.org|pesta\.bsn\.go\.id|webstore\.ansi\.org|techstreet\.com|shopulstandards\.com|accuristech\.com|knowledge\.bsigroup\.com)[^'"\s]*/i;
+for(const [,path] of fs.readFileSync('index.html','utf8').matchAll(/<script src="(assets\/[^?"]+)/g)){
+  const hit=fs.readFileSync(path,'utf8').match(shops);
+  assert.ok(!hit,path+' links to a page that sells standards: '+(hit&&hit[0]));
+}
 console.log('PASS · tariffs, BESS, owner overrides, reference study, rack and cluster data');

@@ -44,6 +44,11 @@
   D.tariffBasis = function(kv,mva) {
     return D.idTariffs[kv>=70&&mva>=30 ? 2 : kv<70&&mva>.2&&mva<30 ? 1 : 0];
   };
+  // Short name of the class: I-3 TM, B-3 TT, I-4 TT
+  D.tariffName = function(kv,mva) {
+    var id = D.tariffBasis(kv,mva).id;
+    return id.charAt(0) + '-' + id.charAt(1) + (kv>=70 ? ' TT' : ' TM');
+  };
   D.idFx = 17900; /* Editable scenario assumption in IDR/USD. */
   D.idRec = 35000; /* PLN Renewable Energy Certificate, IDR per MWh (reported 2025 list price) */
   D.idGridEF = 0.79; /* tCO2e/MWh, indicative national average */

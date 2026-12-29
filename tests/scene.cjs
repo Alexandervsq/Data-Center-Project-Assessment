@@ -215,7 +215,7 @@ assert.deepEqual(DCStation.cols,columns);
 assert.ok(DCStation.matrix.every(row=>row.cells.length===columns.length&&row.cells.every(x=>x.length===2&&x.every(Boolean))));
 assert.ok(DCStation.cases.every(c=>c.refs.every(k=>DCStation.sources[k])));
 assert.ok(DCStation.allParts.every(p=>p.refs.every(k=>DCStation.sources[k])));
-assert.ok(DCDB.standards.some(r=>r.station&&r.c.includes('7/2024')&&r.url.includes('2024')));
+assert.ok(DCDB.standards.some(r=>r.station&&r.c.includes('7/2024')&&r.docs.some(d=>d[1].includes('2024'))));
 const original=DCDB.references.find(r=>r.id==='A05').input;
 const saved=JSON.stringify(original);
 for(const hvKV of columns){

@@ -760,7 +760,7 @@
     s.t(16, 24, T('EQUIPMENT AND RATING SCHEDULE', '设备及额定参数表') + '  |  ' + chainOf(d), H1, { b: true });
     s.t(16, 31, T('Ratings, feeders, cables and protection of the integrated single-line diagram (sheet 1); planning quantities from the assessment engine', '综合单线图（第1张）的额定值、馈线、电缆及保护；规划数量取自评估引擎'), H3);
     items.forEach(function (it, k) { schedBox(s, 16 + lay.pos[k][0] * (lay.cw + 4), lay.pos[k][1], lay.cw, it[0], it[1]); });
-    notes(s, [['Standards: IEC 62271, IEC 60076, IEC 61869, IEC 60099-4, IEC 60909, IEC 60502-2, IEC 60949, IEC 61439, IEC 60947-2, IEC 60364, PLN Grid Code (Permen ESDM 20/2020), SPLN, SNI / PUIL 2011.', '标准：IEC 62271、IEC 60076、IEC 61869、IEC 60099-4、IEC 60909、IEC 60502-2、IEC 60949、IEC 61439、IEC 60947-2、IEC 60364、PLN电网规范、SPLN、SNI/PUIL 2011。'],
+    notes(s, [['Standards: IEC 62271, IEC 60076, IEC 61869, IEC 60099-4, IEC 60909, IEC 60502-2, IEC 60949, IEC 61439, IEC 60947-2, IEC 60364, PLN Grid Code (Permen ESDM 20/2020), SPLN, SNI / PUIL 2020.', '标准：IEC 62271、IEC 60076、IEC 61869、IEC 60099-4、IEC 60909、IEC 60502-2、IEC 60949、IEC 61439、IEC 60947-2、IEC 60364、PLN电网规范、SPLN、SNI/PUIL 2020。'],
       ['Quantities and ratings are planning values (' + el.txTotal + ' MV/LV transformers, LV ' + d.lvV + ' V); confirm with the PLN connection study and the protection, earthing and cable studies.', '数量及额定为规划值（' + el.txTotal + '台中/低压变压器，低压' + d.lvV + ' V）；须经PLN接入研究及保护、接地、电缆研究确认。']], 16, lay.H - 90, lay.W - 32 - 196);
     return { W: lay.W, H: lay.H, name: lay.name };
   }

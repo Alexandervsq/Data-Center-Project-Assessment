@@ -12,14 +12,17 @@ for(let i=1;i<=12;i++){
   const id='FP-'+String(i).padStart(2,'0'),e=equip.find(q=>q.id===id);
   assert.ok(e?.en&&e.zh&&e.fn.length===2&&e.ty.length===2&&e.tpg.length&&e.t.length&&e.std.length,id);
   for(const row of e.tpg)assert.ok(row.length===4&&row.every(Boolean),JSON.stringify(row));
-  for(const k of e.fireSources)assert.ok(fire.src[k].startsWith('https://')&&fire.names[k],id);
+  for(const k of e.fireSources)assert.ok(fire.names[k]&&(!fire.src[k]||fire.src[k].startsWith('https://')),id);
 }
 for(const [label,detail,keys] of fire.review){
   assert.ok(label[0]&&label[1]&&detail[0]&&detail[1]);
-  for(const k of keys)assert.ok(fire.src[k]&&fire.names[k],k);
+  for(const k of keys)assert.ok(fire.names[k],k);
 }
 for(const k of ['control','manual','pump','standpipe','mcp','asd','gas','dc','yard']){
-  assert.ok(db.standards.some(s=>s.a==='FIRE'&&s.c===fire.names[k]&&s.url===fire.src[k]),k);
+  const st=db.standards.find(s=>s.a==='FIRE'&&s.c===fire.names[k]);
+  assert.ok(st,k);
+  if(['control','manual','yard'].includes(k))assert.ok(st.docs.some(d=>d[1]===fire.src[k]));
+  if(['gas','mcp','dc','asd'].includes(k))assert.equal(fire.src[k],undefined);
 }
 const approx=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' ≠ '+b);
 approx(fire.yard.volume,68.4);
