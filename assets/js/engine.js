@@ -934,8 +934,8 @@
         R.fs.securityLayers + '层物理安防；约' + R.fs.cams + '台摄像机（录像≥90天），约' + R.fs.readers + '个门禁门。');
     add('MC', 'BMS (≈ ' + fmt(R.fs.bmsPts) + ' points), EPMS (≈ ' + R.fs.meters + ' meters), DCIM with PUE, CER, WUE, CUE, REF and ERF dashboards (ISO/IEC 30134).',
         'BMS（约' + fmt(R.fs.bmsPts) + '点）、EPMS（约' + R.fs.meters + '块表计）、DCIM提供PUE、CER、WUE、CUE、REF及ERF仪表盘（ISO/IEC 30134）。');
-    add('MC', 'KPI metering for PUE category ' + p.pueCat + ' (ISO/IEC 30134-2:2026): IT energy read at the ' + ['UPS output', el.useBusway ? 'busway output' : 'PDU output', 'rack PDU'][p.pueCat - 1] + ', kWh meters on every incomer and generator, heat and water meters on the cooling plant, monthly totals on a rolling 12 months.',
-        '按PUE类别' + p.pueCat + '（ISO/IEC 30134-2:2026）配置指标计量：IT电量在' + ['UPS输出端', el.useBusway ? '母线输出端' : 'PDU输出端', '机架PDU处'][p.pueCat - 1] + '计量，各路进线及发电机装设电能表，制冷系统装设热量表及水表，按滚动12个月逐月累计。');
+    add('MC', 'KPI metering for PUE category ' + p.pueCat + ' (ISO/IEC 30134-2:2026): IT energy read at the ' + ['UPS output', el.useBusway ? 'busway output' : 'PDU output', 'IT equipment input'][p.pueCat - 1] + ', kWh meters on every incomer and generator, heat and water meters on the cooling plant, monthly totals on a rolling 12 months.',
+        '按PUE类别' + p.pueCat + '（ISO/IEC 30134-2:2026）配置指标计量：IT电量在' + ['UPS输出端', el.useBusway ? '母线输出端' : 'PDU输出端', 'IT设备输入端'][p.pueCat - 1] + '计量，各路进线及发电机装设电能表，制冷系统装设热量表及水表，按滚动12个月逐月累计。');
     add('OPS', 'Operations ≈ ' + R.staff.fte + ' FTE for 24/7 coverage; licensing via OSS-RBA (KBLI 63102), PSE registration, PBG/SLF and environmental approval.',
         '运营约' + R.staff.fte + '人实现7×24覆盖；通过OSS-RBA办理许可（KBLI 63102）、PSE登记、PBG/SLF及环境审批。');
     return L;

@@ -80,14 +80,14 @@
   /* One local mipmapped atlas. Instrument readings are illustrations, never project inputs. */
   function atlas(gl){
     var a=document.createElement('canvas'),s=192;
-    a.width=8*s;a.height=10*s; // below the 2048 minimum 2D limit, including the live room panels
+    a.width=10*s;a.height=10*s; // below the 2048 minimum 2D limit, including the live room panels
     var d=a.getContext('2d'), ink='#172831',paper='#ebeeed',grey='#667780',haz='#ffc72a',red='#ca3128',mint='#3ed39d',teal='#006c75';
     function fill(c,x,y,w,h){d.fillStyle=c;d.fillRect(x,y,w,h);}
     function disk(c,x,y,r){d.fillStyle=c;d.beginPath();d.arc(x,y,r,0,tau);d.fill();}
     function line(c,w,p){d.strokeStyle=c;d.lineWidth=w;d.beginPath();p.forEach(function(v){d.lineTo(v[0],v[1]);});d.stroke();}
     function shape(c,p){d.fillStyle=c;d.beginPath();p.forEach(function(v){d.lineTo(v[0],v[1]);});d.fill();}
     function txt(c,t,x,y,h,w){d.fillStyle=c;d.textAlign='center';d.textBaseline='middle';d.font='bold '+h+'px Arial, sans-serif';d.fillText(t,x,y,w||172);}
-    function plate(id,c){var i=id-100;d.setTransform(1,0,0,1,(i%8)*s,Math.floor(i/8)*s);d.clearRect(0,0,s,s);if(c)fill(c,0,0,s,s);}
+    function plate(id,c){var i=id-100;d.setTransform(1,0,0,1,(i<80?i%8:8+i%2)*s,(i<80?Math.floor(i/8):Math.floor((i-80)/2))*s);d.clearRect(0,0,s,s);if(c)fill(c,0,0,s,s);}
     plate(100,paper);shape(ink,[[96,5],[187,161],[5,161]]);shape(haz,[[96,25],[170,151],[22,151]]);
     shape(ink,[[99,49],[75,101],[95,96],[85,134],[77,125],[82,145],[101,134],[91,136],[120,80],[97,88],[117,49]]);
     txt(ink,'HIGH VOLTAGE',96,177,19);
@@ -135,6 +135,19 @@
       plate(173+i,i===0||i===3||i===4||i===6?red:i===5?haz:ink);
       txt(i===5?ink:paper,label,96,96,126,167);
     });
+    // Extra two columns keep the original atlas coordinates, including double-width dynamic signs.
+    ['FEED   A','FEED   B','kWh','TAP   A','TAP   B','AC   A','AC   B','AC   /   DC','IT   IN','DC   BUS'].forEach(function(v,j){
+      var tint=j===0||j===3||j===5?'#f5b54b':j===1||j===4||j===6?'#61bafb':mint;
+      plate(180+j,'#14232f');
+      if(j===2){
+        fill('#475c65',5,4,182,184);fill('#0b1a21',10,10,172,172);
+        txt(paper,'ENERGY',84,31,20,128);disk(mint,161,29,5);
+        fill('#102e38',18,51,156,69);txt(mint,'kWh',96,86,52);
+        for(var i=0;i<4;i++){disk('#879a9f',40+i*37,149,12);disk('#273b45',40+i*37,149,9);}
+      }else{
+        fill(tint,0,0,8,192);fill(tint,184,0,8,192);txt(paper,v,96,97,105,153);
+      }
+    });
     var tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,a);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
@@ -144,7 +157,7 @@
   function update(renderer,id,canvas){
     var gl=renderer.gl,i=id-100;
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,renderer.atlas);
-    gl.texSubImage2D(gl.TEXTURE_2D,0,(i%8)*192,Math.floor(i/8)*192,gl.RGBA,gl.UNSIGNED_BYTE,canvas);
+    gl.texSubImage2D(gl.TEXTURE_2D,0,(i<80?i%8:8+i%2)*192,(i<80?Math.floor(i/8):Math.floor((i-80)/2))*192,gl.RGBA,gl.UNSIGNED_BYTE,canvas);
     gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0);
   }
   g.DCPlant={turn:turn,rod:rod,hoop:hoop,collar:collar,porcelain:porcelain,contact:contact,sign:sign,style:style,atlas:atlas,update:update};

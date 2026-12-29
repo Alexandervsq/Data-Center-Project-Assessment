@@ -293,7 +293,7 @@
           e.index=floor.f;panels.push(e);
           boards=boards.concat(e.LV);sources=sources.concat(e.UPS);
           if(e.LV.length&&!side)S.tag(gLU,[e.LV[0][0],floor.yF+3.46,e.LV[0][2]],T(el.lvV+' V AC • ATS → LV board',el.lvV+' V交流 • ATS → 低压柜'),IN(floor.f));
-          if(e.UPS.length&&!side)S.tag(gBus,[e.UPS[0][0],floor.yF+3.46,e.UPS[0][2]],T('UPS output → busway','UPS输出 → 母线'),IN(floor.f));
+          if(e.UPS.length&&!side)S.tag(gBus,[e.UPS[0][0],floor.yF+3.46,e.UPS[0][2]],el.useBusway?T('UPS output → busway','UPS输出 → 母线'):T('UPS output → floor PDU','UPS输出 → 列头柜'),IN(floor.f));
         });
       });
       function branch(a,b,g,col,name,idx,h){
@@ -343,32 +343,7 @@
         }
         S.emitter({type:'plume',gr:gEx,p:q.st,r:.25,n:8,rise:3.4,life:3.6,size:1.4,c:[92,96,108],a:120,L:'site',f:0});
       });
-      info.fl.forEach(function (floor) {
-        floor.halls.forEach(function (hi) {
-          hi.pods.forEach(function (pd) {
-            [0,1].forEach(function (side) {
-              var source = side && floor.eB && floor.eB.ups ? floor.eB : floor.eA;
-              if (!source.ups) source = info.fl.map(function (fl) {return fl.eA;}).find(function(e){return e.ups;});
-              if (!source) return;
-              var ups=source.UPS[(floor.halls.indexOf(hi)+hi.pods.indexOf(pd)+side)%source.UPS.length]||source.UPS[0];
-              var ux=ups[0],uz=ups[2],col=side?FC.busB:FC.busA;
-              var y=hi.y+rh+1.19+side*.25, z=side && X.Ds ? floor.zH+.4 : floor.zN+.4;
-              [pd.px,pd.xh1].forEach(function (x,row) {
-                if (row && !pd.nB) return;
-                var xb=x+(row===side ? .25:rd-.25), end=row?pd.zB:pd.zA;
-                var feed = [ups,[ux,y,uz],[ux,y,z],[xb,y,z],[xb,y,side&&X.Ds?end:pd.za],[xb,y,side&&X.Ds?pd.za:end]];
-                S.flow(gBus,feed,.092,col,o2(source.y===floor.yF?IN(floor.f):SP,'busway'));
-                var xP=x+(row ? .1:rd-.1), zp=pd.za+X.rw*(side ? .8:.2);
-                var drop=[[xb,y,zp],[xb,y-.36,zp],[xP,hi.y+rh+.1,zp],[xP,hi.y+rh-.24,zp],[xP,hi.y+1,zp]];
-                S.pipe(drop,.027,{c:col,L:'int',k:'busway',f:floor.f,seg:5});
-                S.flow(gBus,drop,.047,col,o2(IN(floor.f),'busway'));
-              });
-            });
-          });
-          var first=hi.pods[0];
-          if(first) S.tag(gBus,[first.px,hi.y+rh+1.6,first.za],T('A / B taps → rack power','A / B插接箱 → 机柜电源'),IN(floor.f));
-        });
-      });
+      g.DC3DMeters.distribute(X,info,bi);
       /* ---------------------------------------------------------------- cooling water: headers, risers, gallery mains, branches, valves */
       var srcX = A0.hx != null ? A0.hx : x1 + 2, srcY = A0.yS != null ? A0.yS : 3, rX = x1 - 1.2, wallU = unit === 'fanwall';
       if ((air === 'WCCH' || air === 'ACCH') && unit !== 'iec') {   /* liquid designs: the residual air still goes through chilled water when the plant is water-cooled */

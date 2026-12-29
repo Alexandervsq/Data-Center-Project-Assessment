@@ -105,9 +105,11 @@
     if (k.kwp > 0) add('B', ['Solar output', '光伏输出'], KWH, Math.max(1, Math.ceil(k.kwp / 1000)), 'PUE | REF', ['MC-02'], 'req', 'pv');
     if (el.bess) add('B', ['Battery storage, both directions', '储能（双向）'], KWH, Math.max(1, Math.ceil(el.bess.mw / 2.5)), 'PUE', ['EL-23'], 'req', 'bess');
     add('C', ['UPS outputs', 'UPS输出'], KWH1, el.upsTotal, 'PUE_1', ['EL-09'], k.cat === 1 ? 'it' : 'opt', 'ups');
-    add('D', el.useBusway ? ['Busway end feeds', '母线始端箱'] : ['PDU outputs', 'PDU输出'], KWH1, el.useBusway ? el.busways : el.pdus, 'PUE_2', [el.useBusway ? 'EL-13' : 'EL-12'], k.cat === 2 ? 'it' : 'opt', 'dist');
+    add('D', el.useBusway ? ['Busway end feeds and output checks', '母线始端箱与出线核查'] : ['PDU outputs', 'PDU输出'], KWH1, el.useBusway ? el.busways : el.pdus, 'PUE_2', [el.useBusway ? 'EL-13' : 'EL-12'], k.cat === 2 ? 'it' : 'opt', 'dist');
     var shelves = (el.rStd && !el.rStd[2] ? R.cap.stdR : 0) + (el.rHd && !el.rHd[2] ? R.cap.hdR : 0);
-    add('E', shelves ? ['Rack PDUs and rack power shelves', '机架PDU及机架电源架'] : ['Rack PDUs', '机架PDU'], ['metered type, class 1', '计量型，1级'], el.rpdus + shelves, 'PUE_3', ['EL-14'], k.cat === 3 ? 'it' : 'opt', 'rpdu');
+    var device=shelves?['metered rack groups, confirm every IT input','机架计量组，须核实全部IT输入']:['metered type, class 1','计量型，1级'];
+    var rackName=!shelves?['Rack PDUs','机架PDU']:el.rpdus?['Rack PDUs and rack power shelves','机架PDU及机架电源架']:['Rack power shelves','机架电源架'];
+    add('E', rackName, device, el.rpdus + shelves, 'PUE_3', el.rpdus ? ['EL-14'] : ['MC-02'], k.cat === 3 ? 'it' : 'opt', 'rpdu');
     var cold = (me.chN ? me.chN + me.chR : 0) + (me.iecN ? me.iecN + me.iecR : 0) + (me.cracN ? Math.ceil((me.cracN + me.cracR) / 10) : 0) + (me.pumps || me.dcN ? 2 : 0) + (me.term || me.cduN ? halls * 2 : 0);
     add('F', ['Cooling supplies: chillers, pumps, towers, air units, CDUs', '制冷配电：冷机、水泵、冷却塔、空调末端、CDU'], KWH1, Math.max(1, cold), 'CER | pPUE', ['MC-02', 'ME-23'], 'req', 'cool');
     if (k.loop) add('G', ['Chilled-water and warm-water loops', '冷冻水及温水环路'], HEAT, (me.chN ? me.chN + me.chR : 0) + (me.cduN ? halls : 0) + (me.chN ? halls : 0), 'CER', ['ME-23'], 'req', 'heat');
@@ -129,7 +131,7 @@
     var p = R.p, own = ['COLO', 'WHOLE'].indexOf(p.type) < 0, out = [];
     function add(st, en, zh, part, cl) { out.push({ st: st, t: [en, zh], ref: 'ISO/IEC 30134-' + part + (cl ? ', ' + cl : '') }); }
     if (k.cat === 1) add('act', 'Category 1 is meant for existing sites. Select category 2 or 3 for a new one.', '类别1适用于既有数据中心，新建项目应选类别2或3。', 2, '8.2.1');
-    else add('ok', 'Category ' + k.cat + ' suits a new site. IT energy is read at the ' + (k.cat === 2 ? (R.el.useBusway ? 'busway output' : 'PDU output') : 'rack PDU') + '.', '类别' + k.cat + '适用于新建数据中心，IT电量在' + (k.cat === 2 ? (R.el.useBusway ? '母线输出端' : 'PDU输出端') : '机架PDU处') + '计量。', 2, '8.2.1');
+    else add('ok', 'Category ' + k.cat + ' suits a new site. IT energy is read at the ' + (k.cat === 2 ? (R.el.useBusway ? 'busway output' : 'PDU output') : 'IT equipment input') + '.', '类别' + k.cat + '适用于新建数据中心，IT电量在' + (k.cat === 2 ? (R.el.useBusway ? '母线输出端' : 'PDU输出端') : 'IT设备输入端') + '计量。', 2, '8.2.1');
     if (k.cat === 2 && own) add('info', 'Category 3 is recommended if the operator controls the power up to the IT socket.', '若运营方管理至IT插座的供电，建议采用类别3。', 2, '8.2.1');
     if (k.pueFull <= 1.15) add(k.cat >= 2 ? 'ok' : 'act', 'A PUE of 1.15 or lower should be measured at category 2 or 3.', 'PUE不高于1.15时应按类别2或3计量。', 2, '8.2.1');
     add('later', 'This study specifies class 1 or better. Verify meter accuracy, ratios and calibration at handover.', '本方案按1级或更高准确度配置，交付时须核对仪表精度、变比与校准。', 2, '6.1.4');

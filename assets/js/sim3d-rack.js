@@ -40,6 +40,10 @@
     S.box(x0, y + rh - .05, z0, x0 + rd, y + rh, z0 + rw, o); S.box(x0, y, z0, x0 + rd, y + .1, z0 + rw, o);
     [[x0 + .04, z0 + .04], [x0 + .04, z0 + rw - .07], [x0 + rd - .07, z0 + .04], [x0 + rd - .07, z0 + rw - .07]].forEach(function (q) { S.box(q[0], y + .1, q[1], q[0] + .03, y + rh - .05, q[1] + .03, o); });
     var yU = y + .12, mods = [], uTot = 0, bays=[], st = stack(P), uMax=+p.rackU || (P && P.u) || 42, tray=null;
+    var feedType=slot.hd?X.rHd:X.rStd;
+    var shelf=!!(feedType&&!feedType[2]);
+    if(shelf&&!st.some(function(q){return q[2]==='pshelf';}))
+      st.unshift([1,2,'pshelf',T('AC/DC power shelf • illustrative','交直流电源架示意')]);
     function detail(x,yy,z,w,h,d,c,m,k){
       S.box(x,yy,z,x+w,yy+h,z+d,{c:c,k:k||'rackopen',f:f,L:L,m:m||M.steel,fg:NOEDGE});
     }
@@ -86,14 +90,14 @@
     S.boxY(cx, y + .02, cz, rw, rh - .04, .03, Math.atan2(-d[2], d[0]), { c: slot.hd ? C.rackHd : C.rack, k: 'rackopen', f: f, L: L, m: M.plain, mz: M.rack, fg:8 });
     S.pick([x0, y, z0, x0 + rd, y + rh, z0 + rw], 'rackopen', f, L);
     X.rack = [x0, y, z0, x0 + rd, y + rh, z0 + rw];
-    API.info = { plat: P, cab: cb, tray:tray, mods: mods, u: uTot, uMax: uMax, hd: slot.hd, box: X.rack, f: f };
+    API.info = { plat: P, shelf:shelf, feeds:X.feeds, cab: cb, tray:tray, mods: mods, u: uTot, uMax: uMax, hd: slot.hd, box: X.rack, f: f };
     g.DCTray.build(X,API.info,bays);
     S.mod = -1;
   }
   // Build only the open cabinet. All other rows retain their inexpensive shared mesh.
-  function select(S,slot){
+  function select(S,slot,meterAccess){
     if(!slot||!S.rackConfig)return null;
-    var view=Object.assign({S:new GE.Scene(),rackSlot:slot,gid:S.gid},S.rackConfig);
+    var view=Object.assign({S:new GE.Scene(),rackSlot:slot,gid:S.gid,meterAccess:!!meterAccess},S.rackConfig);
     buildCabinet(view);
     var info=API.info, east=slot.face==='e',box=info.box;
     info.slot=slot;info.side=east?-1:1;
@@ -125,7 +129,7 @@
   API.select=select;
   API.build=function(X){
     var S=X.S;
-    S.rackConfig={p:X.p,rw:X.rw,rd:X.rd,rh:X.rh};
+    S.rackConfig={p:X.p,rw:X.rw,rd:X.rd,rh:X.rh,rStd:X.el.rStd,rHd:X.el.rHd,feeds:X.el.feedsPerRack};
     var slot=S.cabinets&&(S.cabinets.find(function(q){return q.mod===0&&q.f===X.fTop;})||S.cabinets[0]);
     API.info=null;
     if(slot)X.rack=select(S,slot).box;

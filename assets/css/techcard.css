@@ -657,6 +657,12 @@ ol.tc-steps li.upd { border-color: #F2C66D; background: #FFFBF2; box-shadow: ins
 .tc3.sm .tc3-lab.tc3-kl{display:block}
 .tc3 .tc3-in.tc3-kpi{top:6.1em;gap:.55em;width:27%;max-width:25em}
 .tc3-kpi .tc3-in-h small{display:block;font-weight:650;font-size:.8em;color:var(--tc-muted);margin-top:.15em}
+.tc3-kpi .tc3-in-h{position:sticky;z-index:2;top:-.81em;background:#fff;padding:.57em .1em;border-bottom:1px solid #e3e7ef;margin:-.57em 0 0}
+.tc3.tight.kpiview .tc3-proc{display:none}
+.tc3.tight .tc3-kpi .tc3-in-h{align-items:center}
+.tc3.tight .tc3-kpi .tc3-in-h small{display:inline-block;margin-left:.55em}
+.tc3 .tc3-kpi{overscroll-behavior:contain}
+.tc3-ks>li{min-width:0}
 .tc3-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35em}
 .tc3-kv button{display:grid;gap:.18em;justify-items:start;padding:.45em .6em;border-radius:.6em;border:1px solid #d5d9ea;background:#fff;color:var(--tc-deep);cursor:pointer;font:650 .86em/1.15 var(--tc-f)}
 .tc3-kv button b{font-size:1.42em;font-weight:800;line-height:1;color:var(--tc-ind)}
@@ -672,6 +678,13 @@ ol.tc-steps li.upd { border-color: #F2C66D; background: #FFFBF2; box-shadow: ins
 .tc3-ks button.off{opacity:.42}
 .tc3-ks button.on i{background:#fff;color:#17153f}.tc3-ks button.on em,.tc3-ks button.on u{color:#fff}
 .tc3-ks .tc3-in-t{margin:.25em 0 .35em}.tc3-ks .tc3-in-t small{color:#c9cdf0;font-size:.92em}
+.tc3 .tc3-meter-place{display:block;box-sizing:border-box;width:100%;max-width:100%;font:650 1em/1.4 var(--tc-f);padding:.37em .54em;border-radius:.47em;border:1px solid #b4c2e3;background:#fafbff;color:#172a43;cursor:pointer}
+.tc3-meter-steps{display:flex;align-items:center;gap:.26em;color:#93d6ed;margin:.25em 0}
+.tc3-ks .tc3-meter-steps button,.tc3-meter-steps strong{display:block;width:auto;flex:1;padding:.52em .12em;border:0;text-align:center;border-radius:.48em;font:700 .98em/1.2 var(--tc-f);background:#303466;color:#fff}
+.tc3-meter-steps strong,.tc3-ks button.tc3-meter-open{background:#78e3d5;color:#102638}
+.tc3-ks button.tc3-meter-open{justify-content:center;font-size:1em;padding:.54em .36em}
+.tc3-ks .tc3-in-t a.tc3-meter-ref{font-weight:650;color:#91dfe9;text-decoration:underline;text-underline-offset:.15em}
+.tc3-ks .tc3-meter-steps button:hover,.tc3-ks button.tc3-meter-open:hover{background:#e5fbff;color:#14234c}
 .tc3-in-s button:focus-visible,.tc3-kv button:focus-visible,.tc3-in-b:focus-visible{outline:.16em solid #0ea5c6;outline-offset:.1em}
 .tc3.kpiview .tc3-guide,.tc3.kpiview .tc3-lay,.tc3.kpiview .tc3-layer-hint,.tc3.kpiview .tc3-cap{display:none}
 .tc3.narrow .tc3-in.tc3-kpi{left:auto;right:.7em;top:6.1em;bottom:.7em;width:27%;min-width:19em;max-width:25em;height:auto}

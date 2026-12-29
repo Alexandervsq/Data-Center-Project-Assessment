@@ -362,6 +362,7 @@
   }
   function kindStates() {
     var pulse = .55 + .45 * Math.sin(TIME * 3.2), LK = null;
+    var detailed=RACKOPEN||meterCabinet();
     if (KPI) LK = KPI.k;
     else if (LAYERS.filtered() && !FLOWK && !TOUR && !RACKOPEN) { LK = {}; LAYERS.selected().forEach(function (id) { (g.DCFlowLayers.byId[id].kinds || []).forEach(function (k) { LK[k] = 1; }); }); }
     for (var i = 0; i < NK; i++) {
@@ -371,7 +372,7 @@
       if (!ctx && FLOWK) { var on = key && FLOWK.indexOf(key) >= 0; dim = on ? 0 : Math.max(dim, .6); hi = on ? .3 + .35 * pulse : 0; }
       else if (!ctx && LK) { dim = LK[k] ? 0 : Math.max(dim, .62); hi = LK[k] ? .1 : 0; }
       if (HOVER && key === HOVER) hi = Math.max(hi, .7);
-      ST4[i * 4] = dim; ST4[i * 4 + 1] = hi; ST4[i * 4 + 2] = key && CHG[key] && !TOUR && !RACKOPEN ? .19 + .14 * pulse : 0; ST4[i * 4 + 3] = (k === 'rackopen' && !RACKOPEN) || (k === 'rackdoor' && RACKOPEN) || (k==='tray' && (!RACKOPEN || (!TRAYOUT&&PULL===0))) ? 1 : 0;
+      ST4[i * 4] = dim; ST4[i * 4 + 1] = hi; ST4[i * 4 + 2] = key && CHG[key] && !TOUR && !detailed ? .19 + .14 * pulse : 0; ST4[i * 4 + 3] = (k === 'rackopen' && !detailed) || (k === 'rackdoor' && detailed) || (k==='tray' && (!detailed || (!TRAYOUT&&PULL===0))) ? 1 : 0;
     }
   }
   /* which flow groups a process step lights: groups carrying every key of the step, else those carrying the most keys;
@@ -590,7 +591,7 @@
       return Ly==='txCore'?exposed:!exposed;
     }
     if(Ly&&Ly.slice(0,2)==='sg')return !OPEN_SIDES[Ly];
-    if(Ly==='casework')return RACKOPEN;
+    if(Ly==='casework')return RACKOPEN||meterCabinet();
     if(Ly==='nocLid')return MODE===1 || (MODE===2 && eye(CAM)[1]<3.98);
     if(Ly==='hallLid')return MODE===2 && CUT!==255 && eye(CAM)[1]<(CUT+1)*SCN.meta.H-.32;
     return ((LMODE[Ly] || 7) & MODE) !== 0 && !(Ly === 'roof' && ROOFOFF); }
@@ -721,6 +722,10 @@
       '<button type="button" data-tour-go="rack">'+te(['Open rack','打开机柜'])+'</button>';
     HOST.classList.toggle('touring',!!TOUR);
     HOST.querySelector('.tc3-route').textContent=TOUR?t(STOPS[TOUR].slice(3)).replace('400 V',PLAN.G.el.lvV+' V'):'';
+    if(TOUR==='ports'){
+      var path=PLAN.G.el.useBusway?['UPS → busway → protected tap → rack input','UPS → 母线 → 带保护插接箱 → 机柜输入']:['UPS → floor PDU → branch circuit → rack input','UPS → 列头柜 → 分支回路 → 机柜输入'];
+      HOST.querySelector('.tc3-route').textContent=t(path);
+    }
   }
   function clearTour(){
     if(KPI){KPI=null;kpiPanel();layerUI();}
@@ -767,6 +772,13 @@
       if(MENU&&!ev.target.closest('.tc3-layer-list,.tc3-layers,[data-t3=flow]')){MENU=false;layerUI();}
     });
     HOST.addEventListener('change',function(ev){
+      if(ev.target.hasAttribute('data-kpi-level')&&KPI){
+        var loc=SCN.meterViews[ev.target.value];if(!loc)return;
+        BUILD=loc.b; LEVEL=loc.f; METER_LOC=loc.key;
+        kpiGo(KPI.id,KPI.kpi,true);
+        var sel=HOST.querySelector('[data-kpi-level]');if(sel)sel.focus({preventScroll:true});
+        return;
+      }
       if(ev.target.hasAttribute('data-fire')){fireDemo(ev.target.value);return;}
       if(ev.target.hasAttribute('data-layer-preset')){showLayers(ev.target.value);return;}
       if(ev.target.hasAttribute('data-layer')){showLayers(ev.target.dataset.layer,true);return;}
@@ -805,6 +817,10 @@
         if(ki)kpiGo(ki===KPI.id?null:ki,KPI.kpi);
         else if(kk)kpiGo(null,kk===KPI.kpi?null:kk);
         else if(kb.getAttribute('data-kp3a')==='open')TC.open('kpi');
+        else if(kb.dataset.kp3a==='rack'&&KPI.q&&KPI.q.location){
+          var slot=KPI.q.location.slot;
+          chooseCabinet(slot);showLayers('power');rackView('back');
+        }
         else kpiMode(false);
         return;
       }
@@ -1030,7 +1046,7 @@
   function labelList() {
     if(KPI){
       var kv=KPI.kpi&&KPI.vals.find(function(v){return v.id===KPI.kpi;});
-      return KPI.pts.filter(function(q){return (q.m&MODE)&&q.f<=CUT&&(q.id===KPI.id||(!kv||kv.l.indexOf(q.pt)>=0)&&
+      return KPI.pts.filter(function(q){return (q.m&MODE)&&q.f<=CUT&&(q.id===KPI.id||(!KPI.q||!KPI.q.location)&&(!kv||kv.l.indexOf(q.pt)>=0)&&
           (!KPI.q||Math.hypot(q.p[0]-KPI.q.p[0],q.p[1]-KPI.q.p[1],q.p[2]-KPI.q.p[2])<KPI.q.cam.d*.42));})   /* close to a meter only its neighbours are named */
         .map(function(q){return {key:'',kind:'kpi',nm:q.name,kp:q.id,no:q.pt,it:q.it,on:q.id===KPI.id,a:{f:q.f,p:q.p}};});
     }
@@ -1208,7 +1224,7 @@
   /* tags along the lit flows: what goes in and what comes out at each piece of equipment */
   function tagsFrame(VP) {
     var box = HOST.querySelector('.tc3-tags'); if (!box) return;
-    if(!LIT||TOUR==='zoneMap'||TOUR==='annunciator'||GOAL&&GOAL.legs){if(TAGL.length)box.innerHTML='';TAGL=[];TAGSIG='';return;}
+    if(!LIT||KPI&&KPI.q&&KPI.q.location||TOUR==='zoneMap'||TOUR==='annunciator'||GOAL&&GOAL.legs){if(TAGL.length)box.innerHTML='';TAGL=[];TAGSIG='';return;}
     var sig = !RACKOPEN && FLOWS && SCN && SCN.tags ? Object.keys(LIT).join(',') + '|' + TOUR + '|' + lang() + '|' + SIG : '';
     if (sig !== TAGSIG) {
       TAGSIG = sig; TAGL = [];
@@ -1241,7 +1257,7 @@
   /* the rack you can open: door swings out, the modules show; the camera stands in the cold aisle in front of it; the data card lists the platform */
   var RETURN_VIEW=null, DOOR=0, PULL=0;
   function cabinetFrame(){
-    if(!RACKOPEN||!g.DC3DRack.info)return null;
+    if((!RACKOPEN&&!meterCabinet())||!g.DC3DRack.info)return null;
     var I=g.DC3DRack.info,b=I.box,off=I.f*EXP,east=I.side<0;
     var a=DOOR*DOOR*(3-2*DOOR);
     return {min:[b[0]-.034,b[1]+off-.002,b[2]-.0001],max:[b[3]+.034,b[4]+off+.002,b[5]+.0001],
@@ -1260,7 +1276,7 @@
     slot=slot||(onlyFlow()==='liquid'&&list.find(function(q){return q.hd;}))||list[0]||SCN.cabinets.find(function(q){return q.mod===BUILD;})||SCN.cabinets[0];
     if(!RACKOPEN){
       TC.stopFlow();
-      var prev={tour:TOUR,mode:MODE,build:BUILD,level:LEVEL,cut:CUT,
+      var prev={kpi:KPI&&[KPI.id,KPI.kpi],tour:TOUR,mode:MODE,build:BUILD,level:LEVEL,cut:CUT,
         view:{t:CAM.t.slice(),d:CAM.d,pit:CAM.pit,yaw:CAM.yaw,fov:CAM.fov||FOV}};
       FIRE='normal';clearTour();RETURN_VIEW=prev;
     }
@@ -1274,6 +1290,7 @@
     if(!prev){CUT=255;home();return;}
     LEVEL=prev.level;BUILD=prev.build;CUT=prev.cut;
     setMode(prev.mode);
+    if(prev.kpi){kpiMode(true,prev.kpi[0],prev.kpi[1]);return;}
     if(prev.tour)visit(prev.tour);
     else{
       flyTo(prev.view);tourUI();
@@ -1334,7 +1351,7 @@
         pin('rx','Receive','接收',net);pin('tx','Transmit','发送','#ffacd0');
       }else if(sel==='power'||!wet&&!hx&&!imm){
         title=['Power distribution','配电'];
-        copy=d.gb?['A and B feed the power shelves. Rectifiers convert AC to DC. A vertical busbar supplies the compute and switch trays, then board regulators supply each chip.','A、B路向电源架供电。整流器将交流变成直流，经垂直母排送至计算与交换托盘，再由板上稳压器为芯片供电。']:
+        copy=d.feeds===1?(d.shelf?['A single AC feed supplies the rectifier shelf and DC busbar.','单路交流输入供给整流电源架与直流母排。']:['A single rack PDU supplies the server power supplies.','单路机架PDU向服务器电源供电。']):d.shelf?['A and B feed the power shelves. Rectifiers convert AC to DC. A vertical busbar supplies the compute and switch trays, then board regulators supply each chip.','A、B路向电源架供电。整流器将交流变成直流，经垂直母排送至计算与交换托盘，再由板上稳压器为芯片供电。']:
           ['The A and B strips feed separate power supplies. The server converts AC to DC and regulates the board voltage. Network ports remain on separate wired links.','A、B配电条分别接入独立电源。电源将交流转为直流，主板再稳压。网口使用独立有线链路。'];
         pin('feedA','Feed A','A路',power);pin('feedB','Feed B','B路','#82bcff');pin('dcbar','DC bus','直流母排',power);
       }else if(hx){
@@ -1515,9 +1532,10 @@
   /* ================================================================ meters of ISO/IEC 30134 (sim3d-kpi.js, site v4.9)
      A mode of the campus view: every meter carries its letter; a KPI tile shows the meters of its formula, a meter moves the
      camera to its place. KPI = { id: chosen meter, kpi: chosen tile, pts, vals, k: kinds that keep their colour, it } */
-  var KPI = null;
+  var KPI = null, METER_LOC = '';
+  function meterCabinet(){return !!(KPI&&KPI.q&&KPI.q.id==='rpdu'&&KPI.q.location);}
   function kpiState(id, kpi) {
-    var K = { id: null, kpi: null, pts: g.DC3DKpi.points(SCN, CTX, BUILD, LEVEL), vals: g.DC3DKpi.values(CTX), k: null }, kv, q;
+    var K = { id: null, kpi: null, pts: g.DC3DKpi.points(SCN, CTX, BUILD, LEVEL, METER_LOC), vals: g.DC3DKpi.values(CTX), k: null }, kv, q;
     K.it = (K.pts.find(function (p) { return p.it; }) || {}).id;
     kv = K.vals.find(function (v) { return v.id === kpi; }); q = K.pts.find(function (p) { return p.id === id; });
     if (kv) K.kpi = kv.id; if (q) { K.id = q.id; if (kv && kv.l.indexOf(q.pt) < 0) K.kpi = null; }
@@ -1538,8 +1556,13 @@
   }
   /* one meter: its camera stop, aimed so that the meter stands in the middle of the free part (36 px for the letter above it) */
   function kpiCam(v) {
-    var r = kpiFree(), w = v.d * 2 * Math.tan((v.fov || FOV) / 2), s = w * AR * (.5 - (r[0] + r[2]) / 2 / SW3), u = w * (.5 - (r[1] + 36 / Math.max(.2, SCALE) + r[3]) / 2 / SH3), sp = Math.sin(v.pit), sy = Math.sin(v.yaw), cy = Math.cos(v.yaw);
-    return { t: [v.t[0] + cy * s + sp * sy * u, v.t[1] - Math.cos(v.pit) * u, v.t[2] - sy * s + sp * cy * u], d: v.d, yaw: v.yaw, pit: v.pit, fov: v.fov };
+    var r = kpiFree(), space = Math.max(.2, (r[3]-r[1])/SH3);
+    var fov = v.local && space<.70 ? 2*Math.atan(Math.tan(v.fov/2)*Math.min(2.25,.72/space)) : v.fov;
+    var w = v.d * 2 * Math.tan((fov || FOV) / 2), s = w * AR * (.5 - (r[0] + r[2]) / 2 / SW3), u = w * (.5 - (r[1] + (space<.65?8:36) / Math.max(.2, SCALE) + r[3]) / 2 / SH3), sp = Math.sin(v.pit), sy = Math.sin(v.yaw), cy = Math.cos(v.yaw);
+    var t=[v.t[0]+cy*s+sp*sy*u,v.t[1]-Math.cos(v.pit)*u,v.t[2]-sy*s+sp*cy*u];
+    // Aim into the free viewport without moving a validated aisle eye through a partition.
+    var e=eye(v),dx=e[0]-t[0],dy=e[1]-t[1],dz=e[2]-t[2],d=Math.hypot(dx,dy,dz);
+    return {t:t,d:d,yaw:Math.atan2(dx,dz),pit:Math.asin(dy/d),fov:fov};
   }
   /* all meters: seen from the side of the reset view, as close as the free part allows with every meter inside it. A campus of
      several buildings has its meters in one of them, so the camera may come much closer there */
@@ -1560,12 +1583,20 @@
   function kpiApply() {   /* floors, flows and texts of the present choice; the camera is left alone */
     var q = KPI.q; CUT = q && q.cam.f >= 0 ? q.cam.f : 255; SHV = null; LIT = null; TAGSIG = LAB_SIG = '';
     if (q) { LIT = {}; SCN.groups.forEach(function (gp, i) { if (gp.idle && q.w[gp.name]) LIT[i] = 1; }); }
+    if(q&&q.location){
+      var at=q.location;BUILD=at.b;LEVEL=at.f;METER_LOC=at.key;
+      if(meterCabinet()){
+        var rack=g.DC3DRack.select(SCN,at.slot,true);
+        RD.updateCabinet(rack.buffers);
+      }
+    }
     kpiPanel();
   }
-  function kpiGo(id, kpi) {
+  function kpiGo(id, kpi, overview) {
+    INMENU=false;insideMenu();hideTip();
     KPI = kpiState(id, kpi); kpiApply(); ROT = false;
     var q = KPI.q; setMode(q && q.roof ? 1 : 2);
-    if (q) flyTo(kpiCam(q.cam)); else { home(); GOAL = kpiAll(HOMEV); }
+    if (q) flyTo(kpiCam(q.cam),overview); else { home(); GOAL = kpiAll(HOMEV); }
     kick();
   }
   function kpiMode(on, id, kpi) {
@@ -1573,7 +1604,7 @@
     if (!on) { clearTour(); setMode(2); home(); return; }
     if (INSIDE) exitInside(true);
     if (RACKOPEN) { RETURN_VIEW = null; RACKOPEN = false; }
-    TC.stopFlow(); FIRE='normal';clearTour(); BUILD = 0; LEVEL = SCN.meta.nf - 1; MENU = false; LAYERS.set(null); FLOWS = true;
+    TC.stopFlow(); FIRE='normal';clearTour(); if(METER_LOC.split('-').slice(0,2).join('-')!==BUILD+'-'+LEVEL)METER_LOC=''; MENU = false; LAYERS.set(null); FLOWS = true;
     kpiGo(id, kpi);
   }
   function kpiPanel() {
@@ -1582,7 +1613,12 @@
     var a = document.activeElement, top = p.scrollTop, sel = '';
     if (a && p.contains(a)) ['data-kp3', 'data-kp3k', 'data-kp3a'].forEach(function (n) { if (a.hasAttribute(n)) sel = '[' + n + '="' + a.getAttribute(n) + '"]'; });
     p.innerHTML = g.DC3DKpi.panel(KPI, SCN.meta.nb); p.scrollTop = top;
-    var li = p.querySelector('.tc3-ks button.on'); if (li) { li = li.parentNode; p.scrollTop = Math.min(Math.max(p.scrollTop, li.offsetTop + li.offsetHeight + 10 - p.clientHeight), Math.max(0, li.offsetTop - 8)); }
+    var li = p.querySelector('.tc3-ks button.on');
+    if(li){
+      li=li.parentNode;
+      var head=p.querySelector('.tc3-in-h').offsetHeight;
+      p.scrollTop=Math.min(Math.max(p.scrollTop,li.offsetTop+li.offsetHeight+10-p.clientHeight),Math.max(0,li.offsetTop-head-14));
+    }else if(!KPI.kpi)p.scrollTop=0;
     if (sel && (a = p.querySelector(sel))) a.focus({ preventScroll: true });
   }
   function showText(ev, txt) {
@@ -1596,7 +1632,7 @@
   /* ================================================================ API */
   function sigOf(c) {
     var R = c.R, el = R.el || {}, me = R.me || {}, cap = R.cap || {}, sp = R.sp || {}, hv = el.hv || {}, p = c.p || {};
-    return JSON.stringify([p.hdPlat,p.stdPlat,p.cabinet,p.rackU,p.raised,me.cp,me.model&&me.model.cws,p.floors, p.rackW, p.rackD, p.prefab, p.battery, p.siteArea, p.phases, p.type, cap.racks, cap.hdR, cap.stdR, cap.itMW, el.rowsHd, el.rowsStd, el.rowHd, el.rowStd, el.genTotal, el.genSize, el.txTotal, el.txSize,
+    return JSON.stringify([p.hdPlat,p.stdPlat,p.cabinet,p.rackU,p.raised,me.cp,me.model&&me.model.cws,p.floors, p.rackW, p.rackD, p.prefab, p.battery, p.siteArea, p.phases, p.type, cap.racks, cap.hdR, cap.stdR, cap.itMW, el.useBusway,el.feedsPerRack,el.bwA,el.bwHdA,el.rowsHd, el.rowsStd, el.rowHd, el.rowStd, el.genTotal, el.genSize, el.txTotal, el.txSize,
       el.upsTotal, el.tanks, el.tankSize, el.bess && el.bess.containers, hv.kv, hv.circ, hv.ht && hv.ht.total, hv.ibt && hv.ibt.total, hv.mv && hv.mv.boards, sp.halls, sp.gfa, sp.elecRoom, sp.mechRoom, sp.siteNeed, sp.floorLoad,
       R.cool && R.cool.tech, R.cool && R.cool.airTech, me.chN, me.chR, me.chSize, me.ctN, me.ctR, me.dcN, me.dcR, me.cduN, me.cduR, me.cracN, me.cracR, me.iecN, me.iecR, me.term && [me.term.id, me.term.n, me.term.r], me.tesM3, me.pumps, R.fs && R.fs.gasZones]);
   }
@@ -1640,7 +1676,7 @@
     }
     if ((newCard||wasInspecting) && !MODE_SET) MODE = 2;
     var kp0 = KPI && !newCard ? KPI : null;
-    FIRE='normal';BUILD=0;LEVEL=SCN.meta.nf-1;clearTour();
+    FIRE='normal';METER_LOC='';BUILD=0;LEVEL=SCN.meta.nf-1;clearTour();
     EXP_T = MODE === 4 ? EXP_FULL : 0;
     var moved = rebuilt && oldFence && SCN.meta.fence.some(function (v, i) { return Math.abs(v - oldFence[i]) > Math.max(6, Math.abs(oldFence[i]) * .12); });
     if (newCard || !HOMEV || rebuilt || wasInspecting) home(true); else if (moved) home(false);

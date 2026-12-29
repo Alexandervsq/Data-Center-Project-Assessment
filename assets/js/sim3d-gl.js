@@ -42,7 +42,7 @@
     'void main(){' +
     'vec3 c=vC.rgb*vC.rgb;float a=vC.a,u=vU.x,v=vU.y,U=vU.x+vU.z,V=vU.y+vU.w,spec=.05,gl=24.,em=0.;vec3 n=normalize(vN);if(dot(n,uE-vP)<0.)n=-n;' +
     'if(uSpan.x>0.&&vP.y>uSpan.z)discard;if((vF&4u)!=0u&&all(greaterThan(vP,uRackMin))&&all(lessThan(vP,uRackMax)))discard;uint m=vM;' +
-    'if(m>=100u){float ix=float(m-100u);vec2 uv=vec2(u/max(U,.0001),1.-v/max(V,.0001));if(m==164u||m==169u)uv.x*=2.;vec2 cell=vec2(mod(ix,8.),floor(ix/8.));vec4 ink=textureLod(uAtlas,(cell+uv*.976+.012)/vec2(8.,10.),clamp(log2(max(.1,192.*max(fwidth(uv.x),fwidth(uv.y)))),0.,5.));if(ink.a<.48)discard;c=ink.rgb*ink.rgb;spec=.065;em=(m>=164u&&m<=168u)?.86:(m==102u||m==104u)?.38:.1;}' +
+    'if(m>=100u){float ix=float(m-100u);vec2 uv=vec2(u/max(U,.0001),1.-v/max(V,.0001));if(m==164u||m==169u)uv.x*=2.;vec2 cell=ix>=80.?vec2(8.+mod(ix,2.),floor((ix-80.)/2.)):vec2(mod(ix,8.),floor(ix/8.));vec4 ink=textureLod(uAtlas,(cell+uv*.976+.012)/vec2(10.,10.),clamp(log2(max(.1,192.*max(fwidth(uv.x),fwidth(uv.y)))),0.,5.));if(ink.a<.48)discard;c=ink.rgb*ink.rgb;spec=.065;em=(m>=164u&&m<=168u)?.86:(m==102u||m==104u||m>=180u)?.38:.1;}' +
     'else if(m==1u){c*=1.-.13*max(ln(u,3.,.035),ln(v,1.5,.035));c*=.95+.08*vn(vec2(u,v)*1.7);}' +
     'else if(m==2u){float rib=smoothstep(.13,.31,abs(fract(u/.19)-.5));c*=mix(.913,.71+.31*rib,1.-smoothstep(.012,.12,fwidth(u)));c*=1.-.13*max(ln(u,1.52,.029),ln(v,2.2,.024));spec=.157;gl=52.;}' +
     'else if(m==3u){float s=fract(v/.14);c*=mix(.58,1.04,smoothstep(.05,.55,s));c*=1.-.25*ln(u,1.2,.05);}' +

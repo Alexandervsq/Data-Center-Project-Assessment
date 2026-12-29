@@ -21,11 +21,13 @@
     bess: { a: 'bess', d: 24, k: 'bess', w: 'bess', n: ['Battery storage', '储能'],
       t: ['Charging and discharging are both metered. Over a year the difference is the loss of the storage.', '充电和放电均需计量，全年差值即储能损耗。'] },
     ups: { s: 'ups', up: 1, k: 'ups batt', w: 'lvups bus', n: ['UPS output', 'UPS输出'],
-      t: ['PUE category 1 reads the IT energy here. It still contains the losses behind the UPS.', 'PUE类别1在此计量IT电量，其中仍含UPS之后的损耗。'] },
-    dist: { s: 'ports', up: .3, k: 'busway pdu', w: 'bus',
-      t: ['PUE category 2 reads the IT energy here, behind the UPS and the main distribution.', 'PUE类别2在此计量IT电量，位于UPS及主配电之后。'] },
-    rpdu: { s: 'ports hall', up: -1.35, k: 'rack gpurack rackdoor pdu', w: 'bus', n: ['Rack PDUs', '机架PDU'],
-      t: ['PUE category 3 reads the IT energy at the server plugs. It is the most exact of the three.', 'PUE类别3在服务器插头处计量IT电量，是三类中最精确的。'] },
+      t: ['The UPS supplies protected AC to the IT distribution. For category 1, use only the IT share of its output. Downstream electrical losses remain included.', 'UPS向IT配电系统提供受保护的交流电。类别1取UPS输出中供给IT的部分，含下游配电损耗。'] },
+    dist: { k: 'busway pdu cable', w: 'bus',
+      t: ['The end feed measures energy entering a row. Breaker taps supply the racks. For category 2, verify the outgoing IT circuits. An upstream reading alone includes busway losses.', '始端箱测量进入该列的电量，带断路器的插接箱向机柜供电。类别2需核实IT出线计量点，单看始端表会计入母线损耗。'],
+      alt: ['The floor PDU supplies protected branches to the racks. Category 2 uses the IT outputs, excluding unrelated loads and upstream losses.', '列头配电柜经带保护的支路为机柜供电。类别2统计IT出线，不含无关负荷及上游损耗。'] },
+    rpdu: { k: 'rack gpurack rackdoor rackopen pdu busway', w: 'bus',
+      t: ['Rack PDU outlets feed the server power supplies. For category 3, sum the kWh delivered to the IT inputs on every feed. Check for non-IT loads and strip losses.', '机架PDU插座连接服务器电源。类别3汇总各路送达IT输入端的电量，核对非IT负荷与配电条损耗。'],
+      alt: ['AC feeds enter the rack power shelves. Rectifiers supply a DC busbar, then the compute and switch trays. For category 3, verify the IT input boundary before using shelf telemetry.', '交流电进入机架电源架，经整流送到直流母排，再供计算与交换托盘。类别3采用电源架遥测前须核实IT设备输入边界。'] },
     cool: { s: 'chiller reject coil', up: 1.3, k: 'chiller pump cwp tower crah cdu dry', w: 'chw cw refr', n: ['Cooling electricity', '制冷用电'],
       t: ['Electricity of chillers, pumps, towers, air units and CDUs. CER divides the heat removed by this energy.', '冷机、水泵、冷却塔、空调末端及CDU的用电。CER为排出热量除以该电量。'] },
     heat: { s: 'pumps exchange coil', up: 1.2, o: 'pump', k: 'pipes pump cdu crah tcs manifold', w: 'chw fw tcs', n: ['Heat removed', '排出热量'],
@@ -104,10 +106,19 @@
     return best ? { t: cam.t, d: cam.d, yaw: cam.yaw + best, pit: cam.pit, f: cam.f, fov: cam.fov } : cam;
   }
 
-  function points(S, c, B, LV) {
-    var R = c.R, wx = S.meta.wx, out = [];
+  function points(S, c, B, LV, selected) {
+    var R=c.R, wx=S.meta.wx, out=[], views=S.meterViews||{}, keys=Object.keys(views);
+    var at=views[selected]||views[B+'-'+LV]||views[keys.find(function(key){return views[key].b===B;})]||views[keys[0]];
+    var calc=Q.compute(R);
     Q.meters(R).forEach(function (r) {
       var q = AT[r.id]; if (!q) return;
+      if(at&&at[r.id]&&(r.id==='dist'||r.id==='rpdu')){
+        var d=at[r.id], distribution=r.id==='dist';
+        out.push({id:r.id,pt:r.pt,n:r.n,dev:r.dev,it:r.use==='it',name:distribution&&at.bus?['Busway end feeds','母线始端箱']:r.name,
+          text:(distribution?!at.bus:at.shelf)?q.alt:q.t, p:d.p,f:at.f,m:LM.int,cam:d.cam,
+          roof:false,k:set(q.k),w:set(q.w),location:at,views:views,calc:calc});
+        return;
+      }
       var st = stopAt(S, q.s, B, LV), an = anchorAt(S, q.a, B), p, f = 0, m = LM.site, cam;
       if (r.id === 'wx') { if (!wx) return; p = [wx[0], wx[1] + 3.3, wx[2]]; f = wx[3]; }
       else if (r.id === 'pv') { if (!wx) return; p = [wx[0], wx[1] + .9, wx[2] - 5]; f = wx[3]; }
@@ -119,7 +130,7 @@
       /* the camera stop, if it looks at this place; else a view around the label */
       cam = st && flat(st.t, p) < st.d * .55 ? st : { t: [p[0], Math.max(.8, p[1] - 1.4), p[2]], d: q.d || 20, yaw: .64, pit: .5, f: f && m === LM.int ? f : -1 };
       cam = free(S, p, cam, B);
-      out.push({ id: r.id, pt: r.pt, n: r.n, dev: r.dev, it: r.use === 'it', name: r.id === 'dist' ? r.name : q.n,
+      out.push({ calc:calc, id: r.id, pt: r.pt, n: r.n, dev: r.dev, it: r.use === 'it', name: r.id === 'dist' ? r.name : q.n,
         text: r.id === 'makeup' && !(R.me.ctN || R.me.iecN) ? q.t2 : q.t, p: p, f: f, m: m, cam: cam, roof: p[1] > S.meta.BH + .4, k: set(q.k), w: set(q.w) });
     });
     return out;
@@ -140,6 +151,36 @@
     return out;
   }
 
+  function meterDetail(p){
+    var a=p.location, k=p.calc, cat={ups:1,dist:2,rpdu:3}[p.id], out='';
+    if(a){
+      var label=te(['Building, floor and rack','楼栋、楼层与机柜']);
+      out+='<select class="tc3-meter-place" data-kpi-level aria-label="'+label+'">'+Object.keys(p.views).map(function(key){
+        var loc=p.views[key],slot=loc.slot;
+        return '<option value="'+key+'"'+(key===a.key?' selected':'')+'>B'+(loc.b+1)+' · F'+(loc.f+1)+' · '+te(['Row ','列 '])+slot.row+' · '+te(slot.hd?['HD','高密']:['Standard','标准'])+'</option>';
+      }).join('')+'</select>';
+      var ident=te(a.feeds===2?['A + B','A + B']:['A only','仅A路']);
+      if(p.id==='dist'){
+        out+='<b>'+ident+' · '+(a.bus?F(a.amps)+' A '+te(['busway','母线']):te(['floor PDU','列头柜']))+'</b>';
+      }else{
+        out+='<b>'+ident+' · '+te(a.type)+'</b>';
+      }
+    }
+    out+='<span>'+te(p.text)+'</span>';
+    if(cat){
+      out+='<nav class="tc3-meter-steps" aria-label="'+te(['Power path','供电路径'])+'">'+['ups','dist','rpdu'].map(function(id,i){
+        var name=['C · UPS',te(['D · Row','D · 列配电']),te(['E · Rack','E · 机柜'])][i];
+        return id===p.id?'<strong aria-current="step">'+name+'</strong>':'<button type="button" data-kp3="'+id+'">'+name+'</button>';
+      }).join(' → ')+'</nav>';
+      out+='<small>'+te(['Category '+cat+' · modelled site IT energy','类别'+cat+' · 全场IT电量估算'])+'<br><b>'+F(k.eitBy[cat])+' '+te(['MWh/year','MWh/年'])+'</b> · '+te(['Use one boundary. Never sum C, D and E.','只采用一个边界，C、D、E不可相加。'])+'</small>';
+    }
+    out+='<small>'+te(['Site allowance','全场预估'])+' · '+F(p.n)+' × '+te(p.dev)+'</small>';
+    if(a&&p.id==='dist'&&a.bus)out+='<a class="tc3-meter-ref" href="https://starlinepower.com/products/critical-power-monitor/end-feed-metering" target="_blank" rel="noopener">Starline · '+te(['End feed monitoring','始端监测'])+' ↗</a>';
+    if(a&&p.id==='rpdu'&&a.shelf&&a.gb)out+='<a class="tc3-meter-ref" href="https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html" target="_blank" rel="noopener">NVIDIA · DGX GB ↗</a>';
+    if(a&&p.id==='rpdu')out+='<button type="button" class="tc3-meter-open" data-kp3a="rack">'+te(['Follow power inside this rack','查看此柜内部供电'])+' →</button>';
+    return '<div class="tc3-in-t">'+out+'</div>';
+  }
+
   /* side panel; st = { id, kpi, pts, vals } */
   function panel(st, nb) {
     var kv = st.vals.filter(function (v) { return v.id === st.kpi; })[0];
@@ -147,12 +188,12 @@
       '<div class="tc3-kv" role="group" aria-label="KPI">' + st.vals.map(function (v) {
         return '<button type="button" data-kp3k="' + v.id + '" aria-pressed="' + (v.id === st.kpi) + '"><span>' + Q.sub(v.id) + '</span><b>' + v.v + '</b></button>'; }).join('') + '</div>' +
       (kv ? '<div class="tc3-kf"><b>' + Q.sub(kv.id) + ' = ' + te(kv.f) + '</b><span>' + te(kv.t) + (kv.u ? ' ' + te(['Unit: ', '单位：']) + kv.u + '.' : '') + '</span></div>' :
-        '<p class="tc3-in-i">' + te(['Values at ' + F(st.vals.load) + ' % IT load. Choose a KPI to see its meters, or a meter to go there.', 'IT负载' + F(st.vals.load) + '%时的数值。选择指标可查看所用测点，选择测点可前往其位置。']) + '</p>') +
+        '<p class="tc3-in-i">' + te(['Design estimates at ' + F(st.vals.load) + ' % IT load. Choose a KPI to see its meters, or a meter to go there.', 'IT负载' + F(st.vals.load) + '%时的设计估算。选择指标可查看所用测点，选择测点可前往其位置。']) + '</p>') +
       '<ol class="tc3-in-s tc3-ks">' + st.pts.map(function (p) {
         var on = p.id === st.id, off = kv && kv.l.indexOf(p.pt) < 0;
         return '<li><button type="button" data-kp3="' + p.id + '" aria-expanded="' + on + '" class="' + (on ? 'on' : '') + (p.it ? ' it' : '') + (off ? ' off' : '') + '"><i>' + p.pt + '</i><span>' + te(p.name) + (p.it ? ' <u>' + te(['IT energy', 'IT电量']) + '</u>' : '') + '</span><em>× ' + F(p.n) + '</em></button>' +
-          (on ? '<div class="tc3-in-t"><span>' + te(p.text) + '</span><small>' + F(p.n) + ' × ' + te(p.dev) + '</small></div>' : '') + '</li>'; }).join('') + '</ol>' +
-      (nb > 1 ? '<p class="tc3-in-i">' + te(['Shown in building 1. The other buildings are metered the same way.', '以1号楼为例，其他楼栋按同样方式计量。']) + '</p>' : '') +
+          (on ? meterDetail(p) : '') + '</li>'; }).join('') + '</ol>' +
+      (nb > 1 ? '<p class="tc3-in-i">' + te(['Select D or E to change buildings and floors. Quantities cover the entire site.', '选择D或E可切换楼栋与楼层，数量按全场统计。']) + '</p>' : '') +
       '<button type="button" class="tc3-in-b" data-kp3a="open">' + te(['Values and calculation', '数值与计算']) + ' →</button>';
   }
 

@@ -9,7 +9,7 @@
   function build(X,I,bays){
     var S=X.S,x=X.rackSlot.x,y=X.rackSlot.y,z=X.rackSlot.z,rw=X.rw,rd=X.rd,rh=X.rh,f=I.f,T=I.tray;
     var platform=I.plat||{},tech=platform.cool||'AIR',gb=/^NV-GB(200|300)$/.test(platform.id),dlc=tech==='DLC',door=tech==='RDHX',bath=tech==='IMM';
-    var ports=[],via={},marks={},model={tech:tech,gb:gb,stroke:.704,ports:ports,marks:marks,paths:[],wind:[],counts:{cpu:0,gpu:0,cooled:0},circuits:via};
+    var ports=[],via={},marks={},model={tech:tech,gb:gb,shelf:I.shelf,feeds:I.feeds,stroke:.704,ports:ports,marks:marks,paths:[],wind:[],counts:{cpu:0,gpu:0,cooled:0},circuits:via};
     I.model=model;
     function world(a){return [x+a[0],y+a[1],z+a[2]];}
     function mark(id,p,moving){marks[id]={p:world(p),tray:!!moving};}
@@ -81,7 +81,7 @@
       trace('mon',[[back+.04,.225,rw-.12],[rd-.017,.225,rw-.12],[rd-.017,top,rw-.12],[rd-.017,top,rw*.5]],.0058,green);
       mark('leak',[back+.04,.221,rw-.13]);
     }
-    if(door){
+    if(door&&!X.meterAccess){
       // Rear door: an indirect water-to-air coil. The water never touches the electronics.
       var ax=rd+.024, count=20, rise=(rh-.51)/count;
       box(rd-.012,.18,.032,.045,rh-.37,rw-.064,dark,M.fins);
@@ -103,33 +103,76 @@
         trace('air',[[ax+.055,yy,rw*.52],[ax+.31,yy+.06,rw*.52]],.016,ice,false,156);
       }
     }
-    // Two feeds, metered distribution, server plugs and the local fabric.
-    [0,1].forEach(function(j){
-      var zz=j?rw-.064:.064,col=j?blue:amber,px=rd-.042;
-      var sp=gb?bays.filter(function(v){return v.kind==='pshelf';}):bays.filter(function(v){return v.kind!=='patch';});
+    // Rear covers, patch field, ventilation and blanking panels. Sparse cabinets
+    // retain service space behind the unused U positions.
+    bays.forEach(function(v){
+      var h=Math.min(.134,v.h-.005),mid=v.y+v.h*.5;
+      if(h<.01)return;
+      box(rear-.012,mid-h/2,.103,.019,h,rw-.206,trim,M.grille);
+      for(var i=0;i<2;i++){
+        var a=i?rw-.186:.133;
+        box(rear+.008,mid-.017,a,.008,.033,.053,steel,M.steel);
+        box(rear+.017,mid-.012,a+.005,.005,.024,.041,dark,M.mesh);
+        box(rear+.023,mid+.003,a+.008,.003,.005,.006,i?green:amber,M.glow);
+      }
+      if(v.kind==='pshelf')P.sign(S,x+rear+.013,y+mid,z+rw*.5+.096,.091,.03,16,187,'int','rackopen',f);
+    });
+    var last=bays[bays.length-1],blank=last?last.y+last.h:.12;
+    for(var yy=blank;yy<rh-.083;yy+=.089){
+      var hh=Math.min(.086,rh-.062-yy);
+      box(rear-.228,yy,.055,.011,hh,rw-.11,dark,M.grille);
+      box(rear-.215,yy+.004,.064,.007,.006,rw-.128,trim,M.steel);
+    }
+    // The sockets and their mating cords are part of the selected cabinet.
+    (I.feeds===1?[0]:[0,1]).forEach(function(j){
+      var zz=(X.rackSlot.face==='e')!==(j===1)?rw-.064:.064,col=j?blue:amber,px=rd-.042;
+      var sp=I.shelf?bays.filter(function(v){return v.kind==='pshelf';}):bays.filter(function(v){return v.kind!=='patch'&&v.kind!=='blank';});
       box(px-.032,.16,zz-.026,.043,rh-.31,.052,dark,M.steel);
       box(px+.011,.16,zz-.025,.005,rh-.31,.01,col,M.steel);
-      var cable=[[rd*.5,rh+.51,zz],[px,rh+.51,zz],[px,rh-.02,zz],[px,.18,zz]];
-      tube(cable,.009,dark);trace('bus',cable,.011,col);
+      var cable=[[rd*.5,rh+.51,zz],[px,rh+.51,zz],[px,rh-.02,zz],[px,rh-.146,zz],[px,.18,zz]];
+      tube(cable.slice(2),.009,dark);trace('bus',cable.slice(2),.011,col);
+      // Local monitor above the outlet bank, connected to the rack inlet.
+      box(px-.012,rh-.215,zz-.046,.069,.163,.092,steel,M.steel);
+      box(px+.057,rh-.211,zz-.043,.01,.154,.086,dark);
+      box(px+.068,rh-.211,zz-.04,.002,.008,.08,col,M.glow);
+      P.sign(S,x+px+.068,y+rh-.082,z+zz,.079,.029,16,I.shelf?185+j:144+j,'int','rackopen',f);
+      P.sign(S,x+px+.068,y+rh-.151,z+zz,.078,.079,16,182,'int','rackopen',f);
+      box(px+.068,rh-.111,zz-.032,.003,.006,.013,green,M.glow);
+      box(px+.068,rh-.111,zz-.014,.003,.006,.013,col,M.glow);
+      mark(j?'meterB':'meterA',[px+.07,rh-.151,zz]);
+      var sz=zz<rw/2?1:-1, outlets=Math.max(sp.length,24);
+      for(var port=0;!I.shelf&&port<outlets;port++){
+        var height=.244+(rh-.552)*port/(outlets-1);
+        box(px+.012,height-.019,zz-.02,.011,.038,.039,steel,M.steel);
+        box(px+.024,height-.016,zz-.018,.003,.032,.035,dark);
+        for(var pin=-1;pin<=1;pin++)box(px+.028,height-.006+(pin?-.003:.004),zz+pin*.009-.002,.002,.011,.004,steel);
+        box(px+.017,height+.02,zz-.016,.006,.005,.016,col,M.steel);
+      }
       sp.forEach(function(v,i){
         var yy=v.y+v.h*.48;
-        box(px+.012,yy-.014,zz-.013,.016,.028,.027,steel,M.steel);
-        box(px+.028,yy-.01,zz-.009,.014,.02,.018,dark);
-        var lead=[[px+.038,yy,zz],[px+.062,yy-.01,zz],[px+.072,yy-.012,zz+(j?-1:1)*.066],[rear,yy,zz+(j?-1:1)*.08]];
+        var py=I.shelf?yy:.244+(rh-.552)*Math.round((i+1)*(outlets-1)/sp.length)/(outlets-1);
+        box(px+.025,py-.014,zz-.014,.023,.028,.028,trim,M.steel);
+        box(px+.048,py-.011,zz-.012,.014,.022,.023,col);
+        var lead=[[px+.061,py,zz],[px+.077,py,zz],[px+.085,py-.012,zz+sz*.032],
+          [px+.071,yy-.019,zz+sz*.066],[rear+.026,yy,zz+sz*.08]];
+        box(rear-.003,yy-.018,zz+sz*.08-.026,.017,.036,.052,steel,M.grille);
+        box(rear+.014,yy-.011,zz+sz*.08-.014,.013,.022,.028,dark);
+        box(rear+.028,yy+.008,zz+sz*.08-.012,.002,.006,.012,green,M.glow);
         tube(lead,.0053,dark);trace('bus',lead,.0058,col);
-        if(gb) trace('bus',[lead[3],[rear,yy,bladeZ]],.006,amber);
+        if(I.shelf) trace('bus',[lead[4],[rear,yy,bladeZ]],.006,amber);
       });
       mark(j?'feedB':'feedA',[px+.019,rh*.71,zz]);
-      P.sign(S,x+px+.017,y+rh-.211,z+zz,.055,.026,16,j?145:144,'int','rackopen',f);
     });
-    if(gb){
+    if(I.shelf){
       box(rear+.005,.17,bladeZ-.019,.038,rh-.36,.038,copper,M.steel);
       trace('bus',[[rear+.045,top,bladeZ],[rear+.045,.181,bladeZ]],.009,amber);
-      bays.filter(function(v){return v.kind==='server'||v.kind==='switch';}).forEach(function(v,i){
+      bays.filter(function(v){return v.kind==='server'||v.kind==='switch'||v.kind==='gpu8'||v.kind==='disk';}).forEach(function(v,i){
         var yy=v.y+v.h/2;
         trace('bus',[[rear+.045,yy,bladeZ],[rear-.009,yy,bladeZ]],.005,amber);
         box(rear+.01,yy-.011,bladeZ+.03,.031,.022,.055,i%2?steel:dark,M.grille);
       });
+      P.sign(S,x+rear+.047,y+top+.036,z+bladeZ,.12,.032,16,189,'int','rackopen',f);
+      box(rear+.024,top+.036,bladeZ-.062,.043,.043,.124,trim);
       mark('dcbar',[rear+.044,rh*.52,bladeZ]);
     }
     [0,1].forEach(function(j){

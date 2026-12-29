@@ -6,7 +6,7 @@
   'use strict';
   var X = g.TCX, L = g.TC.lib, Q = g.DCKPI, F = L.F;
   if (!X || !Q) return;
-  var CAT = [[1, ['1 | UPS output', '1 | UPS输出端']], [2, ['2 | PDU or busway', '2 | PDU或母线']], [3, ['3 | Rack PDU', '3 | 机架PDU']]];
+  var CAT = [[1, ['1 | UPS output', '1 | UPS输出端']], [2, ['2 | PDU or busway output', '2 | PDU或母线输出端']], [3, ['3 | IT equipment input', '3 | IT设备输入端']]];
   function m(v) { return F(v, v > 0 && v < 100 ? 1 : 0); }
 
   /* the KPIs of the design with other inputs. Yearly energy and water follow the IT load by the rules of the engine. */

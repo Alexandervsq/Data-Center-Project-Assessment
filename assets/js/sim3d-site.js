@@ -230,12 +230,9 @@
           S.box(xh0, y, zc, xh1, y + rh, zc + .04, { c: C.hot, a: .4, L: 'int', k: 'aisle', f: f, m: M.contain });
           S.count('aisle'); if (!q) S.anchor('aisle', [(xh0 + xh1) / 2, y + rh + .9, za + 1], f, 'int', m.b ? 0 : 3);
         }
-        /* overhead: busway A over the rows' cold side, busway B over the hot side; fibre tray over the cold aisle */
+        /* Power distribution uses the same row positions in sim3d-meters.js. */
         if (det > 0) {
           var yB = y + rh + 1.05;
-          EQ.busway(S, px + .25, yB, za, zA, C.busA, { f: f, step: det > 1 ? 1.2 : 99 }); EQ.busway(S, px + rd - .25, yB + .25, za, zA, C.busB, { f: f, step: det > 1 ? 1.2 : 99 });
-          if (B) { EQ.busway(S, px + rd + G.HOT + .25, yB + .25, za, zB, C.busB, { f: f, step: det > 1 ? 1.2 : 99 }); EQ.busway(S, px + rd + G.HOT + rd - .25, yB, za, zB, C.busA, { f: f, step: det > 1 ? 1.2 : 99 }); }
-          if (!q) S.anchor('busway', [px + .25, yB + .14, za + .4], f, 'int', m.b ? 0 : 2);
           EQ.tray(S, px - G.COLD / 2, yB + .7, za - .6, zM + .4, .5, C.tray, { f: f, k: 'fibre' });
           if (det > 0) {
             S.box(px - G.COLD / 2 - .1, yC - .05, za - .6, px - G.COLD / 2 + .1, yC, zM + .4, { c: C.light, L: 'int', k: 'hallfloor', f: f, m: M.glow, fg: NOEDGE });

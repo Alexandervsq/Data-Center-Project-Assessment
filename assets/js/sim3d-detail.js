@@ -168,7 +168,11 @@
             stop('inspection',[cx,y+.94,cz],4.19,-3.07,.085,f);
             (S.staff||(S.staff=[])).push({type:'inspector',pts:[[cx,y+.016,cz],[cx,y+.016,cz]],mode:'still',spd:0,
               col:rgb('#DD711F'),L:'int',f:f,yaw:2.48});
-            stop('ports',[px+.5,y+X.rh+.58,pz+.7],8,-2.46,.44,f);
+            var feed=S.meterViews[bi+'-'+f];
+            if(feed){
+              var cam=feed.dist.cam;
+              stop('ports',cam.t.slice(),cam.d*1.32,cam.yaw,cam.pit,f,55);
+            }
             stop('switch',[hi.hx0+1,y+1.6,hi.hz1-1-G.PER],10,-2.6,.55,f);
           }
           hi.pods.forEach(function(pd,idx){
