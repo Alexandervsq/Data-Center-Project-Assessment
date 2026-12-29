@@ -1423,27 +1423,33 @@
       EXP=EXP_T; CUT=f; ROT=false;
       var side=g.DC3DRack.info.side;
       flyTo({t:[(side>0?b[0]:b[3])+.056*side,(b[1]+b[4])/2+f*EXP_T,(b[2]+b[5])/2],d:1.714,yaw:-PI/2*side+.063,pit:.045,fov:2*Math.atan((b[4]-b[1]+.51)/3.428)});
-      var I = g.DC3DRack && g.DC3DRack.info, P = I && I.plat, cb = I && I.cab;
-      var rows=sameFloor();
-      var picker='<label>'+te(['Cabinet location','机柜位置'])+'<select data-cabinet>'+rows.map(function(q){return '<option value="'+q.index+'"'+(I.slot===q?' selected':'')+'>'+esc(cabinetName(q)+(q.hd?' • HD':''))+'</option>';}).join('')+'</select></label>';
-      card.innerHTML = '<button class="tc3-dismiss" type="button" data-c3="rack" aria-label="'+te(['Close rack','关闭机柜'])+'">×</button>'+picker+'<b>' + esc(P ? t([P.en, P.zh]) : t(['Server rack', '服务器机柜'])) + '</b>' +
-        '<div class="tc3-reading" aria-live="polite"></div><details><summary>'+te(['Equipment & sources','设备与资料'])+'</summary>'+
-        (P ? '<span>' + esc([P.vendor, F(P.kw) + ' kW ' + t(['design', '设计']) + (P.kwPeak ? ' | ' + F(P.kwPeak) + ' kW ' + t(['peak', '峰值']) : ''), P.kg ? F(P.kg) + ' kg' : '', P.u ? P.u + 'U' : '', P.gpu ? P.gpu + ' GPU' : '', { DLC: t(['direct liquid cooling', '冷板液冷']), AIR: t(['air cooled', '风冷']), RDHX: t(['air + rear-door cooling', '风冷+背板换热']), IMM: t(['immersion', '浸没']) }[P.cool] || ''].filter(Boolean).join(' · ')) + '</span>' : '') +
-        '<ul>' + (I ? I.mods.map(function (m2) { return '<li><b>' + m2.n + ' ×</b> ' + esc(t(m2.t)) + (m2.u > 1 ? ' (' + m2.u + 'U)' : '') + '</li>'; }).join('') : '') + '</ul>' +
-        (cb ? '<span>' + te(['Cabinet: ', '机柜：']) + esc(t([cb.en, cb.zh])) + '</span>' : '') + (P && P.note ? '<i>' + esc(t(P.note)) + '</i>' : '') +
-        '<span class="src">' + te(['Illustrative fit-out • ', '示意配置 • ']) + (I ? I.u+'/'+I.uMax+'U' : '') + (P && /^https:\/\//.test(P.src)?' · <a target="_blank" rel="noopener" href="'+esc(P.src)+'">'+te(['Reference','资料来源'])+' ↗</a>':'') + '</span>' +
-        '</details><div class="tc3-actions">'+
-        (I && I.tray?'<button type="button" data-c3="tray">'+te(['Pull out a tray • illustrative','拉出托盘 • 示意'])+'</button>':'') +
-        '<button type="button" data-c3="rack">' + te(['Close rack', '关闭机柜']) + '</button></div>';
-      var sources=card.querySelector('details');
-      if(I.model.tech==='DLC'||I.model.tech==='RDHX')sources.insertAdjacentHTML('beforeend',
-        '<span class="src">'+(I.model.gb?'<a href="https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html" target="_blank" rel="noopener">NVIDIA DGX GB ↗</a> · ':'')+
-        (I.model.tech==='RDHX'?'<a href="https://www.vertiv.com/4afad1/globalassets/shared/dcd-user-manual-sl-11522_dcd_passive.pdf" target="_blank" rel="noopener">Vertiv DCD ↗</a>':
-        '<a href="https://www.opencompute.org/documents/ocp-acs-liquid-cooling-cold-plate-requirements-pdf" target="_blank" rel="noopener">OCP ACS ↗</a> · <a href="https://www.vertiv.com/4aa4d5/globalassets/shared/vertiv-coolchip-cdu-600-operation-and-maintenance-guide-sl-07626.pdf#page=15" target="_blank" rel="noopener">Vertiv CDU ↗</a>')+'</span>');
-      rackGuide();
-      card.hidden = false;
+      renderRack(card);
     } else {card.hidden=true;restoreCabinetView();}
     LAB_SIG = ''; toolbar(); kick();
+  }
+  function renderRack(card) {
+    var expanded=card.querySelector('details[open]'),scroll=card.scrollTop;
+    var I = g.DC3DRack && g.DC3DRack.info, P = I && I.plat, cb = I && I.cab;
+    var rows=sameFloor();
+    var picker='<label>'+te(['Cabinet location','机柜位置'])+'<select data-cabinet>'+rows.map(function(q){return '<option value="'+q.index+'"'+(I.slot===q?' selected':'')+'>'+esc(cabinetName(q)+(q.hd?' • HD':''))+'</option>';}).join('')+'</select></label>';
+    card.innerHTML = '<button class="tc3-dismiss" type="button" data-c3="rack" aria-label="'+te(['Close rack','关闭机柜'])+'">×</button>'+picker+'<b>' + esc(P ? t([P.en, P.zh]) : t(['Server rack', '服务器机柜'])) + '</b>' +
+      '<div class="tc3-reading" aria-live="polite"></div><details><summary>'+te(['Equipment & sources','设备与资料'])+'</summary>'+
+      (P ? '<span>' + esc([P.vendor, F(P.kw) + ' kW ' + t(['design', '设计']) + (P.kwPeak ? ' | ' + F(P.kwPeak) + ' kW ' + t(['peak', '峰值']) : ''), P.kg ? F(P.kg) + ' kg' : '', P.u ? P.u + 'U' : '', P.gpu ? P.gpu + ' GPU' : '', { DLC: t(['direct liquid cooling', '冷板液冷']), AIR: t(['air cooled', '风冷']), RDHX: t(['air + rear-door cooling', '风冷+背板换热']), IMM: t(['immersion', '浸没']) }[P.cool] || ''].filter(Boolean).join(' · ')) + '</span>' : '') +
+      '<ul>' + (I ? I.mods.map(function (m2) { return '<li><b>' + m2.n + ' ×</b> ' + esc(t(m2.t)) + (m2.u > 1 ? ' (' + m2.u + 'U)' : '') + '</li>'; }).join('') : '') + '</ul>' +
+      (cb ? '<span>' + te(['Cabinet: ', '机柜：']) + esc(t([cb.en, cb.zh])) + '</span>' : '') + (P && P.note ? '<i>' + esc(t(P.note)) + '</i>' : '') +
+      '<span class="src">' + te(['Illustrative fit-out • ', '示意配置 • ']) + (I ? I.u+'/'+I.uMax+'U' : '') + (P && /^https:\/\//.test(P.src)?' · <a target="_blank" rel="noopener" href="'+esc(P.src)+'">'+te(['Reference','资料来源'])+' ↗</a>':'') + '</span>' +
+      '</details><div class="tc3-actions">'+
+      (I && I.tray?'<button type="button" data-c3="tray">'+te(['Pull out a tray • illustrative','拉出托盘 • 示意'])+'</button>':'') +
+      '<button type="button" data-c3="rack">' + te(['Close rack', '关闭机柜']) + '</button></div>';
+    var sources=card.querySelector('details');
+    if(I.model.tech==='DLC'||I.model.tech==='RDHX')sources.insertAdjacentHTML('beforeend',
+      '<span class="src">'+(I.model.gb?'<a href="https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html" target="_blank" rel="noopener">NVIDIA DGX GB ↗</a> · ':'')+
+      (I.model.tech==='RDHX'?'<a href="https://www.vertiv.com/4afad1/globalassets/shared/dcd-user-manual-sl-11522_dcd_passive.pdf" target="_blank" rel="noopener">Vertiv DCD ↗</a>':
+      '<a href="https://www.opencompute.org/documents/ocp-acs-liquid-cooling-cold-plate-requirements-pdf" target="_blank" rel="noopener">OCP ACS ↗</a> · <a href="https://www.vertiv.com/4aa4d5/globalassets/shared/vertiv-coolchip-cdu-600-operation-and-maintenance-guide-sl-07626.pdf#page=15" target="_blank" rel="noopener">Vertiv CDU ↗</a>')+'</span>');
+    rackGuide();
+    card.hidden = false;
+    if(expanded)sources.open=true;
+    card.scrollTop=scroll;
   }
   /* ================================================================ inside views (sim3d-inside.js, site v4.3)
      The campus scene is swapped for a small scene at real scale that explains one system step by step. The campus, its
@@ -1610,7 +1616,7 @@
       exitInside(true);
     }
     STEL = stEl; stEl.classList.add('tc-3don'); stEl.appendChild(HOST);
-    var wasInspecting=!!TOUR||RACKOPEN;
+    var sameBasis=CTX&&CTX.key===ctx.key&&CTX.ckey===ctx.ckey,wasInspecting=!!TOUR||RACKOPEN;
     var air = ctx.R.cool && ctx.R.cool.airTech, newCard = card.id !== CARD || !SCN;
     AIRK = air === 'DX' ? 'crac' : (air === 'IEC' ? 'iec' : 'crah'); CARD = card.id; CTX = ctx;
     PIDS = {}; (TC.panelIds() || []).forEach(function (id) { PIDS[id] = 1; });
@@ -1623,6 +1629,14 @@
     if (full !== SIG || !SCN) {
       try { rebuild(ctx); SIG = full; rebuilt = true; } catch (er) { console.error(er); SCN = null; }
       if (!SCN) { attach(stEl, ctx, card, '2d'); return; }
+    }
+    // Translating or redrawing the same card must not move the camera or
+    // terminate a selected exercise, pulled tray, process step or inspection flight.
+    if(!newCard&&!rebuilt&&sameBasis&&(wasInspecting||KPI||FLOWK)){
+      LASTCARD=card;LAB_SIG=TAGSIG='';hideTip();
+      if(RACKOPEN)renderRack(HOST.querySelector('.tc3-rack'));
+      if(KPI){KPI=kpiState(KPI.id,KPI.kpi);kpiApply();}
+      tourUI();toolbar();caption();insideMenu();kick();return;
     }
     if ((newCard||wasInspecting) && !MODE_SET) MODE = 2;
     var kp0 = KPI && !newCard ? KPI : null;
