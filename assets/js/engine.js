@@ -55,8 +55,8 @@
     CP_W: 4186,            /* water specific heat (J/kg·K) */
     RT_KW: 3.517,          /* 1 refrigeration ton = 3.517 kW */
     REJ: 1.18,             /* heat rejected at towers per kW of chilled-water load (incl. compressor heat) */
-    AGENT_KG_M3: 0.592,    /* HFC-227ea at ≈ 7.5 % design concentration, 20 °C (NFPA 2001 flooding factor) */
-    ASD_M2: 1500,          /* white space per aspirating detector */
+    AGENT_KG_M3: 0.592,    /* legacy budget allowance, illustrative HFC-227ea at 7.5% and 20 °C */
+    ASD_M2: 1500,          /* white-space area per ASD for costing only */
     CDU_N_PER_R: 4,        /* one standby CDU per four duty units */
     PV_YIELD: 1350,        /* rooftop solar in Indonesia, kWh per kWp and year (planning value) */
     DC_KW: 1500, CRAH_KW: 150, FANWALL_KW: 400, INROW_KW: 50, IEC_KW: 400, BESS_MWH_BOX: 5,
@@ -85,7 +85,7 @@
   /* ---------------------------------------------------- default input (owner-level) */
   function defaults() {
     return {
-      name: 'New Data Center Project', loc: 'JB-BKS', type: 'COLO', crit: 'business', sizing: 'mw', itMW: 10, racks: 1000,
+      hallProtection: 'AUTO', name: 'New Data Center Project', loc: 'JB-BKS', type: 'COLO', crit: 'business', sizing: 'mw', itMW: 10, racks: 1000,
       siteArea: 0, gridMVA: 0, tariffIDR: DB.idTariffs[0].eff, fx: DB.idFx || 17900, startYear: new Date().getFullYear(), ov: {}
     };
   }
@@ -729,14 +729,18 @@
              floorLoad: floorLoad, heavyRack: heavy };
 
     /* ------------------------------------------------ fire / security / monitoring */
-    var bigHall = p.hallPreaction === true || ((p.type === 'HYPER' || p.type === 'WHOLE' || p.type === 'AI') && itMW >= 20);
-    var vol = ws * 4.5;
+    // AUTO preserves the old study basis, including the preaction-only reference.
+    // Neither IT load nor a floor-area divisor determines an actual fire strategy.
+    var baseline = p.hallPreaction === true || ((p.type === 'HYPER' || p.type === 'WHOLE' || p.type === 'AI') && itMW >= 20);
+    var gas = p.hallProtection === 'EXTRA' || (p.hallProtection !== 'PRE' && !baseline);
+    var vol = ws * DB.fire.studyHeight;
     R.fs = {
-      suppression: bigHall
-        ? ['Study basis for halls: aspirating smoke detection and pre-action sprinklers. Verify interlocks with the fire engineer. Size MMR and utility-room agent systems separately.', '机房方案采用吸气式感烟探测与预作用喷淋。联锁须由消防工程师核实。互联室与公用设备间灭火剂另行计算。']
-        : ['Clean-agent (FK-5-1-12 / HFC-227ea) or inert-gas (IG-541) total flooding in white space, MMR and electrical rooms, plus pre-action sprinklers where the AHJ requires.', '白区、运营商交汇间及电气室采用洁净气体（全氟己酮/七氟丙烷）或惰性气体（IG-541）全淹没灭火，并按消防主管部门要求增设预作用喷淋。'],
-      gasZones: bigHall ? 0 : ceil(ws / 800), agentKg: bigHall ? 0 : vol * K.AGENT_KG_M3, vol: vol,
-      asd: ceil(ws / K.ASD_M2) + ceil((elecRoom + mechRoom) / 2000),
+      suppression: gas
+        ? ['Hall study with aspirating detection, double-interlock preaction sprinklers and supplemental clean agent. Review each enclosure and the approved release sequence.', '机房方案含吸气探测、双联锁预作用喷淋及补充洁净气体。逐区核实围护条件及批准的联动顺序。']
+        : ['Hall study with aspirating detection and double-interlock preaction sprinklers. The hall budget excludes gas. Review MMR, electrical and battery hazards separately.', '机房方案含吸气探测及双联锁预作用喷淋。机房预算不计气体。互联室、电气间及电池危险另行评估。'],
+      protectionMode: gas ? 'EXTRA' : 'PRE',
+      gasZones: gas ? ceil(ws / DB.fire.zoneArea) : 0, agentKg: gas ? vol * K.AGENT_KG_M3 : 0, vol: vol,
+      asd: ceil(ws / K.ASD_M2) + ceil((elecRoom + mechRoom) / DB.fire.plantArea),
       cams: Math.round(60 + 45 * Math.min(itMW, 200) + 15 * Math.max(0, itMW - 200) + 2 * racks / 10), readers: Math.round(30 + 6 * halls + 2 * Math.min(itMW, 200)),
       bmsPts: Math.round(400 + 450 * itMW), meters: Math.round(20 + R.el.txTotal * 12 + R.el.upsTotal * 4 + busways * 2), securityLayers: p.tier >= 3 ? 7 : 5
     };
@@ -925,6 +929,7 @@
     add('CS', 'Floor live load ≥ ' + sp.floorLoad + ' kN/m² (heaviest rack ≈ ' + fmt(sp.heavyRack, 0) + ' kg); clear height ' + sp.clearH + '; seismic design to SNI 1726:2019 (' + p.seismic + ' hazard).',
         '楼面活荷载≥' + sp.floorLoad + ' kN/m²（最重机柜约' + fmt(sp.heavyRack, 0) + ' kg）；净高' + sp.clearHzh + '；按SNI 1726:2019抗震设计（' + ({ low: '低', med: '中', high: '高' }[p.seismic] || p.seismic) + '风险）。');
     add('FS', R.fs.suppression[0], R.fs.suppression[1]);
+    add('FS', 'Check manual alarms, notification, the fire control room, passive separation and escape routes. Verify hydrants, standpipes and fire water hydraulics with Damkar.', '核查手动报警、警报、消防控制室、防火分隔和疏散路线。与当地消防部门核实消火栓、立管及消防供水水力计算。');
     add('SC', R.fs.securityLayers + '-layer physical security; ≈ ' + R.fs.cams + ' cameras (≥ 90-day retention), ≈ ' + R.fs.readers + ' access-controlled doors.',
         R.fs.securityLayers + '层物理安防；约' + R.fs.cams + '台摄像机（录像≥90天），约' + R.fs.readers + '个门禁门。');
     add('MC', 'BMS (≈ ' + fmt(R.fs.bmsPts) + ' points), EPMS (≈ ' + R.fs.meters + ' meters), DCIM with PUE, CER, WUE, CUE, REF and ERF dashboards (ISO/IEC 30134).',
@@ -1101,12 +1106,17 @@
     add('IT-02', Math.max(1, ceil(el.rows / 2)), 'pods', R.cool.tech === 'DLC' ? 'HAC' : 'HAC/CAC', '', '', '', R.cool.tech === 'DLC' ? '热通道封闭' : '热通道或冷通道封闭');
     add('IT-03', 1, 'lot', 'OS2 + OM4/OM5', 'MPO trunks', 'MPO主干光缆');
     add('IT-10', p.tier >= 3 ? 2 : 1, 'rooms', '', p.tier >= 3 ? 'Diverse entries' : '', p.tier >= 3 ? '双路由引入' : '');
-    add('FP-01', 1, 'system', 'Addressable', '', '', '', '可寻址');
-    add('FP-02', R.fs.asd, 'detectors', 'Class A', '', '', '', 'A级');
-    if (R.fs.gasZones) add('FP-03', R.fs.gasZones, 'zones', fmt(R.fs.agentKg, 0) + ' kg HFC-227ea eq.', '≤ 800 m² per zone', '每区≤800 m²', '', fmt(R.fs.agentKg, 0) + ' kg（HFC-227ea当量）');
-    add('FP-05', Math.max(1, sp.halls), 'zones', 'Double interlock', '', '', '', '双连锁');
-    add('FP-07', 1, 'lot', '± 1 m', '');
-    if (p.battery === 'LI' || el.bess) add('FP-08', el.upsTotal + (el.bess ? el.bess.containers : 0), 'rooms / containers', '', 'NFPA 855');
+    add('FP-01', 1, 'system', 'Addressable', 'Verify cause and effect', '核对联动矩阵', '', '可寻址');
+    add('FP-02', R.fs.asd, 'detectors', 'Allowance', 'Sampling network to be modelled and tested', '采样管网须建模并测试', '', '估算');
+    if (R.fs.gasZones) add('FP-03', R.fs.gasZones, 'zones', '≈ ' + fmt(R.fs.agentKg, 0) + ' kg HFC-227ea', 'Budget only, 800 m² divisor. Review actual enclosures', '预算按800 m²折算，核对实际防护区', '', '约' + fmt(R.fs.agentKg, 0) + ' kg 七氟丙烷');
+    add('FP-05', Math.max(1, sp.halls), 'zones', 'Double interlock', 'Allowance per hall, verify hydraulically', '按机房估算，需水力校核', '', '双联锁');
+    add('FP-06', 1, 'lot', 'Pumps and supply', 'Verify source, storage, flow and head', '核实水源、储量、流量和扬程', '', '水泵与供水');
+    add('FP-07', 1, 'lot', 'Leak sensing', 'Coordinate with cooling controls', '与制冷控制协调', '', '漏液监测');
+    if (p.battery === 'LI' || el.bess) add('FP-08', 1, 'lot', 'Risk study', 'Confirm actual battery rooms and containers', '核对实际电池房及集装箱', '', '风险评估');
+    add('FP-09', 1, 'lot', 'Extinguishers and signs', 'Verify hazard, egress and power isolation', '核查危险、疏散和电源隔离', '', '灭火器与标识');
+    add('FP-10', 1, 'lot', 'Call points and notification', 'Survey exit paths, audibility and visibility', '核查疏散路线、声压和可见性', '', '手报及警报');
+    add('FP-11', 1, 'lot', 'Fire control facilities', 'Check access and coverage per building', '按楼核对通道与覆盖', '', '消防控制设施');
+    add('FP-12', 1, 'lot', 'Hydrants, standpipes and inlets', 'Survey public supply and brigade access', '核查市政供水和消防通道', '', '消火栓、立管与接合器');
     add('SC-01', R.fs.readers, 'doors', 'Card + biometric', '', '', '', '刷卡+生物识别');
     add('SC-02', R.fs.cams, 'cameras', '4–8 MP', '90 days', '录像保存90天', '', '400万–800万像素');
     add('SC-03', 1, 'lot', '≥ 2.4 m', '');

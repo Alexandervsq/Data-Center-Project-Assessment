@@ -61,8 +61,8 @@
     m('C', 'cdu', ['CDUs | dry coolers', 'CDU | 干冷器'], me.cduN ? (me.cduN + me.cduR) + ' × ' + F(me.cduSize) + ' kW | ' + (me.dcN + me.dcR) : '–');
     m('C', 'water', ['WUE | make-up water', 'WUE | 补水量'], F(R.eff.wue, 2) + ' L/kWh | ' + F(me.waterDay) + ' m³/d');
     if (kp) m('C', 'wuek', ['WUE₁ | WUE₂ | WUE₃ (ISO/IEC 30134-9)', 'WUE₁ | WUE₂ | WUE₃（ISO/IEC 30134-9）'], F(kp.wue1, 2) + ' | ' + F(kp.wue2, 2) + ' | ' + (kp.wue3 === null ? '–' : F(kp.wue3, 2)) + ' m³/MWh');
-    m('F', 'gas', ['Gas zones | agent', '气体分区 | 灭火剂'], fs.gasZones ? fs.gasZones + ' | ' + F(fs.agentKg) + ' kg' : ['pre-action sprinklers', '预作用喷淋']);
-    m('F', 'asd', ['Aspirating detectors', '吸气式探测器'], F(fs.asd));
+    m('F', 'gas', ['Hall gas allowance | HFC-227ea', '机房气体估算 | 七氟丙烷'], fs.gasZones ? fs.gasZones + ' | ' + F(fs.agentKg) + ' kg' : ['pre-action sprinklers', '预作用喷淋']);
+    m('F', 'asd', ['ASD allowance', '吸气探测器估算'], F(fs.asd));
     m('F', 'cams', ['Cameras | access doors', '摄像机 | 门禁'], F(fs.cams) + ' | ' + F(fs.readers));
     m('F', 'pts', ['BMS points | EPMS meters', 'BMS点 | EPMS电表'], F(fs.bmsPts) + ' | ' + F(fs.meters));
     m('B', 'gfa', ['GFA | storeys', '建筑面积 | 层数'], F(sp.gfa) + ' m² | ' + p.floors);

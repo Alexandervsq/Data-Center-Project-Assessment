@@ -194,9 +194,20 @@
 
     /* 8 fire */
     h1(T('8. Fire Protection, Security & Monitoring', '8. 消防、安防与监控'));
-    kv([[T('Suppression', '灭火'), TP(R.fs.suppression)], [T('Aspirating smoke detectors', '吸气式烟雾探测器'), R.fs.asd], [T('Gas zones', '气体灭火分区'), R.fs.gasZones || '–'],
+    kv([[T('Hall study', '机房方案'), TP(R.fs.suppression)], [T('ASD allowance', '吸气探测器估算'), R.fs.asd],
+        [T('Hall agent budget', '机房气体预算'), R.fs.gasZones ? R.fs.gasZones + T(' zones, ≈ ','个防区，约') + F(R.fs.agentKg) + ' kg HFC-227ea' : T('Excluded','未计入')],
         [T('Security layers / cameras / doors', '安防层级/摄像机/门禁'), R.fs.securityLayers + ' / ' + F(R.fs.cams) + ' / ' + F(R.fs.readers)], [T('BMS points / EPMS meters', 'BMS点位/EPMS表计'), F(R.fs.bmsPts) + ' / ' + F(R.fs.meters)]]);
 
+    para(TP(DB.fire.scope));
+    para(T('ASD counts use area allowances. Validate sampling against airflow and actual enclosures. Review fire system pricing separately.',
+           '吸气式探测器按面积估算。须按气流及实际防护区验证采样并另行复核消防造价。'));
+    if (R.fs.gasZones) para(T('Hall agent cost example uses one allowance per 800 m², 4.5 m height and 0.592 kg/m³ at 7.5% and 20 °C. A fire engineer must check agent choice, quantities and occupant exposure separately.',
+           '机房气体按800 m²折算，示例高度4.5 m，20 °C、7.5%按0.592 kg/m³估算。灭火剂选择、用量及人员暴露须另请消防工程师校核。'));
+    h2(T('Fire safety review by area', '分区消防核查'));
+    table([T('Area', '区域'), T('What to verify','核实项目'), T('Reference','依据')],
+      DB.fire.review.map(function(r){return [TP(r[0]),TP(r[1]),r[2].map(function(k){return DB.fire.names[k];}).join(' / ')];}),[20,58,22]);
+    para(T('Permen PU 26/2008 §2.3.5.4 yard hydrant example. 38 L/s at 3.5 bar for 30 minutes delivers 68.4 m³. Calculate total storage and pumps separately for actual demand and hydraulic losses.',
+           '公共工程部第26/2008号令第2.3.5.4条室外消火栓示例。3.5 bar下38 L/s持续30分钟供水68.4 m³。须按实际用水量及水力损失另算总储量及水泵。'));
     /* 9 BOQ */
     h1(T('9. Major & Secondary Equipment List', '9. 主要及次要设备清单'));
     table([T('Ref.', '编号'), T('Equipment', '设备'), T('Qty', '数量'), T('Unit', '单位'), T('Rating', '规格'), T('Note', '备注')], R.boq.map(function (b) { return [b.id, T(b.en, b.zh), F(b.qty), T(b.unit, b.unitZh || b.unit), T(b.rating, b.ratingZh || b.rating), T(b.note, b.noteZh || b.note)]; }), [7, 36, 8, 10, 19, 20], [2]);

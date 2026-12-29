@@ -126,6 +126,7 @@
     return '';
   }
   function fireRoute(mode){
+    if(mode==='panel')return ['fireRoom'];
     return g.DC3DFire.describe(mode||FIRE,fireZone()).route.filter(function(id){
       return SCN.meta.stops.some(function(q){return q.id===id&&(q.mod<0||q.mod===BUILD)&&(q.f<0||q.f===LEVEL);});
     });
@@ -140,6 +141,7 @@
     };
     var note=step==='panel'?['Alarm status reaches the fire control room.','火警状态送至消防控制室。']:drill.note;
     var sel='<select data-fire aria-label="'+te(['Fire protection example','消防示例'])+'">'+
+      (mode==='panel'?'<option value="panel" selected disabled>'+te(['Panel status','控制器状态'])+'</option>':'')+
       opts.map(function(id){return '<option value="'+id+'"'+(id===mode?' selected':'')+'>'+te(mod.describe(id,zone).label)+'</option>';}).join('')+'</select>';
     pane.innerHTML='<div class="tc3-circuit-f"><b>'+te(['Demo','演示'])+' · B'+(BUILD+1)+' F'+(LEVEL+1)+'</b>'+sel+
       (mode!=='normal'?'<button type="button" data-fire-reset>'+te(['Reset','复位'])+'</button>':'')+'</div>'+
@@ -1723,6 +1725,13 @@
   g.DC3D = { kpi: function (on, id, kpi) { if (on != null) kpiMode(on, id, kpi); return KPI ? { id: KPI.id, kpi: KPI.kpi, pts: KPI.pts } : null; },
     ok: ok, attach: attach, motion: motion, flow: flow, preview: preview, kick: function () { if (HOST && HOST.isConnected) kick(); }, icon: IC.cube,
     view: function (v) { if (v) { CAM = { t: (v.t || CAM.t).slice(), d: v.d || CAM.d, yaw: v.yaw != null ? v.yaw : CAM.yaw, pit: v.pit != null ? v.pit : CAM.pit }; GOAL = null; kick(); } return CAM; },
+    inspectFire: function () {
+      if (INSIDE) exitInside(true);
+      if (!SCN || !SCN.fire) return;
+      if (RACKOPEN) openRack(false);
+      showLayers('fire');
+      visit('fireRoom');
+    },
     inspectStation: function (insideHall) {
       if (INSIDE) exitInside(true);
       if (!SCN) return;

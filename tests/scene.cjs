@@ -61,6 +61,10 @@ function check(r){
     for(const id of ['manual','low','alert','warn']){
       assert.ok(!active(id).some(n=>['spray','fireW','agent','gasTrip','hoseWater','yardWater'].includes(n)));
     }
+    for(const id of ['alert','manual','low','trip','hose','hydrant'])assert.ok(!active(id).includes('agentEvent'));
+    assert.equal(active('warn').includes('agentEvent'),hasGas);
+    assert.equal(active('gas').includes('agentEvent'),hasGas);
+    if(hasGas)assert.deepEqual(pick('agentEvent')[0].pts.at(-1),pick('alarm')[0].pts[0]);
     assert.equal(options.includes('gas'),hasGas);
     assert.equal(options.includes('warn'),hasGas);
     assert.equal(options.includes('trip'),!!z.head);

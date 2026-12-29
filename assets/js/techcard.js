@@ -687,7 +687,7 @@
   /* connected-design model shared with the knowledge-document generators (assets/js/connect.js) */
   var CN = g.DCConnect, applyChg = CN.applyChg, metrics = CN.metrics, designParams = CN.params;
   // A study link only changes this view. It does not edit the project or the user's stored simulation overrides.
-  var BASE = {}, intakeLink=0, visitIntake=false;
+  var BASE = {}, intakeLink=0, visitIntake=false, visitFire=false;
   function baseline(str) { if (!BASE[str]) { if (Object.keys(BASE).length > 24) BASE = {}; BASE[str] = P.resolve(JSON.parse(str)); } return BASE[str]; }
   function resolveWith(str, chg) { return chg && Object.keys(chg).length ? P.resolve(applyChg(JSON.parse(str), chg)) : baseline(str); }
   function buildCtx(card) {
@@ -894,12 +894,12 @@
     fit(); motion(); flowRender();
     renderSld();
     if (ST.open) openPanel(ST.open, true); else syncHash();
-    openLinkedIntake();
+    openLinkedView();
   }
-  function openLinkedIntake(){
-    if(!visitIntake||!visible||!is3d())return;
-    visitIntake=false;
-    g.DC3D.inspectStation();
+  function openLinkedView(){
+    if(!visible||!is3d())return;
+    if(visitFire){visitFire=false;g.DC3D.inspectFire();}
+    if(visitIntake){visitIntake=false;g.DC3D.inspectStation();}
   }
   var DEFS_ADDED = false, FALLFIX = null;
   /* 3D model of the facility (assets/js/sim3d.js) or the 2D process drawing; the 3D model is the default where WebGL works */
@@ -1196,7 +1196,8 @@
     var entry=/^grid-(20|70|150|230|275|500)$/.exec(ST.open||'');
     intakeLink=entry?+entry[1]:0;
     visitIntake=!!intakeLink;
-    if(visitIntake){ST.open=null;ST.view='3d';}
+    visitFire=ST.card==='FSM'&&ST.open==='fire-protection';
+    if(visitIntake||visitFire){ST.open=null;ST.view='3d';}
   }
 
   /* events */
@@ -1270,7 +1271,7 @@
     visible = !!on;
     if (!VIEW) return;
     if (!on) { if (ST.open) closePanel(); if (ST.focus) setFocus(false); flowPlay(false, true); }
-    motion(); if (on) { refit(); syncHash(); if (SLD_DIRTY) renderSld(); if(visitIntake)requestAnimationFrame(openLinkedIntake); }
+    motion(); if (on) { refit(); syncHash(); if (SLD_DIRTY) renderSld(); if(visitIntake||visitFire)requestAnimationFrame(openLinkedView); }
   }
 
   var LIB = {

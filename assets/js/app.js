@@ -219,6 +219,8 @@
       { k: 'fuelH', t: 'select', en: 'Generator fuel autonomy', zh: '发电机燃油自持', opts: function () { return [8, 12, 24, 48, 72, 96].map(function (h) { return [h, h + ' h']; }); } },
       { k: 'upsMin', t: 'select', en: 'UPS battery autonomy', zh: 'UPS电池后备', opts: function () { return [5, 7, 10, 15].map(function (m) { return [m, m + ' min']; }); } },
       { k: 'battery', t: 'seg', en: 'Battery technology', zh: '电池技术', full: 1, opts: [['LI', 'Li-ion (LFP)', '锂电（磷酸铁锂）'], ['VRLA', 'VRLA lead-acid', '阀控铅酸']] },
+      { k: 'hallProtection', t: 'select', full: 1, en: 'Hall fire protection study', zh: '机房消防方案', opts: function () { return [['AUTO', 'Use study basis', '按研究基准'], ['PRE', 'Preaction sprinklers', '预作用喷淋'], ['EXTRA', 'Preaction + supplemental agent', '预作用喷淋 + 补充气体灭火']]; },
+        hint: ['Changes the hall example in the 3D model and equipment list. Confirm each room with the fire engineer. Reprice fire protection separately.', '同步改变三维机房示例与设备清单。逐间请消防工程师核查，消防造价另行复核。'] },
       { k: 'eco', t: 'chk', en: 'UPS eco-mode / energy saver', zh: 'UPS节能模式', full: 1 },
       { k: 'bessOn', t: 'chk', en: 'Battery Energy Storage System (BESS)', zh: '电池储能系统（BESS）', full: 1 },
       { k: 'bessMW', t: 'num', en: 'BESS power (MW)', zh: '储能功率（MW）', step: 0.5, show: function (p) { return !!p.bessOn; } },
@@ -883,12 +885,40 @@
           ['White-space floor', '白区地面', sp.raised ? L('Raised access floor', '防静电架空地板') : L('Slab-on-grade, overhead distribution', '无架空地板，上走线')], ['Seismic design', '抗震设计', 'SNI 1726:2019 | ' + lv(p.seismic) + (p.seismic === 'high' ? ' | Ie 1.5' : '')],
           ['External yards', '室外场地', F(sp.yard) + ' m²'], ['Substation', '变电站', F(sp.subst) + ' m²'], ['Site required', '所需用地', F(sp.siteNeed) + ' m² (' + F(sp.siteNeed / 10000, 2) + ' ha)']]) + why('floors') + why('raised') + '</div></div>';
   }
+  function fireSources(keys) {
+    return keys.map(function (k) {
+      return '<a class="chip ind" style="white-space:normal;text-decoration:none" target="_blank" rel="noopener" href="' + esc(DB.fire.src[k]) + '">' + esc(DB.fire.names[k]) + ' ↗</a>';
+    }).join(' ');
+  }
+  function fireReview() {
+    var d=DB.fire,w=d.yard;
+    return '<p>' + Lp(d.scope) + '</p>' +
+      '<div class="card flat"><h4 style="margin-top:0">' + L('Yard hydrant supply example', '室外消火栓供水示例') + '</h4>' +
+      '<p><b>' + w.flow + ' L/s × ' + w.minutes + ' min × 60 ÷ 1,000 = ' + F(w.volume,1) + ' m³</b> ' +
+      L('delivered at the stated ' + w.bar + ' bar. This is the yard hydrant allowance alone under §2.3.5.4. Total tank capacity and pump discharge pressure require separate calculations.',
+        '（规定压力' + w.bar + ' bar）。此处仅计算第2.3.5.4条室外消火栓供水量。总储水量与水泵出口压力须另行计算。') + '</p>' + fireSources(['yard','pump']) + '</div>' +
+      '<div class="tblw"><table class="t"><thead><tr><th>' + L('Area','区域') + '</th><th>' + L('What to verify','核实项目') + '</th><th>' + L('Primary sources','原始依据') + '</th></tr></thead><tbody>' +
+      d.review.map(function (x) {return '<tr><td><b>'+Lp(x[0])+'</b></td><td>'+Lp(x[1])+'</td><td>'+fireSources(x[2])+'</td></tr>';}).join('') +
+      '</tbody></table></div>';
+  }
   function pFS(x) {
     var R = x.R, fs = R.fs, p = x.p;
-    return '<div class="grid g2"><div class="card">' + ptitle('Fire protection', '消防') + kv([['Suppression strategy', '灭火策略', Lp(fs.suppression)], ['Gas zones (≤ 800 m²)', '气体分区（≤800 m²）', fs.gasZones ? fs.gasZones + ' | ≈ ' + F(fs.agentKg) + ' kg' : L('n/a', '不适用')],
-      ['Aspirating smoke detectors', '吸气式烟雾探测器', F(fs.asd)], ['Pre-action zones', '预作用分区', Math.max(1, R.sp.halls)], ['Battery / BESS rooms', '电池/储能', (p.battery === 'LI' || R.el.bess) ? L('Off-gas detection, NFPA 855 separation', '逸出气体探测、NFPA 855间距') : L('VRLA ventilation', '铅酸通风')]]) + '</div>' +
+    var d=DB.fire, ref=curRef(), study=ref ? (ref.kind==='arch' ? ref.id : '') : (hasProj()?'ACTIVE':'');
+    var controls=(!ref&&study ? '<button type="button" class="btn small ghost" data-sub="in3">'+L('Edit protection','调整防护')+'</button>' : '') +
+      (study ? '<button type="button" class="btn small" data-go="sim/FSM/'+esc(study)+'/fire-protection">'+L('Inspect in 3D','三维查看')+'</button>' : '');
+    return '<div class="grid g2"><div class="card">' + ptitle('Fire protection study', '消防方案研究',controls) +
+      kv([['Hall basis', '机房方案', Lp(fs.suppression)],
+        ['Hall agent allowance', '机房气体估算', fs.gasZones ? fs.gasZones + L(' zones • ≈ ', '个防区 • 约') + F(fs.agentKg) + ' kg HFC-227ea' : L('None in this hall study', '本机房方案未计入')],
+        ['ASD allowance', '吸气式探测器估算', F(fs.asd)],
+        ['Preaction allowance', '预作用估算', Math.max(1, R.sp.halls) + L(' hall zones','个机房分区')],
+        ['Battery study', '电池方案', (p.battery === 'LI' || R.el.bess) ? L('Review gas, propagation and explosion hazards', '评估逸气、蔓延与爆炸风险') : L('Check VRLA hydrogen, ventilation and separation', '核实铅酸电池氢气、通风与分隔')]]) +
+      '<p class="small">' + L('Budget divisors only. One ASD per ' + F(E.K.ASD_M2) + ' m² of white space and per ' + F(d.plantArea) + ' m² of plant. Validate sampling and sprinkler zones on actual plans.',
+        '仅作预算折算。白区每' + F(E.K.ASD_M2) + ' m²、设备房每' + F(d.plantArea) + ' m²估算1台吸气探测器。须按实际布置验证采样和喷淋分区。') + '</p>' +
+      (fs.gasZones ? '<p class="small">'+L('Hall allowance uses an 800 m² divisor and ' + F(fs.vol) + ' m³ at 0.592 kg/m³. The 7.5% at 20 °C example cannot determine a release setting, equipment order or safe occupancy.',
+        '机房按800 m²折算，' + F(fs.vol) + ' m³按0.592 kg/m³估算。20 °C下7.5%仅作示例，不能据此设定喷放、订货或认定人员安全。')+'</p>'+fireSources(['hfc','fk','gas']) : '') + '</div>' +
       '<div class="card">' + ptitle('Security & monitoring', '安防与监控') + kv([['Security layers', '安防层级', fs.securityLayers], ['Access-controlled doors', '门禁门数', '≈ ' + F(fs.readers)], ['CCTV cameras', '摄像机', '≈ ' + F(fs.cams) + ' (≥ 90 ' + L('days', '天') + ')'], ['BMS points', 'BMS点位', '≈ ' + F(fs.bmsPts)], ['EPMS meters', 'EPMS表计', '≈ ' + F(fs.meters)], ['KPI metering (ISO/IEC 30134)', '指标计量（ISO/IEC 30134）', L('PUE category ' + p.pueCat, 'PUE类别' + p.pueCat) + ' <button class="btn small ghost" data-rtab="kpi">' + L('Measuring points →', '测点布置 →') + '</button>']]) + '</div></div>' +
-      eqLinks(['FP-01', 'FP-02', 'FP-03', 'FP-05', 'FP-07', 'FP-08', 'SC-01', 'SC-02', 'MC-01', 'MC-02', 'MC-03', 'MC-06']);
+      '<div class="card">' + ptitle('Fire safety review by area','分区消防核查') + fireReview() + '</div>' +
+      eqLinks(['FP-01', 'FP-02', 'FP-03', 'FP-04', 'FP-05', 'FP-06', 'FP-07', 'FP-08', 'FP-09', 'FP-10', 'FP-11', 'FP-12', 'SC-01', 'SC-02', 'MC-01', 'MC-02', 'MC-03', 'MC-06']);
   }
   function pBOQ(x) {
     var R = x.R;
@@ -1114,6 +1144,7 @@
     var s = find(DB.systems, e.sys), n = 0;
     return '<div class="card"><div class="row" style="align-items:flex-start;gap:14px"><div class="ficon" style="background:' + s.color + '">' + ic(SYS_IC[e.sys]) + '</div><div style="flex:1"><div class="small muted">' + e.id + ' | ' + L(s.en, s.zh) + ' | ' + (e.cls === 'M' ? '<span class="chip coral">' + L('Major', '主要设备') + '</span>' : '<span class="chip">' + L('Secondary', '次要设备') + '</span>') + '</div><h3 style="font-size:1.2rem;margin-top:4px">' + L(e.en, e.zh) + '</h3></div><button class="btn small ghost" id="tpgCsv">' + ic('download') + 'TPG CSV</button></div>' +
       '<h4>' + L('Function', '功能') + '</h4><div>' + Lp(e.fn) + '</div><h4>' + L('Typical ratings', '典型规格') + '</h4><div>' + Lp(e.ty) + '</div><h4>' + L('Technical requirements', '技术要求') + '</h4>' + e.s.map(function (c, i) { return '<div class="clause"><span class="no">' + (i + 1) + '</span><div>' + L(c[0], c[1]) + '</div></div>'; }).join('') +
+      (e.sys==='FP' ? '<p class="small">' + Lp(DB.fire.scope) + '</p>' + fireSources(e.fireSources || ['building','fm']) : '') +
       '<h4>' + L('Applicable standards', '适用标准') + '</h4><div class="row" style="gap:6px">' + e.std.map(function (x) { return '<span class="chip ind">' + esc(x) + '</span>'; }).join('') + '</div>' + (e.t ? '<h4>' + L('Inspection & testing', '检验与试验') + '</h4><ul style="padding-left:20px">' + e.t.map(function (x) { return '<li>' + L(x[0], x[1]) + '</li>'; }).join('') + '</ul>' : '') + '</div>' +
       '<div class="card"><h3>' + L('Technical Particulars & Guarantees — TPG-' + e.id, '技术参数保证表——TPG-' + e.id) + '</h3><div class="tblw"><table class="t"><thead><tr><th>' + L('No.', '序号') + '</th><th>' + L('Description', '描述') + '</th><th>' + L('Unit', '单位') + '</th><th>' + L('Required', '要求值') + '</th><th>' + L('Guaranteed', '保证值') + '</th></tr></thead><tbody>' +
       e.tpg.map(function (r) { if (r.g) return '<tr class="grp"><td colspan="5">' + L(r.g[0], r.g[1]) + '</td></tr>'; n++; return '<tr><td>' + n + '</td><td>' + L(r[0], r[1]) + '</td><td class="nowrap">' + esc(r[2]) + '</td><td class="req-col">' + esc(r[3]) + '</td><td class="bid-col"></td></tr>'; }).join('') + '</tbody></table></div></div>';
@@ -1225,7 +1256,7 @@
   }
   function renderKnow() {
     var toc = [['docs', 'Companion documents', '配套文件'], ['what', 'What is a data center', '什么是数据中心'], ['types', 'Types & sizes', '类型与规模'], ['tiers', 'Tiers & redundancy', '等级与冗余'], ['spaces', 'Spaces', '功能区'], ['power', 'Power chain', '供电链'], ['sub', 'Substations by voltage', '各电压等级变电站'],
-               ['cool', 'Cooling', '制冷'], ['cooleq', 'Cooling equipment & efficiency', '制冷设备与能效'], ['kpi', 'KPIs: ISO/IEC 30134', '性能指标：ISO/IEC 30134'], ['id', 'Indonesia context', '印尼背景'], ['life', 'Project lifecycle', '项目生命周期'], ['cx', 'Commissioning', '调试'], ['feas', 'Feasibility checklist', '可行性清单']];
+               ['cool', 'Cooling', '制冷'], ['cooleq', 'Cooling equipment & efficiency', '制冷设备与能效'], ['fire', 'Fire protection', '消防'], ['kpi', 'KPIs: ISO/IEC 30134', '性能指标：ISO/IEC 30134'], ['id', 'Indonesia context', '印尼背景'], ['life', 'Project lifecycle', '项目生命周期'], ['cx', 'Commissioning', '调试'], ['feas', 'Feasibility checklist', '可行性清单']];
     var html = '<h2 class="sec">' + L('Knowledge base', '知识库') + '</h2><div class="sec-sub">' + L('Essentials of data center design and delivery, with the companion presentation and technical specification.', '数据中心设计与交付要点，附配套演示文稿及技术规范书。') + '</div>' +
       '<div class="row" style="gap:6px;margin-bottom:14px">' + toc.map(function (t) { return '<a class="chip ind" style="text-decoration:none" href="#k-' + t[0] + '" data-anchor="k-' + t[0] + '">' + L(t[1], t[2]) + '</a>'; }).join('') + '</div>';
     var KD = DB.kbDocs || { rev: '–', slides: '–', pages: '–', date: '' };   /* assets/data/kb-docs.js, updated by hand with the documents */
@@ -1244,6 +1275,9 @@
     html += kSection('cool', 'Cooling technologies, rack density and thermal envelope', '制冷技术、机柜密度与温度范围', '<div class="grid g2"><div><h4>' + L('Cooling technology by rack density (kW/rack)', '按机柜密度的制冷技术（kW/柜）') + '</h4>' + C.ranges([{ label: Lt('DX CRAC', '直膨精密空调'), a: 3, b: 10, color: '#8b8fbf' }, { label: Lt('CRAH / fan wall', '精密空调/风墙'), a: 5, b: 25, color: '#3f3cbb' }, { label: Lt('In-row', '列间空调'), a: 15, b: 40, color: '#7c3aed' }, { label: Lt('Rear-door HX', '背板换热'), a: 20, b: 75, color: '#0ea5c6' }, { label: Lt('Direct-to-chip', '冷板液冷'), a: 40, b: 200, color: '#f0544f' }, { label: Lt('Immersion', '浸没式'), a: 50, b: 200, color: '#f2a93b' }], 0, 200, '') + '</div>' +
       '<div><h4>' + L('ASHRAE inlet temperature classes (°C)', 'ASHRAE进风温度等级（°C）') + '</h4>' + C.ranges([{ label: Lt('Recommended', '推荐'), a: 18, b: 27, color: '#16a34a' }, { label: 'A1', a: 15, b: 32, color: '#0ea5c6' }, { label: 'A2', a: 10, b: 35, color: '#3f3cbb' }, { label: 'A3', a: 5, b: 40, color: '#7c3aed' }, { label: 'A4', a: 5, b: 45, color: '#8b8fbf' }, { label: Lt('H1 (high density)', 'H1（高密度）'), a: 15, b: 25, color: '#f0544f' }], 0, 50, '°') + '</div></div>');
     html += kSection('cooleq', 'Cooling equipment: efficiency parameters, chiller classes and instrumentation', '制冷设备：能效参数、冷机类型与仪表计量', coolEqSection());
+    html += kSection('fire', 'Fire protection and response', '消防与响应', fireReview() + '<div class="row" style="gap:6px">' + DB.equipment.filter(function(e){return e.sys==='FP';}).map(function(e){
+      return '<button class="chip ind" type="button" style="cursor:pointer;white-space:normal" data-go="equip/'+esc(e.id)+'">'+esc(e.id)+' · '+L(e.en,e.zh)+'</button>';
+    }).join('')+'</div>');
     html += kSection('kpi', 'Performance KPIs to ISO/IEC 30134: PUE, REF, ITEEsv, ITEUsv, ERF, CER, CUE and WUE', 'ISO/IEC 30134性能指标：PUE、REF、ITEEsv、ITEUsv、ERF、CER、CUE及WUE', window.DCKPI.kb());
     html += kSection('id', 'Indonesia context', '印尼背景', '<div class="grid g2"><div><h4>' + L('PLN grid systems', 'PLN电网') + '</h4><ul style="padding-left:20px">' + Object.keys(DB.idGrids).map(function (k) { var g0 = DB.idGrids[k]; return '<li><b>' + L(g0.en, g0.zh) + '</b> — ' + Lp(g0.d) + '</li>'; }).join('') + '</ul></div>' +
       '<div><h4>' + L('PLN base rates · Permen ESDM 7/2024', 'PLN基准电价 · 能矿部2024年第7号令') + '</h4><div class="tblw"><table class="t"><thead><tr><th>' + L('Class', '类别') + '</th><th class="r">LWBP Rp/kWh</th><th class="r">' + L('24/7 blended', '24/7加权') + '</th></tr></thead><tbody>' + DB.idTariffs.map(function (t) { return '<tr><td>' + L(t.en, t.zh) + '</td><td class="r">' + F(t.lwbp, 2) + '</td><td class="r">' + F(t.eff, 2) + '</td></tr>'; }).join('') + '</tbody></table></div>' +

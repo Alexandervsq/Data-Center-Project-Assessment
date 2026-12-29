@@ -61,6 +61,7 @@
     supervise: {tags:['preact'],kind:'alarm',spd:4,per:1,idle:false},
     sense: {tags:['vesda'],kind:'alarm',spd:4,per:1,idle:false},
     gasTrip: {tags:['agent'],kind:'alarm',spd:4,per:1,idle:false},
+    agentEvent: {tags:['agent'],kind:'alarm',spd:6,per:2,idle:false},
     valveTrip: {tags:['preact'],kind:'alarm',spd:4,per:1,idle:false},
     alarm: { tags: ['fap', 'f3', 'f4', 'vesda', 'firezone', 'monzone'], kind: 'alarm', spd: 7, per: 4, idle: false },
     refr: { tags: ['chiller', 'coolEff', 'instr', 'chw'], kind: 'refr', spd: 1.6, per: 2 }

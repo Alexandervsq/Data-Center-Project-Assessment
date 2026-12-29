@@ -217,7 +217,7 @@
     batt: { eq: 'EL-10', more: ['EL-11', 'FP-08', 'ME-18'],
       how: ['Lithium iron phosphate (LFP) racks store the energy that bridges the gap until the generators carry the load. LFP is chosen for its thermal stability; each module is supervised by a battery management system (BMS) that balances the cells and trips on over-temperature or over-voltage.',
         '磷酸铁锂（LFP）电池柜储存桥接至发电机带载所需的能量。选用LFP因其热稳定性好；每个模块由电池管理系统（BMS）监控，负责均衡并在过温或过压时脱扣。'],
-      om: [['Trend cell voltages and temperatures in the BMS; investigate any drifting module.', '在BMS中跟踪单体电压与温度趋势，排查任何漂移模块。'], ['Battery rooms need off-gas detection and separation according to NFPA 855 and UL 9540A results.', '电池室按NFPA 855及UL 9540A结果设置逸出气体探测与防火间距。'],
+      om: [['Trend cell voltages and temperatures in the BMS; investigate any drifting module.', '在BMS中跟踪单体电压与温度趋势，排查任何漂移模块。'], ['Review separation and gas hazards by chemistry against representative tests and local rules.', '按电池类型、代表性试验及当地规定评估分隔和气体危险。'],
         ['Design life 12–15 years for LFP versus ≈ 5–7 years for VRLA.', '磷酸铁锂设计寿命12–15年，阀控铅酸约5–7年。']],
       basis: function (c) { return [F(c.R.el.battKWh) + ' kWh ' + t(bat(c)) + ' for ' + c.p.upsMin + ' min', F(c.R.el.battKWh) + ' kWh ' + bat(c)[1] + '，后备' + c.p.upsMin + ' min']; }, calc: 'batt' },
     bwy: { eq: 'EL-13', more: ['EL-12', 'EL-22'],
@@ -401,28 +401,26 @@
       how: ['IP cameras cover the perimeter, entrances, corridors, data-hall aisles and the loading dock. Video is recorded continuously (≥ 90 days is common for colocation) and analytics flag loitering or line crossing.', 'IP摄像机覆盖周界、出入口、走廊、机房通道及卸货区。视频连续录像（托管机房通常≥90天），智能分析识别徘徊或越线行为。'],
       om: [['Daily camera health check from the video management system.', '每日通过视频管理系统检查摄像机状态。'], ['Clean housings and check focus every quarter.', '每季度清洁防护罩并检查对焦。'], ['Test that recordings can be exported for evidence.', '测试录像可导出作为证据。']],
       basis: function (c) { return ['≈ ' + F(c.R.fs.cams) + ' cameras', '约' + F(c.R.fs.cams) + '台摄像机']; }, calc: 'cctv' },
-    vesda: { eq: 'FP-02', more: ['FP-01'],
-      how: ['Aspirating smoke detectors draw air continuously through sampling pipes to a laser chamber that sees smoke particles long before a flame appears. Alarm levels (alert, action, fire 1, fire 2) give staff time to find an overheating component before suppression is needed.',
-        '吸气式感烟探测器通过采样管持续抽取空气至激光探测腔，在明火出现前很久即可检测到烟雾颗粒。分级报警（警告、行动、火警1、火警2）使人员有时间在需要灭火前找到过热部件。'],
-      om: [['Check airflow and filters every 6 months; transport-time test every year.', '每6个月检查气流与过滤器；每年测试传输时间。'], ['Adjust thresholds after commissioning to the room background.', '调试后按房间背景值调整阈值。'], ['Keep sampling holes clear of new obstructions.', '采样孔不得被新增物遮挡。']],
-      basis: function (c) { return ['≈ ' + c.R.fs.asd + ' aspirating detectors', '约' + c.R.fs.asd + '台吸气式探测器']; }, calc: 'asd', ill: function () { return IV.vesda(); } },
-    agent: { eq: 'FP-03', more: ['FP-04', 'FP-09'],
-      how: ['Clean agents (FK-5-1-12 or HFC-227ea) flood a sealed room to a design concentration that stops combustion within ≈ 10 s of discharge and leave no residue on IT equipment. The room must be tight enough to hold the concentration for ≥ 10 minutes, proven by a door-fan test.',
-        '洁净气体（全氟己酮或七氟丙烷）在约10 s内喷放并充满密闭房间至设计浓度，抑制燃烧且不在IT设备上留下残留。房间须足够密闭以保持浓度≥10分钟，并经门风扇测试验证。'],
-      om: [['Weigh cylinders (or check level) every 6 months.', '每6个月称重钢瓶（或检查液位）。'], ['Door-fan integrity test after any room alteration.', '房间改动后进行门风扇密闭性测试。'], ['Abort and manual-release stations clearly labelled; staff trained.', '紧急中止及手动释放按钮清晰标识，人员受训。']],
-      basis: function (c) { var f = c.R.fs; return f.gasZones ? [f.gasZones + ' gas zones | ≈ ' + F(f.agentKg) + ' kg HFC-227ea equivalent', f.gasZones + '个气体防区 | 约' + F(f.agentKg) + ' kg（七氟丙烷当量）'] : ['Large halls: pre-action sprinklers; clean agent in MMR, electrical and battery rooms.', '大型机房：预作用喷淋；运营商交汇间、电气室及电池室采用洁净气体。']; }, calc: 'agent', ill: function () { return IV.agent(); } },
-    preact: { eq: 'FP-05', more: ['FP-06'],
-      how: ['Pipes stay dry until two independent events occur — a detector alarm and a sprinkler head opening — so an accidentally damaged head does not flood the data hall. Common in large halls where gas suppression is impractical.', '管网平时为干式，只有两个独立事件同时发生——探测器报警且喷头开启——才放水，意外损坏的喷头不会淹没机房。常用于不宜采用气体灭火的大型机房。'],
-      om: [['Trip test the valves every year; supervise the air pressure.', '每年做阀门跳闸试验；监控管网气压。'], ['Check head clearances above new containment and trays.', '检查新增通道封闭及桥架上方的喷头净空。'], ['Drain low points to avoid corrosion.', '排放低点积水，防止腐蚀。']] },
-    fap: { eq: 'FP-01', more: ['FP-09'],
-      how: ['The addressable fire alarm panel collects every detector, manual call point and suppression status, runs the cause-and-effect matrix (release gas, close dampers, stop air handlers, call the fire brigade) and reports to the BMS and the NOC.', '可寻址火灾报警控制器汇集所有探测器、手动报警按钮及灭火状态，执行联动矩阵（释放气体、关闭风阀、停空调机组、通知消防队），并上报BMS及NOC。'],
-      om: [['Test every device once a year (rolling programme).', '每年测试全部设备（滚动计划）。'], ['Keep the cause-and-effect matrix under change control.', '联动矩阵纳入变更管理。'], ['Joint drills with the local fire brigade (Damkar).', '与当地消防队（Damkar）联合演练。']] },
-    liion: { eq: 'FP-08', more: ['EL-10', 'EL-23'],
-      how: ['Lithium-ion rooms add off-gas detection that senses electrolyte vapour at the very start of thermal runaway, triggering battery isolation, ventilation and alarms before smoke appears. Separation and suppression follow NFPA 855 and the UL 9540A test results.', '锂电池室增设逸出气体探测，在热失控初期感知电解液蒸汽，于冒烟前触发电池隔离、通风及报警。防火间距与灭火按NFPA 855及UL 9540A测试结果确定。'],
-      om: [['Calibrate off-gas sensors per the manufacturer (often yearly).', '按厂家要求校准逸出气体传感器（通常每年）。'], ['Keep exhaust fans on emergency power.', '排风机接应急电源。'], ['Coordinate the battery management system trips with the fire panel.', '电池管理系统脱扣与火灾报警控制器联动。']] },
-    firepump: { eq: 'FP-06', more: ['FP-05'],
-      how: ['Electric and diesel fire pumps draw from a dedicated fire-water tank to feed hydrants, hose reels and sprinklers at the required pressure, independent of the utility water supply.', '电动及柴油消防泵从专用消防水池取水，以所需压力向消火栓、软管卷盘及喷淋系统供水，不依赖市政供水。'],
-      om: [['Weekly churn test; annual flow test.', '每周空转试验；每年流量试验。'], ['Keep the diesel fire pump fuel and batteries ready.', '保持柴油消防泵燃油及蓄电池就绪。'], ['Check tank level alarms and refill sources.', '检查水池液位报警及补水水源。']] },
+    vesda: { eq: 'FP-02', more: ['FP-01','FP-10'],
+      how: ['An aspirator draws air through sampling holes into a smoke detector. Dilution and transport affect the response. The approved matrix distinguishes an early alert from a fire alarm or a release condition.','吸气装置经采样孔将空气送至感烟探测器。稀释和传输会影响响应。按批准的矩阵区分预警、火警与释放条件。'],
+      om: [['Test airflow faults, filters, thresholds and response at remote points. Repeat checks after containment or ventilation changes.','测试流量故障、过滤器、阈值及最远点响应。封闭通道或通风改变后复测。']],
+      basis: function (c) { return ['Budget allowance of ≈ ' + c.R.fs.asd + ' ASD units', '预算估算约' + c.R.fs.asd + '台吸气式探测器']; }, calc: 'asd', ill: function () { return IV.vesda(); } },
+    agent: { eq: 'FP-03', more: ['FP-04','FP-09','FP-10','FP-11'],
+      how: ['A separate release panel checks confirmed inputs, zone interlocks and warning before a bank feeds nozzles in one enclosure. Check egress, leakage, pressure relief and sound exposure. Required water protection remains in the study.','独立释放控制器校验确认信号、分区联锁和警报，再由瓶组向单个防护区喷嘴供气。核查疏散、泄漏、泄压和声学暴露。方案保留所需水灭火保护。'],
+      om: [['Review agent availability, storage condition, local environmental restrictions and service intervals.','核查灭火剂供应、储存状态、当地环保限制和维护周期。'],['Verify room integrity after alterations and simulate interlocks with discharge safely isolated by qualified personnel.','改造后复核密闭性，由专业人员安全隔离喷放后模拟联动。']],
+      basis: function (c) { var f=c.R.fs; return f.gasZones ? [f.gasZones+' hall zone allowances • ≈ '+F(f.agentKg)+' kg HFC-227ea for budgeting',f.gasZones+'个机房分区估值 • 约'+F(f.agentKg)+' kg 七氟丙烷，仅供预算'] : ['No hall agent budget. Assess MMR and electrical rooms individually.','未计机房气体预算。互联室及电气房逐间评估。']; }, calc:'agent', ill:function(){return IV.agent();} },
+    preact: { eq: 'FP-05', more: ['FP-06','FP-12'],
+      how: ['The dry branch is supervised. In this example detection and falling air pressure together admit water. A heat-operated sprinkler releases water locally. Either input alone leaves the valve shut.','干式支管受气压监视。示例中探测信号与管网低气压共同使阀组进水，受热开启的喷头局部喷水。仅任一输入均不开阀。'],
+      om: [['Verify pressure supervision, alarms, trip and water delivery under the approved test plan.','按批准的试验计划验证气压监视、报警、跳阀及供水。'],['Review low points, drainage and head obstructions after changes.','改造后核查低点、排水与喷头遮挡。']] },
+    fap: { eq: 'FP-01', more: ['FP-10','FP-11','FP-09','FP-12'],
+      how: ['A manual alarm by an exit reaches the addressable panel and notification circuits. A separate releasing function checks suppression conditions. The indoor fire control room displays alarm, supervisory and fault events. The NOC receives status.','出口手报向可寻址控制器和警报回路传递信号。独立控制逻辑检查灭火条件。室内消防控制室显示火警、监管和故障，运行中心接收状态。'],
+      om: [['Verify accessible call points, audible and visual warnings, fault isolation and battery capacity.','核对手报可达性、声光警报、故障隔离及备用电池容量。'],['Test the approved input and output matrix. Coordinate drills with Damkar.','测试批准的输入输出矩阵，与当地消防部门联合演练。']] },
+    liion: { eq: 'FP-08', more: ['EL-10','EL-23'],
+      how: ['Battery failure can release flammable or toxic gases. Warning time varies. Evaluate detection, separation, cooling, isolation, ventilation and explosion control together against the installed configuration.','电池失效可能释放易燃有毒气体，预警时间不固定。根据实际安装联合评估探测、分隔、冷却、隔离、通风和防爆措施。'],
+      om: [['Check sensor calibration, alarms and battery management interfaces against the safety analysis and emergency plan.','根据安全分析及预案核对传感器校准、报警与电池管理接口。']] },
+    firepump: { eq: 'FP-06', more: ['FP-05','FP-12'],
+      how: ['Stored water reaches the duty pump through the suction header. The discharge main feeds yard hydrants, wet risers and separate sprinkler valves. A jockey pump maintains pressure under small losses.','水池经吸水总管向主泵供水。出水干管连接室外消火栓、湿式立管及独立喷淋阀组。稳压泵补偿微小损失。'],
+      om: [['Verify tank level, refill, driver supplies, pressure controls, valves, alarms and flow tests against the approved maintenance plan.','按批准的维护计划核实液位、补水、驱动能源、压力控制、阀门、警报及流量试验。']], calc:'yardWater' },
     dcim: { eq: 'MC-03', more: ['MC-01', 'MC-02', 'MC-04', 'MC-06'],
       how: ['Data center infrastructure management (DCIM) combines asset, space, power and cooling data to show capacity per room, row and rack, model changes before they are made and report the ISO/IEC 30134 KPIs and service-level performance.', '数据中心基础设施管理（DCIM）整合资产、空间、电力与制冷数据，按机房、列、机柜显示容量，在变更前进行模拟，并报告ISO/IEC 30134性能指标及服务水平表现。'],
       om: [['Keep the asset database audited (quarterly walk-downs).', '定期审核资产数据库（每季度现场核对）。'], ['Integrate BMS and EPMS through open protocols (BACnet, Modbus, SNMP).', '通过开放协议（BACnet、Modbus、SNMP）集成BMS与EPMS。'], ['Use capacity reports before accepting new customers.', '接纳新客户前先查看容量报告。']],
@@ -447,12 +445,11 @@
           '<div><h3>' + L.te(['Project lifecycle', '项目生命周期']) + '</h3><ul class="tc-chain" style="gap:10px 24px">' + DB.lifecycle.map(function (x) { return '<li>' + L.te([x.en, x.zh]) + '</li>'; }).join('') + '</ul></div></div>';
       },
       om: [['Two people for any switching on live systems; written MOP signed off beforehand.', '带电系统任何操作需两人在场，事先签署书面MOP。'], ['Quarterly emergency drills; annual load-bank and IST-style tests.', '每季度应急演练；每年负载箱及IST式测试。'], ['Track availability, incidents and near misses; learn from each.', '跟踪可用性、事件及未遂事件，并总结改进。']] },
-    firezone: { eq: 'FP-01', more: ['FP-02', 'FP-03', 'FP-05', 'FP-08'], name: ['Fire detection & suppression', '火灾探测与灭火'],
-      func: ['Detects a fire at the earliest stage and suppresses it without damaging IT equipment, while protecting people.', '在最早期探测火情，在不损坏IT设备的前提下灭火，同时保障人员安全。'],
-      how: ['Aspirating smoke detection senses overheating long before flames; clean-agent gas floods smaller rooms, pre-action sprinklers protect large halls, and lithium-ion rooms add off-gas detection. The fire alarm panel runs the cause-and-effect matrix.',
-        '吸气式感烟探测在明火出现前很久即可感知过热；较小房间采用洁净气体全淹没，大型机房采用预作用喷淋，锂电池室增设逸出气体探测。火灾报警控制器执行联动矩阵。'],
-      basis: function (c) { return [t(c.R.fs.suppression), t(c.R.fs.suppression)]; },
-      om: [['Rolling annual test of all devices; cylinder weighing every 6 months.', '全部设备每年滚动测试；钢瓶每6个月称重。'], ['Door-fan tests after room changes.', '房间改动后进行门风扇测试。'], ['Drills with the local fire brigade.', '与当地消防队联合演练。']], calc: 'agent' },
+    firezone: { eq:'FP-01', more:['FP-02','FP-03','FP-04','FP-05','FP-06','FP-08','FP-09','FP-10','FP-11','FP-12'], name:['Fire detection & suppression','火灾探测与灭火'],
+      func:['Protect occupants and limit damage through separation, escape, detection and suppression.','通过分隔、疏散、探测及灭火保障人员安全、控制损失。'],
+      how:['Addressable alarms, manual call points and notifications report to an indoor fire control room. Hydrants, standpipes and sprinklers have separate demand cases. Assess supplemental agent by enclosure, and battery hazards by chemistry.','可寻址报警、手动报警及警报状态送至室内消防控制室。消火栓、立管、喷淋分别校核用水工况。按防护区评估补充气体，按电池类型评估危险。'],
+      basis:function(c){return c.R.fs.suppression;},
+      om:[['Test both independent faults and integrated responses against the approved matrix. Check changes to compartments, escape routes and containment.','按批准矩阵测试单项故障与综合响应。复核防火分区、疏散路线及封闭通道变化。']] },
     monzone: { eq: 'MC-03', more: ['MC-01', 'MC-02', 'MC-04', 'MC-05', 'MC-06'], name: ['Monitoring & control', '监控与管理'],
       func: ['BMS, EPMS and DCIM give operators real-time visibility and control of power, cooling, environment and capacity.', 'BMS、EPMS与DCIM使运维人员实时掌握并控制电力、制冷、环境与容量。'],
       how: ['The building management system (BMS) runs the mechanical plant, the electrical power monitoring system (EPMS) watches the power chain, and DCIM ties assets, space and capacity together; alarms converge in the 24/7 NOC.',
@@ -619,20 +616,20 @@
           [['Footprint', '占地面积'], F(gfa) + ' ÷ ' + F(v.fl), F(fp) + ' m²'], [['Land from coverage only', '仅按建筑密度所需用地'], F(fp) + ' ÷ ' + F(v.kdb) + ' %', F(site) + ' m²'],
           [['Engine estimate incl. yards & substation', '引擎估算（含室外场地及变电站）'], ['basis', '基准'], F(c.R.sp.siteNeed / 1e4, 2) + ' ha']];
       } },
-    agent: { i: [['v', ['Protected volume', '保护容积'], 'm³', 50, 20000, 10, function (c) { return Math.round(Math.min(800, c.R.sp.ws / Math.max(1, c.R.fs.gasZones || 1)) * 4.5); }],
-      ['ag', ['Agent: 1 = HFC-227ea, 2 = FK-5-1-12', '灭火剂：1 = 七氟丙烷，2 = 全氟己酮'], '', 1, 2, 1, function () { return 1; }], ['cc', ['Design concentration', '设计浓度'], '%', 3, 10, .1, function () { return 7.5; }], ['tt', ['Minimum room temperature', '最低室温'], '°C', 10, 30, 1, function () { return 20; }]],
-      f: function (v) {
-        var hfc = Math.round(v.ag) !== 2, S = hfc ? 0.1269 + 0.000513 * v.tt : 0.0664 + 0.000274 * v.tt, W = v.v / S * v.cc / (100 - v.cc);
-        return [[['Specific vapour volume S', '比容S'], hfc ? '0.1269 + 0.000513 × ' + F(v.tt) : '0.0664 + 0.000274 × ' + F(v.tt), F(S, 4) + ' m³/kg'],
-          [['Agent quantity', '灭火剂用量'], F(v.v) + ' ÷ ' + F(S, 4) + ' × ' + F(v.cc, 1) + ' ÷ (100 − ' + F(v.cc, 1) + ')', F(W) + ' kg'],
-          [['Flooding factor', '充装系数'], F(W) + ' ÷ ' + F(v.v), F(W / v.v, 3) + ' kg/m³'], [['Discharge time (NFPA 2001)', '喷放时间（NFPA 2001）'], hfc ? 'HFC-227ea' : 'FK-5-1-12', '≤ 10 s']];
+    // The single clean agent calculator is defined in tc-calc.js.
+    asd: { i: [['ws',['White space','白区面积'],'m²',1,5000000,1,function(c){return Math.ceil(c.R.sp.ws);}],['m2',['Hall budget divisor','机房预算折算面积'],'m²',500,2000,50,function(){return K.ASD_M2;}],
+      ['pl',['Electrical and mechanical rooms','电气及暖通机房'],'m²',0,5000000,1,function(c){return Math.ceil(c.R.sp.elecRoom+c.R.sp.mechRoom);}]],
+      f:function(v){
+        var a=Math.ceil(v.ws/v.m2),b=Math.ceil(v.pl/DB.fire.plantArea);
+        return [[['Hall allowance','机房估值'],'⌈'+F(v.ws)+' ÷ '+F(v.m2)+'⌉',F(a)],[['Plant allowance','设备房估值'],'⌈'+F(v.pl)+' ÷ '+F(DB.fire.plantArea)+'⌉',F(b)],
+          [['Budget total','预算合计'],F(a)+' + '+F(b),F(a+b)],[['Sampling layout','采样布置'],['Airflow, hole balance and transport','气流、孔流量平衡与传输'],['Model and test separately','另行建模、测试']]];
       } },
-    asd: { i: [['ws', ['White space', '白区面积'], 'm²', 100, 500000, 50, function (c) { return Math.round(c.R.sp.ws); }], ['m2', ['Area per detector', '单台覆盖面积'], 'm²', 500, 2000, 50, function () { return K.ASD_M2; }],
-      ['pl', ['Electrical & mechanical rooms', '电气及暖通机房'], 'm²', 0, 500000, 50, function (c) { return Math.round(c.R.sp.elecRoom + c.R.sp.mechRoom); }]],
-      f: function (v) {
-        var a = Math.ceil(v.ws / v.m2), b = Math.ceil(v.pl / 2000);
-        return [[['Detectors for the white space', '白区探测器'], '⌈' + F(v.ws) + ' ÷ ' + F(v.m2) + '⌉', F(a)], [['Detectors for plant rooms (2,000 m² each)', '设备房探测器（每台2,000 m²）'], '⌈' + F(v.pl) + ' ÷ 2,000⌉', F(b)],
-          [['Total aspirating detectors', '吸气式探测器合计'], F(a) + ' + ' + F(b), F(a + b)], [['Maximum transport time', '最大传输时间'], 'EN 54-20 / NFPA 72', '≤ 120 s']];
+    yardWater:{i:[['q',['Yard flow example','室外流量示例'],'L/s',1,500,1,function(){return DB.fire.yard.flow;}],['minutes',['Duration','持续时间'],'min',1,480,1,function(){return DB.fire.yard.minutes;}]],
+      f:function(v){
+        var y=DB.fire.yard;
+        return [[['Permen PU 26/2008 §2.3.5.4','公共工程部令26/2008 第2.3.5.4条'],y.flow+' L/s • '+y.bar+' bar • '+y.minutes+' min',F(y.volume,1)+' m³'],
+          [['Selected delivery','所选工况供水量'],F(v.q)+' × '+F(v.minutes)+' × 60 ÷ 1,000',F(DB.fire.delivered(v.q,v.minutes),2)+' m³'],
+          [['Yard circuit only','仅室外消火栓回路'],['Concurrent flows, storage, refill and pressure','同时用水、储量、补水与压力'],['Requires hydraulic design','须另作水力设计']]];
       } },
     cctv: { i: [['n', ['Cameras', '摄像机数量'], '', 10, 20000, 1, function (c) { return c.R.fs.cams; }], ['mb', ['Bit rate per camera', '单路码率'], 'Mbps', 1, 16, .5, function () { return 4; }],
       ['d', ['Retention', '保存天数'], ['days', '天'], 30, 365, 1, function () { return 90; }]],
@@ -708,7 +705,7 @@
       o += '<path d="M40 70V150" stroke="#E5534B" stroke-width="5"/>' + L.vesda(10, 150, 64, 86);
       var lv = [[['Alert', '警告'], .05, '#16A34A'], [['Action', '行动'], .1, '#E39B1B'], [['Fire 1', '火警1'], .2, '#E5534B'], [['Fire 2', '火警2'], .5, '#8E1F1A']];
       lv.forEach(function (l, j) { var y = 120 + j * 30; o += L.R(130, y, 60 + j * 70, 20, l[2], ' rx="5"') + L.text(140, y + 14, l[0], 'tc-lw') + L.text(200 + j * 70, y + 14, '≈ ' + l[1] + ' %obs/m', 'tc-ls', ' style="font-weight:700"'); });
-      o += L.text(270, 104, ['sampling holes | transport time ≤ 120 s', '采样孔 | 传输时间≤120 s'], 'tc-ls', ' text-anchor="middle"');
+      o += L.text(270, 104, ['sampling ports • verify transport time', '采样孔 • 校核传输时间'], 'tc-ls', ' text-anchor="middle"');
       return L.illSvg(o, '0 0 530 252');
     },
     agent: function () {
@@ -717,7 +714,7 @@
       o += '<path d="M150 66H510" stroke="#C93A33" stroke-width="4"/>';
       [240, 330, 420].forEach(function (x) { o += '<path d="M' + x + ' 66v8" stroke="#C93A33" stroke-width="4"/>' + L.bubbles(x - 30, 76, 60, 40, 5, x, '#E5534B', .35, true, 3, 6); });
       o += L.gasCyl(20, 130, 4, 'tcRed') + '<path d="M50 118V66H150" stroke="#C93A33" stroke-width="4" fill="none"/>';
-      o += L.text(330, 246, ['design concentration held ≥ 10 min | door-fan test', '设计浓度保持≥10 min | 门风扇测试'], 'tc-ls', ' text-anchor="middle"');
+      o += L.text(330, 246, ['check leakage • retention • pressure relief', '核查泄漏 • 保持 • 泄压'], 'tc-ls', ' text-anchor="middle"');
       return L.illSvg(o, '0 0 530 256');
     },
     twoN: function () {
@@ -820,8 +817,8 @@
       formula: ['I = P ÷ (√3 × ' + K.BW_V + ' kV × ' + K.BW_F + ')', 'I = P ÷ (√3 × ' + K.BW_V + ' kV × ' + K.BW_F + ')'],
       ex: function (c) { var el = c.R.el; return ['This basis: ' + F(c.R.cap.itKW / el.rows) + ' kW per row → <b>' + el.bwA + ' A</b> busway, A + B per row; standard racks ' + el.rStd[0] + '.', '本基准：每排' + F(c.R.cap.itKW / el.rows) + ' kW → <b>' + el.bwA + ' A</b>母线，每排A+B；标准机柜' + el.rStd[1] + '。']; } },
     bess: { title: ['Battery energy storage (BESS)', '电池储能系统（BESS）'],
-      body: ['AI training clusters can swing tens of megawatts within seconds as jobs synchronise. A BESS of typically 10–25 % of the IT power for 1–2 h absorbs the swings, shaves PLN peak demand and firms solar. LFP containers of ≈ 3.5–5 MWh are tested to UL 9540A and spaced according to NFPA 855.',
-        'AI训练集群在任务同步时可在数秒内波动数十兆瓦。通常按IT功率10–25%、时长1–2 h配置的储能可吸收波动、削减PLN峰值需量并稳定光伏。约3.5–5 MWh的LFP集装箱经UL 9540A测试，并按NFPA 855布置间距。'],
+      body: ['AI training clusters can swing tens of megawatts within seconds as jobs synchronise. A BESS of typically 10–25 % of the IT power for 1–2 h absorbs the swings, shaves PLN peak demand and firms solar. Review matching UL 9540A test data, applicable installation provisions and separation for the selected equipment.',
+        'AI训练集群在任务同步时可在数秒内波动数十兆瓦。通常按IT功率10–25%、时长1–2 h配置的储能可吸收波动、削减PLN峰值需量并稳定光伏。核对所选设备对应的UL 9540A试验资料、适用安装规定及间距。'],
       formula: ['MWh = MW × hours | containers = ⌈MWh ÷ ' + K.BESS_MWH_BOX + '⌉', 'MWh = MW × 小时 | 集装箱 = ⌈MWh ÷ ' + K.BESS_MWH_BOX + '⌉'],
       ex: function (c) { var b = c.R.el.bess; return b ? ['This basis: <b>' + F(b.mw, 1) + ' MW / ' + F(b.mwh, 1) + ' MWh</b> in ' + b.containers + ' containers, ≈ ' + usd(b.capex) + '. Basis of the proposal: ' + t(c.x.why.bessOn), '本基准：<b>' + F(b.mw, 1) + ' MW / ' + F(b.mwh, 1) + ' MWh</b>，' + b.containers + '个集装箱，约' + usd(b.capex) + '。建议依据：' + t(c.x.why.bessOn)] : ['No BESS is proposed for this basis: ' + t(c.x.why.bessOn), '本基准未建议储能：' + t(c.x.why.bessOn)]; } },
     /* Rev. 19: cooling efficiency (COP, kW/RT, IPLV, plant metrics) and instrumentation — data in DCDB.coolEq (kb-core.js) */
@@ -959,16 +956,14 @@
         '集成AI机柜在约0.6–0.7 m²上施加1.3–1.5 t，即机柜下方超过20 kN/m²。结构设计将其分摊到机柜及通道，并计入冷却液、母线及桥架；评估引擎对1.3 t或40 kW以上机柜将设计活荷载提高至25 kN/m²。'],
       formula: ['p = m × g ÷ area', 'p = m × g ÷ 面积'],
       ex: function (c) { var sp = c.R.sp; return ['This basis: heaviest rack ≈ ' + F(sp.heavyRack) + ' kg → design floor load <b>≥ ' + sp.floorLoad + ' kN/m²</b>; clear height ' + sp.clearH + '.', '本基准：最重机柜约' + F(sp.heavyRack) + ' kg → 楼面设计荷载<b>≥' + sp.floorLoad + ' kN/m²</b>；净高' + sp.clearHzh + '。']; } },
-    agent: { title: ['Clean-agent quantity', '洁净气体用量'],
-      body: ['NFPA 2001 sizes halocarbon agents from the protected volume, the design concentration and the agent’s specific vapour volume at the lowest room temperature. The room must hold the concentration for at least 10 minutes, so openings are sealed and proven by a door-fan test.',
-        'NFPA 2001根据保护容积、设计浓度及最低室温下灭火剂比容计算卤代烷灭火剂用量。房间须保持浓度至少10分钟，因此需封堵开口并经门风扇测试验证。'],
-      formula: ['W (kg) = V ÷ S × C ÷ (100 − C)\nHFC-227ea: S = 0.1269 + 0.000513 × T\nFK-5-1-12: S = 0.0664 + 0.000274 × T', 'W（kg）= V ÷ S × C ÷ (100 − C)\n七氟丙烷：S = 0.1269 + 0.000513 × T\n全氟己酮：S = 0.0664 + 0.000274 × T'],
-      ex: function (c) { var f = c.R.fs; return f.gasZones ? ['This basis: ' + f.gasZones + ' zones, ' + F(f.vol) + ' m³ → ≈ <b>' + F(f.agentKg) + ' kg</b> (' + K.AGENT_KG_M3 + ' kg/m³, HFC-227ea ≈ 7.5 % at 20 °C).', '本基准：' + f.gasZones + '个防区、' + F(f.vol) + ' m³ → 约<b>' + F(f.agentKg) + ' kg</b>（' + K.AGENT_KG_M3 + ' kg/m³，七氟丙烷约7.5%、20 °C）。'] : ['This basis uses pre-action sprinklers in the halls; gas protects MMR, electrical and battery rooms.', '本基准机房采用预作用喷淋；运营商交汇间、电气及电池室采用气体灭火。']; },
+    agent: { title: ['Clean-agent mass sensitivity', '洁净气体质量试算'],
+      body: ['Compare trial values for one enclosure using the linked Honeywell manuals. Obtain the concentration from hazard-specific tests and a listed design. Confirm net volume, temperature, altitude, enclosure strength, retention, exposure, alarms, egress and safe re-entry independently.','按链接的霍尼韦尔手册比较单个防护区的试算值。采用针对危险的试验及认证设计确定浓度。分别校核净容积、温度、海拔、围护强度、保持、暴露、报警、疏散及安全再进入。'],
+      formula: ['W (kg) = V ÷ S × C ÷ (100 − C)\nHFC-227ea • S = 0.1269 + 0.0005 × T\nFK-5-1-12 • S = 0.0664 + 0.000274 × T','W（kg）= V ÷ S × C ÷ (100 − C)\n七氟丙烷 • S = 0.1269 + 0.0005 × T\n全氟己酮 • S = 0.0664 + 0.000274 × T'],
+      ex: function(c){var f=c.R.fs;return f.gasZones ? ['Total hall budget ≈ '+F(f.agentKg)+' kg. Uses 0.592 kg/m³ for a 7.5% HFC-227ea example at 20 °C. Check each room separately.','机房总预算约'+F(f.agentKg)+' kg。20 °C下七氟丙烷7.5%示例按0.592 kg/m³估算。须逐间核实。'] : ['No hall agent budget. The calculator is an independent example.','机房预算不计气体。计算器为独立示例。'];},
       visual: function () { return IV.agent(); } },
-    asd: { title: ['Very early smoke detection', '极早期烟雾探测'],
-      body: ['Aspirating detection (EN 54-20 class A) samples the air through holes in pipes, each hole acting as a very sensitive point detector. Thresholds step from alert to fire 2, and the transport time from the furthest hole must not exceed 120 s. The early warning lets staff find an overheating component before any suppression is needed.',
-        '吸气式探测（EN 54-20 A级）通过管道采样孔取样，每个孔相当于一个高灵敏度点型探测器。阈值由警告逐级升至火警2，最远采样孔传输时间不得超过120 s。早期预警使人员在需要灭火前找到过热部件。'],
-      ex: function (c) { return ['This basis: ≈ <b>' + c.R.fs.asd + ' detectors</b> for ' + F(c.R.sp.ws) + ' m² of white space and the plant rooms.', '本基准：约<b>' + c.R.fs.asd + '台探测器</b>，覆盖' + F(c.R.sp.ws) + ' m²白区及设备房。']; },
+    asd: { title: ['Aspirating smoke detection', '吸气式感烟探测'],
+      body: ['Aspirators sample return paths, ceiling zones or voids as required. Area alone cannot determine sampling hole quantity. Model network balance, sensitivity and transport time, then test under representative airflow conditions.','按需在回风路径、顶棚或夹层采样。面积无法单独确定采样孔数。模拟管网平衡、灵敏度和传输时间，再按代表性气流测试。'],
+      ex: function (c) { return ['This study allows ≈ <b>' + c.R.fs.asd + ' detectors</b> for budgeting.','本方案预算估算约<b>' + c.R.fs.asd + '台探测器</b>。']; },
       visual: function () { return IV.vesda(); } },
     cctv: { title: ['Video recording & retention', '视频录像与保存'],
       body: ['Recording storage grows with cameras × bit rate × days. H.265 4-megapixel cameras average ≈ 2–6 Mbps; colocation customers often require ≥ 90 days of retention, and RAID plus headroom adds ≈ 25 %.',
@@ -986,8 +981,7 @@
       formula: ['BMS points ≈ 400 + 450 × MW\nEPMS meters ≈ 20 + 12 × TX + 4 × UPS + 2 × busways', 'BMS点位 ≈ 400 + 450 × MW\nEPMS电表 ≈ 20 + 12 × 变压器 + 4 × UPS + 2 × 母线'],
       ex: function (c) { return ['This basis: ≈ <b>' + F(c.R.fs.bmsPts) + ' BMS points</b> and ≈ <b>' + F(c.R.fs.meters) + ' meters</b>.', '本基准：约<b>' + F(c.R.fs.bmsPts) + '个BMS点位</b>及约<b>' + F(c.R.fs.meters) + '块电表</b>。']; } },
     liion: { title: ['Lithium-ion fire safety', '锂电池消防安全'], calc: false,
-      body: ['Thermal runaway starts with electrolyte off-gassing minutes before smoke or flame. Detecting the off-gas lets the battery management system isolate the string and ventilation remove flammable gas. NFPA 855 sets spacing, room limits and deflagration control; UL 9540A tests show how far a fire propagates.',
-        '热失控在冒烟或起火前数分钟以电解液逸出气体开始。探测逸出气体可使电池管理系统隔离电池组，并由通风排除可燃气体。NFPA 855规定间距、房间限制及爆燃控制；UL 9540A测试显示火势传播范围。'],
+      body: ['Cell failure can release flammable and toxic gases. Detection may provide warning, but the sequence and lead time vary. Review containment, propagation, cooling, gas accumulation, explosion hazards and emergency response. UL 9540A provides test evidence for specific configurations.','电芯失效可能产生易燃有毒气体。探测可能预警，但顺序与提前量并不固定。须评估分隔、蔓延、冷却、气体积聚、爆炸和应急措施。UL 9540A仅提供特定配置试验依据。'],
       ex: function (c) { return ['This basis: ' + F(c.R.el.battKWh) + ' kWh UPS batteries (' + t(bat(c)) + ')' + (c.R.el.bess ? ' and ' + F(c.R.el.bess.mwh, 1) + ' MWh BESS.' : '.'), '本基准：UPS电池' + F(c.R.el.battKWh) + ' kWh（' + bat(c)[1] + '）' + (c.R.el.bess ? '及储能' + F(c.R.el.bess.mwh, 1) + ' MWh。' : '。')]; } },
     gimp: { title: ['PLN Grid Impact Study', 'PLN电网影响研究'],
       body: ['Before PLN energises a large customer, the Grid Code (Permen ESDM 20/2020, Connection Code CC 5.1) requires connection studies: a feasibility (grid impact) study prepared by the consumer and a connection evaluation by PLN. They check steady-state power flow (N-0 / N-1), short circuit, frequency, transient and small-signal stability, power quality and dispatching, for peak and light load in wet and dry seasons, and the consumer presents the results to the PLN planner and system operator. A data center is a large power-electronic load: UPS rectifiers and drives inject harmonics, AI training swings tens of megawatts within seconds, and during a grid fault every UPS may transfer to battery at once — NERC reported ≈ 1,500 MW of data-center load dropping in one 2024 event.',

@@ -91,8 +91,7 @@
     tes: ['Storage covers the chiller restart: 5 min below Tier III, 10 min Tier III, 15 min Tier IV (continuous cooling required by the Uptime Tier IV standard).', '蓄冷覆盖冷机重启时间：Tier III以下5 min，Tier III 10 min，Tier IV 15 min（Uptime Tier IV要求连续制冷）。'],
     heat: ['Heat at the cooling towers = IT load × chilled-water share of the heat × ' + K.REJ + ' (compressor work added to the heat removed).', '冷却塔散热量=IT负载×冷冻水承担的热量比例×' + K.REJ + '（计入压缩机功耗）。'],
     cdu: ['CDU frame: ≈ 800 kW units for smaller liquid loads, ≈ 1,500 kW units from 3 MW of liquid heat; standby 1 per ' + K.CDU_N_PER_R + ' duty (N+1 groups).', 'CDU机型：液冷热量较小时约800 kW，3 MW以上采用约1,500 kW；每' + K.CDU_N_PER_R + '台工作配1台备用（N+1分组）。'],
-    vol: ['Protected volume = room area × height including raised-floor and ceiling voids (NFPA 2001 / ISO 14520 total flooding).', '保护容积=房间面积×高度（含架空地板及吊顶空间）（NFPA 2001/ISO 14520全淹没）。'],
-    cc: ['NFPA 2001 / ISO 14520: minimum design concentration = extinguishing concentration × 1.2 (Class A) or × 1.35 (Class C, energised electrical); HFC-227ea ≈ 5.8 %, FK-5-1-12 ≈ 3.5 %.', 'NFPA 2001/ISO 14520：最小设计浓度=灭火浓度×1.2（A类）或×1.35（C类，带电电气）；七氟丙烷约5.8%，全氟己酮约3.5%。'],
+    vol: ['Area × height estimates gross volume. Enter the verified net protected volume if known.', '面积×高度估算毛容积。已知时请填核实的防护净容积。'],
     mb: ['Typical bit rate at 25 fps, medium scene activity (IEC 62676-4 planning): 1080p 4 / 2 Mbps, 4 MP 6 / 3 Mbps, 4K 12 / 6 Mbps for H.264 / H.265.', '25 fps、中等场景活动下的典型码率（IEC 62676-4规划）：H.264/H.265分别为1080p 4/2 Mbps、4 MP 6/3 Mbps、4K 12/6 Mbps。'],
     scale: ['Scaled with the IT load from the design basis (same topology and Tier).', '按IT负载由设计基准等比例换算（拓扑及等级相同）。'],
     floor: ['Design live load rule (SNI 1727:2020 with data-centre practice): 25 kN/m² for racks ≥ 1,300 kg, 20 kN/m² for ≥ 1,000 kg, otherwise 15 kN/m².', '设计活荷载规则（SNI 1727:2020及数据中心惯例）：机柜≥1,300 kg取25 kN/m²，≥1,000 kg取20 kN/m²，其余15 kN/m²。']
@@ -442,26 +441,21 @@
       i: OLD.space.i.concat([['rf', ['Raised floor', '架空地板'], '', 0, 1, 1, function (c) { return c.R.sp.raised ? 1 : 0; }, [[1, ['Yes', '是']], [0, ['No (slab + overhead services)', '否（结构楼板+上走线）']]]]]),
       b: { racks: { k: 'racks' }, fl: { k: 'floors' }, kdb: { k: 'kdb' }, rf: { k: 'raised', map: [[1, 'YES'], [0, 'NO']] } },
       f: function (v, c) { var rows = OLD.space.f(v, c); rows.push([['Clear height', '净高'], Math.round(v.rf) ? ['raised floor', '架空地板'] : ['slab floor', '结构楼板'], [c.R.sp.clearH, c.R.sp.clearHzh]]); return rows; } }),
-    agent: { i: [['a', ['Room area', '房间面积'], 'm²', 10, 2000, 1, function (c) { return Math.round(Math.min(800, c.R.sp.ws / Math.max(1, c.R.fs.gasZones || 1))); }], ['ht', ['Height incl. floor & ceiling voids', '高度（含地板及吊顶空间）'], 'm', 2.5, 8, .1, function () { return 4.5; }],
-      ['v', ['Protected volume', '保护容积'], 'm³', 25, 20000, .1, function (c) { return Math.round(Math.min(800, c.R.sp.ws / Math.max(1, c.R.fs.gasZones || 1))) * 4.5; }],
+    agent: { i: [['a', ['Single enclosure area', '单个防护区面积'], 'm²', 1, 2000, 1, function (c) { return Math.max(1, Math.round(Math.min(DB.fire.zoneArea, c.R.sp.ws / Math.max(1, c.R.fs.gasZones)))); }], ['ht', ['Height incl. protected voids', '高度（含受保护夹层）'], 'm', 2.5, 8, .1, function () { return DB.fire.studyHeight; }],
+      ['v', ['Protected volume estimate', '保护容积估算'], 'm³', 1, 20000, .1, function (c) { return Math.max(1, Math.round(Math.min(DB.fire.zoneArea, c.R.sp.ws / Math.max(1, c.R.fs.gasZones)))) * DB.fire.studyHeight; }],
       ['ag', ['Agent', '灭火剂'], '', 1, 2, 1, function () { return 1; }, [[1, ['HFC-227ea', '七氟丙烷']], [2, ['FK-5-1-12', '全氟己酮']]]],
-      ['hz', ['Hazard class', '火灾类别'], '', 1, 2, 1, function () { return 1; }, [[1, ['Class A (surface)', 'A类（表面火）']], [2, ['Class C (energised)', 'C类（带电）']]]],
-      ['cc', ['Design concentration', '设计浓度'], '%', 3, 10, .1, function () { return 7; }], ['tt', ['Minimum room temperature', '最低室温'], '°C', 10, 30, 1, function () { return 20; }]],
-      a: { v: { b: B.vol, f: function (v) { return v.a * v.ht; } }, cc: { b: B.cc, f: function (v) { var ext = Math.round(v.ag) === 2 ? 3.5 : 5.8, sf = Math.round(v.hz) === 2 ? 1.35 : 1.2; return Math.ceil(ext * sf * 10 - 1e-9) / 10; } } },
-      f: function (v) {
-        var hfc = Math.round(v.ag) !== 2, S = hfc ? 0.1269 + 0.000513 * v.tt : 0.0664 + 0.000274 * v.tt, W = v.v / S * v.cc / (100 - v.cc), noael = hfc ? 9.0 : 10.0;
-        return [[['Specific vapour volume S', '比容S'], hfc ? '0.1269 + 0.000513 × ' + F(v.tt) : '0.0664 + 0.000274 × ' + F(v.tt), F(S, 4) + ' m³/kg'],
-          [['Agent quantity', '灭火剂用量'], F(v.v) + ' ÷ ' + F(S, 4) + ' × ' + F(v.cc, 1) + ' ÷ (100 − ' + F(v.cc, 1) + ')', F(W) + ' kg'],
-          [['Flooding factor', '充装系数'], F(W) + ' ÷ ' + F(v.v), F(W / v.v, 3) + ' kg/m³'],
-          [['Safety: concentration ≤ NOAEL', '安全：浓度≤NOAEL'], F(v.cc, 1) + ' % vs ' + F(noael, 1) + ' %', v.cc <= noael ? ['✓ normally occupied space allowed', '✓ 可用于经常有人场所'] : ['✗ exceeds NOAEL — evacuate / redesign', '✗ 超过NOAEL——须撤离或重新设计']],
-          [['Discharge time | hold time', '喷放时间 | 浸渍时间'], 'NFPA 2001 | door-fan test', '≤ 10 s | ≥ 10 min']];
+      ['cc', ['Trial concentration only', '仅供试算的浓度'], '%', 3, 10, .1, function () { return 7.5; }], ['tt', ['Minimum room temperature', '最低室温'], '°C', 10, 30, 1, function () { return 20; }]],
+      a: { v: { b: B.vol, f: function (v) { return v.a * v.ht; } } },
+      f: function (v,c) {
+        var a=DB.fire.quantity(Math.round(v.ag),v.v,v.cc,v.tt);
+        if(!a)return [[['Check inputs','检查输入'],['Outside example range','超出示例范围'],'—']];
+        return [[['Purpose','用途'],['One enclosure at reference pressure','基准压力下单个防护区'],c.R.fs.gasZones ? ['Sensitivity only','仅供敏感性分析'] : ['Outside this hall budget','机房预算未计入']],
+          [['Specific vapour volume S','比容S'],(Math.round(v.ag)===1?'0.1269 + 0.0005 × ':'0.0664 + 0.000274 × ')+F(v.tt),F(a.s,5)+' m³/kg'],
+          [['Illustrative agent mass','示例灭火剂质量'],F(v.v,1)+' ÷ '+F(a.s,5)+' × '+F(v.cc,1)+' ÷ (100 − '+F(v.cc,1)+')',F(a.kg,1)+' kg'],
+          [['Mass per volume','单位容积质量'],F(a.kg,1)+' ÷ '+F(v.v,1),F(a.kg/v.v,3)+' kg/m³'],
+          [['Design and safety','设计与安全'],['Verify listing, hazard, altitude, exposure and egress','核准认证、危险、海拔、暴露及疏散'],['No occupancy or release decision','不能判定人员安全或用于喷放']]];
       } },
-    asd: { i: OLD.asd.i,
-      f: function (v, c) {
-        var rows = OLD.asd.f(v, c), holes = Math.ceil(v.ws / 83.6);
-        rows.splice(3, 0, [['Sampling holes (9.1 m spacing, NFPA 72)', '采样孔（间距9.1 m，NFPA 72）'], '⌈' + F(v.ws) + ' ÷ 83.6⌉', F(holes)]);
-        return rows;
-      } },
+    asd: OLD.asd,
     cctv: { i: [['n', ['Cameras', '摄像机数量'], '', 10, 50000, 1, function (c) { return c.R.fs.cams; }],
       ['res', ['Resolution', '分辨率'], '', 1, 3, 1, function () { return 2; }, [[1, '1080p'], [2, '4 MP'], [3, '4K']]],
       ['cod', ['Codec', '编码'], '', 1, 2, 1, function () { return 2; }, [[1, 'H.264'], [2, 'H.265']]],

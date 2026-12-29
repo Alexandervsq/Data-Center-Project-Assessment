@@ -125,8 +125,8 @@
     o += L.hot('mmr', ['Network & MMR', '网络与MMR'], 24, 336, 270, 220, mmr + L.label(160, 364, '09', ['Network & MMR', '网络与MMR'], ['2 diverse fibre routes', '两条不同光纤路由']), ['carrier-neutral meet-me room | diverse duct banks', '中立运营商接入间 | 多路由管群']);
     var sec = L.fence(318, 548, 180, 60) + L.building(420, 476, 70, 44, '#5D6280') + L.barrier(506, 548, 66) + L.camera(328, 452, .9, false) + L.bollards(588, 548, 3);
     o += L.hot('secsite', ['Site security', '场地安防'], 312, 336, 330, 220, sec + L.label(470, 364, '10', ['Site security', '场地安防'], [fs.securityLayers + ' layers | ' + F(fs.cams) + ' cameras', fs.securityLayers + '道防线 | ' + F(fs.cams) + '台摄像机']), ['fence → gate → building → mantrap → hall → rack', '围栏 → 大门 → 建筑 → 防尾随门 → 机房 → 机柜']);
-    var fire = L.vesda(668, 444, 44, 100) + L.gasCyl(726, 456, 3) + L.firePanel(796, 456, 50, 92);
-    o += L.hot('firezone', ['Fire detection & suppression', '火灾探测与灭火'], 660, 336, 196, 220, fire + L.label(760, 364, '11', ['Fire', '消防'], [fs.asd + ' VESDA | clean agent', fs.asd + '台VESDA | 洁净气体']), ['aspirating detection → alarm → clean agent / pre-action', '吸气式探测 → 报警 → 洁净气体/预作用']);
+    var fire = L.vesda(668,444,44,100) + (fs.gasZones ? L.gasCyl(726,456,3) : L.R(744,461,32,36,'#B42638',' rx="3"')+L.R(751,474,18,9,'#fff')) + L.firePanel(796,456,50,92) + L.sprinklers(724,418,116,3);
+    o += L.hot('firezone',['Fire detection & suppression','火灾探测与灭火'],660,336,196,220,fire+L.label(760,364,'11',['Fire','消防'],fs.gasZones?['Preaction + agent','预作用 + 气体']:['ASD + preaction','吸气探测 + 预作用']),fs.suppression);
     o += L.hot('monzone', ['Monitoring (BMS | EPMS | DCIM)', '监控（BMS·EPMS·DCIM）'], 868, 336, 140, 220, L.nocWall(876, 444, 124, 100) + L.label(938, 364, '12', ['NOC', '运营中心'], ['24/7', '7×24']), ['≈ ' + F(fs.bmsPts + fs.meters) + ' monitored points', '约' + F(fs.bmsPts + fs.meters) + '个监控点']);
     return o;
   }
@@ -259,7 +259,7 @@
     }
     s.push({ k:['mmr'], t:['Fibre & meet-me rooms','光纤与互联室'], d:['Follow the physical cable. Carrier ducts enter the MMR, where a patch panel connects the carrier to the core network. Trays carry fibre to hall switches and racks. Purple shows inbound data and pink shows outbound data. Both travel by cable, without Wi-Fi.', '沿实体光缆追踪：运营商管道进入互联室，通过配线架连接核心网络，光纤经桥架到达机房交换机与机柜。紫色表示入站，粉色表示出站。两者均为有线通信，无需Wi-Fi。'] });
     s.push({ k:['secsite'], t:['Site access','场地门禁'], d:[fs.securityLayers+' security layers and '+F(fs.cams)+' cameras support controlled entry and escorted access.',fs.securityLayers+'道防线及'+F(fs.cams)+'台摄像机支持门禁与陪同通行。'] });
-    s.push({ k:['firezone'], t:['Fire detection','火灾探测'], d:['Sampling pipes carry air to detectors. Fire alarms report to the panel. Water and agent distribution follow separate protected zones and release logic.', '采样管将空气送至探测器。火灾信号送至报警主机。水与气体灭火按各防护区及释放逻辑分别设置。'] });
+    s.push({ k:['firezone'], t:['Fire detection','火灾探测'], d:fs.suppression });
     s.push({ k:['monzone'], t:['Control room','监控中心'], d:['The NOC monitors approximately '+F(fs.bmsPts+fs.meters)+' points. The monitoring links are separate from tenant network traffic.', '监控中心监视约'+F(fs.bmsPts+fs.meters)+'个点位。监控链路与租户网络流量分开。'] });
     return s;
   }

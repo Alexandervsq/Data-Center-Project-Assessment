@@ -71,27 +71,33 @@
     o += L.banner(20,312,1820,['② FIRE PROTECTION | 消防','② 消防 | FIRE PROTECTION'],gas?['Detection • manual alarm • preaction • supplemental agent example','火灾探测 • 手动报警 • 预作用喷淋 • 补充气体灭火示例']:['Detection • manual alarm • preaction • hydrants','火灾探测 • 手动报警 • 预作用喷淋 • 消火栓'],null,'tcZone4');
     o += L.zbox(30, 350, 990, 250, '#F7F8FD', '#C9CDE0') + L.R(40, 572, 970, 8, '#C9CDE0', ' rx="2"');
     /* fire-alarm loop: detector, cylinders, valve set, panel, battery room */
-    o += L.fl('fap vesda agent preact liion f3 f4', L.thin('M70 380V360H1600V400M1100 360V448M984 360V430M1326 360V420', 'sig', 2.2, '4 3'));
+    o += L.fl('fap vesda agent preact liion f3 f4', L.thin('M70 380V360H1600V400M1100 360V350M984 360V430M1326 360V420', 'sig', 2.2, '4 3'));
     var rk = L.rackRow(160, 470, 14, 44, 100, { blink: true });
     o += rk;
     var vp = '<path d="M96 372H1000" stroke="#E5534B" stroke-width="5"/>';
     for (var i = 0; i < 13; i++) vp += '<circle cx="' + (130 + i * 68) + '" cy="372" r="3.4" fill="#fff" stroke="#E5534B" stroke-width="1.8"/>';
-    o += L.hot('vesda', ['Aspirating smoke detection', '吸气式感烟探测'], 36, 352, 380, 112, L.fl('vesda f1 f2', vp) + L.vesda(44, 380, 52, 120) + L.label(118, 436, '07', ['Aspirating detection', '吸气式探测'], ['≈ ' + fs.asd + ' detectors | EN 54-20 class A', '约' + fs.asd + '台 | EN 54-20 A级'], 'start'),
+    o += L.hot('vesda', ['Aspirating smoke detection', '吸气式感烟探测'], 36, 352, 380, 112, L.fl('vesda f1 f2', vp) + L.vesda(44, 380, 52, 120) + L.label(118, 436, '07', ['Aspirating detection', '吸气式探测'], ['≈ ' + fs.asd + ' units • verify sampling', '约' + fs.asd + '台 • 核查采样'], 'start'),
       ['Small holes draw samples. Detection time depends on airflow and placement.', '小孔连续采样，响应取决于气流及位置。']);
-    var pa = L.sprinklers(110, 404, 860, 12) + L.R(970, 430, 28, 118, '#C93A33', ' rx="4"') + '<circle cx="984" cy="470" r="9" fill="#fff" stroke="#8E1F1A" stroke-width="2"/><path d="M978 470h12" stroke="#8E1F1A" stroke-width="2"/>' + '<path d="M984 430V404" stroke="#C93A33" stroke-width="5"/>';
+    var pa = L.sprinklers(110, 404, 874, 12) + L.R(970, 430, 28, 118, '#C93A33', ' rx="4"') + '<circle cx="984" cy="470" r="9" fill="#fff" stroke="#8E1F1A" stroke-width="2"/><path d="M978 470h12" stroke="#8E1F1A" stroke-width="2"/>' + '<path d="M984 430V404" stroke="#C93A33" stroke-width="5"/>';
     o += L.hot('preact', ['Pre-action sprinklers', '预作用喷淋'], 600, 392, 416, 170, pa + L.label(612, 436, '08', ['Pre-action sprinklers', '预作用喷淋'], ['double interlock | dry pipes','双联锁 | 干式管道'], 'start'),
       ['Detection and low pressure admit water. A heat-operated sprinkler discharges locally.','火灾探测与管网失压使阀组进水，受热开启的喷头局部喷水。']);
     var ag = L.zbox(1036, 350, 200, 250, '#FCEFEE', '#EBC3BF') + L.gasCyl(1060, 460, 5) + '<path d="M1068 448V438H1000V386" fill="none" stroke="#B9BFD3" stroke-width="4"/>';
     [300, 600, 900].forEach(function (x) { ag += '<path d="M' + x + ' 386V394" stroke="#B9BFD3" stroke-width="4"/><path d="M' + (x - 7) + ' 396h14" stroke="#8E95AE" stroke-width="3"/>'; });
     ag += '<path d="M300 386H1000" stroke="#B9BFD3" stroke-width="4"/>';
     if(gas)o+=L.hot('agent',['Supplemental agent','补充气体灭火'],1036,350,200,250,ag+L.label(1136,384,'09',['Clean agent','洁净气体'],['example zone','示例防护区']),fs.suppression);
-    else o+=L.hot('fap',['Manual alarm','手动报警'],1036,350,200,250,L.zbox(1036,350,200,250,'#F7F8FD','#C9CDE0')+L.label(1136,384,'10',['Manual call point','手动报警按钮'],['alarm only','仅报警'])+L.R(1101,456,70,70,'#B42638',' rx="5"')+L.R(1113,476,46,23,'white')+L.R(1128,486,16,5,'#B42638'),['Call point → alarm panel → notification','手报 → 火警主机 → 人员警报']);
+    else o+=L.hot('fap',['Manual alarm','手动报警'],1036,350,200,250,L.zbox(1036,350,200,250,'#F7F8FD','#C9CDE0')+L.label(1136,384,'09',['Manual call point','手动报警按钮'],['alarm only','仅报警'])+L.R(1101,456,70,70,'#B42638',' rx="5"')+L.R(1113,476,46,23,'white')+L.R(1128,486,16,5,'#B42638'),['Call point → alarm panel → notification','手报 → 火警主机 → 人员警报']);
     o+=L.hot('fap',['Fire control room','消防控制室'],1252,350,150,250,L.zbox(1252,350,150,250,'#F7F8FD','#C9CDE0')+L.firePanel(1292,420,70,120)+L.label(1328,384,'10',['Fire panel','火警主机'],['cause & effect','联动矩阵'])+L.R(1267,553,23,24,'#B42638')+L.R(1271,561,15,8,'white')+L.text(1296,571,['MCP','手报'],'tc-ls'),['Fire control room • alarm, supervision and notification. The NOC receives status.','消防控制室 • 报警、监管与通知。NOC接收状态。']);
+    if(!gas)o+=L.fl('fap fMcp',L.thin('M1136 456V432H1292','sig',2.3,'4 4'));
+    o+=L.fl('fap f3 f4',L.thin('M1278 553V524H1292M1326 420V408H1260V360H1244','sig',2.1,'4 4'));
     var li = L.zbox(1416, 350, 204, 250, '#F7F8FD', '#C9CDE0') + L.battRack(1430, 440, 3, 120, 112, true) + L.fan(1590, 420, 13, 1.6, true) + L.R(1566, 470, 30, 26, '#3A3F63', ' rx="3"') + '<circle cx="1581" cy="483" r="6" fill="#E39B1B"/>' + L.text(1581, 516, ['off-gas', '逸出气体'], 'tc-ls', ' text-anchor="middle" style="font-size:10.5px;font-weight:700"');
     o+=L.hot('liion',['Li-ion room study','锂电室研究'],1416,350,204,250,li+L.label(1518,384,'11',['Li-ion example','锂电示例'],['hazard review','危险评估']),['Review propagation, gas detection, ventilation and explosion hazards separately.','单独评估热蔓延、气体探测、通风及爆炸危险。']);
-    var fp = L.zbox(1636, 350, 204, 250, '#F7F8FD', '#C9CDE0') + L.tankBox(1650, 470, 96, 84, 16, 'tcWater', .75) + L.pump(1760, 560, .75, '#C93A33');
-    o+=L.fl('firepump preact',L.pipe('M1790 560V606H984V548 M1688 606V572','fire',5,false,false));
-    o+=L.hot('firepump',['Fire pumps & water','消防泵与水池'],1636,350,204,250,fp+L.label(1738,384,'12',['Fire pumps','消防泵'],['duty + standby','主备泵'])+L.text(1652,585,['Hydrant','消火栓'],'tc-ls'),['Fire main feeds hydrants and the wet riser. Only the selected preaction branch fills on demand.','环网供给消火栓和湿式立管，仅动作的预作用支管充水。']);
+    var fp=L.zbox(1636,350,204,250,'#F7F8FD','#C9CDE0')+L.tankBox(1652,446,78,74,12,'tcWater',.75);
+    fp+=L.pipe('M1731 502H1768','water',4,false)+L.pipe('M1778 483V456H1825V606H1640','fire',4,false)+L.pump(1767,518,.7,'#C93A33');
+    fp+=L.pipe('M1652 606V562H1668M1740 606V540H1802','fire',4,false)+L.R(1659,545,18,24,'#C93A33',' rx="4"')+
+        L.R(1654,552,28,6,'#982828')+L.R(1790,536,15,8,'#8A2732')+L.R(1793,530,9,4,'#982828')+
+        L.text(1694,586,['Hydrant','室外栓'],'tc-ls',' text-anchor="middle" style="font-size:11.5px"')+L.text(1781,586,['Standpipe','立管'],'tc-ls',' text-anchor="middle" style="font-size:11.5px"');
+    o+=L.fl('firepump preact',L.pipe('M1640 606H984V548','fire',4,false));
+    o+=L.hot('firepump',['Fire pumps & water','消防泵与水池'],1636,350,204,250,fp+L.label(1738,384,'12',['Fire water','消防水'],['tank → pump → main','水池 → 泵 → 干管']),['The pump supplies hydrants, the wet riser and the preaction valve. Check the separate demand cases.','消防泵向室外消火栓、湿式立管及预作用阀供水。分工况校核。']);
     return o;
   }
   function sequence(c) {
@@ -104,7 +110,7 @@
       [330,'f2','#E39B1B',['Alert','预警'],['smoke signal','烟雾信号'],['operator indication','值班显示']],
       [530,'f3','#E5534B',['Alarm','火警'],['fire control room','消防控制室'],['occupant notification','人员警报']],
       [730,'f4','#8E1F1A',gas?['Release logic','喷放联锁']:['Double interlock','双联锁'],gas?['warning and egress','警报与疏散']:['detection + low air','探测与失压'],gas?['HVAC per design','按设计联动空调']:['valve admits water','阀组进水']],
-      [930,'f5','#C93A33',gas?['Agent discharge','气体喷放']:['Sprinkler','喷头动作'],gas?['one enclosure','一个防护区']:['heated head opens','感温开启'],gas?['verify retention','校核保持时间']:['local discharge','局部喷水']],
+      [930,'f5','#C93A33',gas?['Agent discharge','气体喷放']:['Sprinkler','喷头动作'],gas?['one enclosure','一个防护区']:['water at open head','已开喷头出水'],gas?['verify retention','校核保持时间']:['local discharge','局部喷水']],
       [1120,'f6','#3F3CBB',['Recovery','恢复'],['authorised re-entry','授权重新进入'],['inspect and restore','检查与恢复']]
     ];
     ev.forEach(function (e) {
@@ -182,7 +188,7 @@
   }
   function stdPanel() {
     var REG = { INT: ['International', '国际'], US: ['USA', '美国'], EU: ['Europe', '欧洲'], CN: ['China', '中国'], ID: ['Indonesia', '印度尼西亚'], SG: ['Singapore', '新加坡'] };
-    var rows = DB.standards.filter(function (s) { return s.a === 'FIRE' || /NFPA|SC-0|UL 9540|EN 54/.test(s.c); }).sort(function (a, b) { return (a.r === 'ID' ? 0 : 1) - (b.r === 'ID' ? 0 : 1); }).map(function (s) { return ['<b>' + L.e(s.c) + '</b>', L.te(REG[s.r] || [s.r, s.r]), L.te([s.en, s.zh])]; });
+    var rows = DB.standards.filter(function (s) { return s.a === 'FIRE' || /NFPA|SC-0|UL 9540|EN 54/.test(s.c); }).sort(function (a, b) { return (a.r === 'ID' ? 0 : 1) - (b.r === 'ID' ? 0 : 1); }).map(function (s) { return [s.url ? '<a href="'+L.e(s.url)+'" target="_blank" rel="noopener">'+L.e(s.c)+' ↗</a>' : '<b>' + L.e(s.c) + '</b>', L.te(REG[s.r] || [s.r, s.r]), L.te([s.en, s.zh])]; });
     return L.freePanel('fstd', '§', ['Fire & life-safety codes', '消防与生命安全规范'], ['From the standards library of this website', '来自本网站规范库'], L.ptable([['Code', '规范'], ['Region', '地区'], ['Scope', '范围']], rows), 'x');
   }
   var card = {
@@ -192,9 +198,7 @@
     steps: steps,
     gloss: [['ASD', '吸气式感烟探测', 'Aspirating smoke detection (VESDA-type).', '吸气式感烟探测（VESDA类）。'], ['PIDS', '周界入侵探测', 'Perimeter intrusion detection system.', '周界入侵探测系统。'], ['NOAEL', '无可见不良影响水平', 'No-observed-adverse-effect level of an agent.', '灭火剂的无可见不良影响浓度。'], ['NVR', '网络录像机', 'Network video recorder.', '网络录像机。'], ['EOP / SOP / MOP', '应急/标准/方法操作程序', 'Emergency, standard and method of procedure documents.', '应急、标准及方法操作程序文件。']],
     sources:[
-      ['Indonesia PP 16/2021 art. 31','印尼 PP 16/2021 第31条','https://peraturan.go.id/files/pp16-2021bt.pdf#page=25'],
-      ['Permen PU 26/2008 · manual alarm','公共工程部第26/2008号令 · 手动报警','https://pelayanan.jakarta.go.id/download/regulasi/peraturan-menteri-pekerjaan-umum-nomor-26-prt-m-2008-tentang-persyaratan-teknis-sistem-proteksi-kebakaran-pada-bangunan-gedung-dan-lingkungan.pdf#page=198'],
-      ['Permen PU 26/2008 · fire control room','公共工程部第26/2008号令 · 消防控制室','https://pelayanan.jakarta.go.id/download/regulasi/peraturan-menteri-pekerjaan-umum-nomor-26-prt-m-2008-tentang-persyaratan-teknis-sistem-proteksi-kebakaran-pada-bangunan-gedung-dan-lingkungan.pdf#page=237'],
+      ...['building','yard','pump','manual','control','standpipe','hfc','fk','battery'].map(function(k){return [DB.fire.names[k],DB.fire.names[k],DB.fire.src[k]];}),
       ['ISO/IEC 22237-6','ISO/IEC 22237-6','https://www.iso.org/standard/82250.html'],
       ['ISO 7240-11 · manual call points','ISO 7240-11 · 手报','https://www.iso.org/standard/55319.html'],
       ['ISO 7240-20 · aspirating detection','ISO 7240-20 · 吸气探测','https://www.iso.org/standard/50806.html'],
@@ -205,9 +209,9 @@
     ],
     stage: function (c) {
       var R = c.R, fs = R.fs;
-      card.tag = ['<b>' + fs.securityLayers + '</b> security layers from fence to rack, very early smoke detection, ' + (fs.gasZones ? 'clean-agent gas in <b>' + fs.gasZones + '</b> zones' : 'pre-action sprinklers in the halls') + ' and a 24/7 NOC watching ≈ <b>' + F(fs.bmsPts) + '</b> BMS points and <b>' + F(fs.cams) + '</b> cameras.',
-        '从围栏到机柜<b>' + fs.securityLayers + '</b>道安防、极早期烟雾探测、' + (fs.gasZones ? '<b>' + fs.gasZones + '</b>个洁净气体防区' : '机房预作用喷淋') + '，以及7×24 NOC监控约<b>' + F(fs.bmsPts) + '</b>个BMS点位及<b>' + F(fs.cams) + '</b>台摄像机。'];
-      return L.header(card) + pfd(c) + right(c) + bottom(c) + L.footer(['Indicative values for the selected design basis; fire strategy and suppression design are agreed with the local fire authority (Damkar).', '所选设计基准的参考值；消防策略及灭火设计须与当地消防主管部门（Damkar）确认。'], [['basis', L.UI.basis], ['gloss', L.UI.gloss]]);
+      card.tag = ['<b>'+fs.securityLayers+'</b> security layers, smoke sampling, manual alarms and preaction sprinklers'+(fs.gasZones?' with supplemental agent in the study':'')+'. The fire control room shares status with the NOC.',
+        '<b>'+fs.securityLayers+'</b>层安防、吸气采样、手动报警及预作用喷淋'+(fs.gasZones?'，本方案另计补充气体':'')+'。消防控制室与运行中心共享状态。'];
+      return L.header(card) + pfd(c) + right(c) + bottom(c) + L.footer(['Planning examples. Confirm the fire strategy and suppression design with the local fire authority (Damkar).', '所选设计基准的参考值；消防策略及灭火设计须与当地消防主管部门（Damkar）确认。'], [['basis', L.UI.basis], ['gloss', L.UI.gloss]]);
     },
     panels: function (c) {
       var P = UNITS.map(function (u) { return L.unitPanel(u, c); });

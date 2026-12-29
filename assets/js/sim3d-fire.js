@@ -11,7 +11,7 @@
   // Separate examples. The approved project matrix, listings and local requirements govern.
   var modes={
     normal:[['Normal monitoring','正常监视'],'vesda','heads sample callPoint fireRoom pump yardHydrant valve',
-      ['Pink marks sampled air. The water and gas valves stay closed.','粉色表示抽取的空气，灭火系统待机。']],
+      ['Pink marks sampled air. No fire water or agent discharge.','粉色表示抽取的空气，灭火系统待机。']],
     alert:[['Early warning','早期预警'],'vesda smoke sense alarm','sample heads fireRoom',
       ['Sampling detects smoke. A warning reaches the panel. No discharge.','空气采样发现烟雾，预警上传控制器，灭火系统不动作。']],
     manual:[['Manual call point','手动报警按钮'],'mcp alarm notice','callPoint fireRoom',
@@ -24,9 +24,9 @@
       ['Stored water → duty pump → buried main → open hydrant outlet.','消防储水 → 主泵 → 埋地环网 → 开启的消火栓出水口。']],
     hose:[['Standpipe demand','室内消火栓用水'],'hoseWater','hose valve ringMain pump',
       ['Fire main → wet standpipe → landing valve. Sprinkler branches stay dry.','消防环网 → 湿式立管 → 楼层消火栓。预作用支管仍然干燥。']],
-    warn:[['Agent warning','气体喷放前警报'],'vesda sense alarm notice release','gasPanel fireRoom bottles',
+    warn:[['Agent warning','气体喷放前警报'],'vesda sense alarm notice agentEvent release','gasPanel fireRoom bottles',
       ['Confirmed inputs → warning and evacuation interval → zone interlocks. Cylinders closed.','信号确认 → 警报与疏散延时 → 防护区联动。瓶阀尚未开启。']],
-    gas:[['Agent discharge','气体喷放'],'alarm notice gasTrip agent','bottles nozzle fireRoom',
+    gas:[['Agent discharge','气体喷放'],'alarm notice agentEvent gasTrip agent','bottles nozzle fireRoom',
       ['After warning, egress delay and permissives, the selected enclosure receives agent. Check retention and venting.','完成预警、疏散延时与许可联锁后，向选定防护区喷放。核查保持时间与泄压。']]
   };
   function options(zone){
@@ -548,7 +548,7 @@
           var beacon=[gPanel[0]+.619,y+2.693,gz-.541];
           horn(beacon[0],beacon[1],gz-.593);
           wire('release',[gPanel,[gPanel[0],beacon[1],gPanel[2]],beacon],amber);
-          wire('alarm',[gPanel,[gPanel[0],cy-.08,gPanel[2]],[node[0],cy-.08,gPanel[2]],node],signal);
+          wire('agentEvent',[gPanel,[gPanel[0],cy-.08,gPanel[2]],[node[0],cy-.08,gPanel[2]],node],signal);
           box(gx+2.88,y+1.298,gz-.592,.209,.249,.135,amber);
           box(gx+2.91,y+1.36,gz-.455,.143,.088,.014,dark);
           box(gx+2.829,y+1.26,gz-.424,.319,.326,.019,steel2,M.glass);

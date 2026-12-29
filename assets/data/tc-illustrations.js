@@ -409,33 +409,44 @@
       return svg(s + foot(['≈ ' + F(n) + ' cameras × 4 Mbps × 90 days ≈ ' + F(tb) + ' TB incl. RAID', '约' + F(n) + '台 × 4 Mbps × 90天 ≈ ' + F(tb) + ' TB（含RAID）']));
     },
     preact: function () {
-      var s = ttl(['Pre-action sprinkler: double interlock', '预作用喷淋：双重连锁']);
-      [[['1 | Normal: pipes hold air', '1 | 平时：管内为空气'], '#C9CDE0', false], [['2 | Alarm: valve opens, pipes fill', '2 | 报警：阀开启，管道充水'], '#2F8FD0', false], [['3 | Head opens: water only there', '3 | 喷头开启：仅该处出水'], '#2F8FD0', true]].forEach(function (st, i) {
+      var s = ttl(['Double-interlock preaction example','双联锁预作用示例']);
+      [[['1 | Air pressure supervised','1 | 管网气压受监视'],'#C9CDE0',false],[['2 | Detection only • valve shut','2 | 仅探测信号 • 阀关闭'],'#C9CDE0',false],[['3 | Detection + low air • valve opens','3 | 探测与失压 • 阀开启'],'#2F8FD0',true]].forEach(function (st,i) {
         var y = 52 + i * 68;
         s += ln('M30 ' + y + 'H270', st[1], 6) + L.R(290, y - 20, 230, 40, i === 2 ? C.co : (i ? C.ind : C.sl), ' rx="8"') + L.text(405, y + 4, st[0], 'tc-lw', ' text-anchor="middle" style="font-size:11px"');
         for (var k = 0; k < 5; k++) { var x = 50 + k * 52; s += L.R(x - 1.5, y, 3, 8, '#8E95AE') + ln('M' + (x - 5) + ' ' + (y + 10) + 'h10', '#8E95AE', 2); }
         if (st[2]) s += L.bubbles(146, y + 12, 16, 40, 6, 9, '#2F8FD0', .9, true, 1.5, 2.5);
       });
-      return svg(s + foot(['A damaged head alone does not flood the hall.', '仅喷头损坏不会导致机房进水。']));
+      return svg(s+foot(['Low air alone is supervisory. Only open sprinklers discharge.','仅失压发监管信号。仅开启的喷头出水。']));
     },
     fap: function () {
       var s = ttl(['Fire alarm: cause-and-effect matrix', '火灾报警：联动矩阵']);
       [['Smoke detectors', '感烟探测器'], ['Aspirating (ASD)', '吸气式探测'], ['Manual call points', '手动报警按钮'], ['Gas / sprinkler status', '气体/喷淋状态']].forEach(function (x, i) { s += bx(10, 44 + i * 46, 140, 36, C.sl, x) + ar('M150 ' + (62 + i * 46) + 'H200', C.sl); });
       s += L.firePanel(204, 70, 100, 140) + tx(254, 228, ['fire alarm panel', '火灾报警控制器'], 'middle', 'font-weight:700');
-      [['Release gas (after delay)', '释放气体（延时）'], ['Close dampers', '关闭风阀'], ['Stop air handlers', '停空调机组'], ['Release doors', '释放门禁'], ['Alarm to NOC & Damkar', '报警至NOC及消防']].forEach(function (x, i) { s += ar('M304 ' + (140) + 'L' + 360 + ' ' + (52 + i * 40), C.co, 1.6) + bx(362, 36 + i * 40, 156, 32, i ? C.coD : C.co, x); });
-      return svg(s);
+      [['Status to release panel','状态至释放控制器'],['Smoke control logic','防排烟逻辑'],['Occupant warning','人员警报'],['Egress interfaces','疏散接口'],['Remote monitoring','远程监视']].forEach(function (x, i) { s += ar('M304 ' + (140) + 'L' + 360 + ' ' + (52 + i * 40), C.co, 1.6) + bx(362, 36 + i * 40, 156, 32, i ? C.coD : C.co, x); });
+      return svg(s+foot(['Outputs depend on the approved event matrix.','各输出按批准的联动矩阵执行。']));
     },
     liion: function () {
-      var s = ttl(['Lithium-ion thermal runaway: detect early', '锂电热失控：尽早探测']), st = [['Abuse', '滥用'], ['heat | overcharge', '过热·过充'], '#F2C46A'], st2 = [['Off-gas', '气体逸出'], ['detect | isolate', '探测·隔离'], '#E39B1B'], st3 = [['Smoke', '冒烟'], ['ASD alarm', '吸气式报警'], '#E5534B'], st4 = [['Fire', '起火'], ['suppression', '灭火'], '#8E1F1A'];
-      [st, st2, st3, st4].forEach(function (x, i) { s += bx(14 + i * 128, 70, 116, 70, x[2], x[0], x[1]); if (i < 3) s += ar('M' + (130 + i * 128) + ' 105H' + (140 + i * 128), C.sl); });
-      s += ar('M72 180H458', C.sl) + tx(265, 172, ['minutes', '数分钟'], 'middle', 'font-weight:700') + bx(140, 196, 250, 34, C.gr, ['Best point to act: off-gas detection', '最佳处置时机：逸出气体探测']);
-      return svg(s + foot(['Separation and suppression per NFPA 855 and UL 9540A test data.', '间距与灭火依据NFPA 855及UL 9540A试验数据。']));
+      var s=ttl(['Lithium-ion battery hazard review','锂电池危险评估']);
+      [[['Cell failure','电芯失效'],['heat or damage','过热或损坏'],C.amD],[['Venting','逸气'],['gas accumulation','气体积聚'],C.co],[['Propagation','蔓延'],['adjacent cells','相邻电芯'],C.coD],[['Fire risk','火灾风险'],['reignition','复燃'],C.deep]].forEach(function(x,i){
+        s+=bx(14+i*128,65,116,66,x[2],x[0],x[1]);
+      });
+      s+=txb(265,160,['Warning time and event order vary','预警时间和事件顺序不固定'],'middle')+
+        bx(58,182,414,38,C.ind,['Review detection, isolation and emergency response','复核探测、隔离与应急响应']);
+      return svg(s+foot(['Review representative test results and actual installation.','核查代表性试验及实际安装。']));
     },
     firepump: function () {
-      var s = ttl(['Fire water: reservoir and pumps', '消防水：水池与水泵']);
-      s += L.tankBox(20, 120, 160, 100, 16, 'tcWater', .8) + tx(100, 240, ['fire-water reservoir', '消防水池'], 'middle', 'font-weight:700');
-      s += L.pump(210, 220, .9, '#C93A33') + L.pump(300, 220, .9, '#C93A33') + L.pump(390, 220, .6, '#C93A33') + tx(243, 240, ['electric', '电动泵'], 'middle', 'font-weight:700') + tx(333, 240, ['diesel', '柴油泵'], 'middle', 'font-weight:700') + tx(412, 240, ['jockey', '稳压泵'], 'middle', 'font-weight:700');
-      s += L.pipe('M180 150H500', 'fire', 6) + ln('M226 176V150M316 176V150M402 192V150', '#C93A33', 4) + bx(420, 70, 96, 36, C.co, ['Hydrants', '消火栓']) + bx(310, 70, 100, 36, C.coD, ['Sprinklers', '喷淋系统']) + ln('M468 106V150M360 106V150', '#C93A33', 4);
+      var s=ttl(['Fire water • parallel pumps and branches','消防水 • 并联水泵与分支']);
+      s+=L.tankBox(16,111,101,80,12,'tcWater',.8)+txb(69,230,['Reservoir','水池'],'middle');
+      s+=L.pipe('M115 180H139V205H390','water',5,false)+L.pipe('M184 103H454','fire',5,false);
+      [['Duty','主泵'],['Standby','备用泵'],['Jockey','稳压泵']].forEach(function(label,i){
+        var x=184+115*i;
+        s+=ln('M'+(x-24)+' 205V159H'+x,'#2F8FD0',4)+ln('M'+x+' 136V103',C.coD,4)+
+          L.pump(x-12,177,.8,'#C93A33')+txb(x+14,230,label,'middle');
+      });
+      [[['Preaction','预作用'],190],[['Standpipe','立管'],320],[['Hydrant','室外栓'],454]].forEach(function(r){
+        s+=ln('M'+r[1]+' 103V80',C.coD,4)+bx(r[1]-53,43,106,37,C.coD,r[0]);
+      });
+      s+=tx(24,76,['Water supply','供水'])+ar('M71 82V112','#2F8FD0',3);
       return svg(s);
     },
     dcim: function (c) { return arch({ title: ['DCIM: one model of assets, space, power and cooling', 'DCIM：资产、空间、电力与制冷的统一模型'], devices: [['BMS', 'BMS'], ['EPMS', 'EPMS'], ['Rack PDUs', '机柜PDU'], ['Sensors', '传感器'], ['Assets', '资产']], bus: 'BACnet | Modbus | SNMP | API', mid: ['Integration & data model', '集成与数据模型'], top: ['DCIM', 'DCIM'], topSub: ['capacity | PUE | change planning', '容量 | PUE | 变更规划'], side: ['NOC', 'NOC'], foot: ['≈ ' + F(c.R.fs.bmsPts) + ' BMS points | ≈ ' + F(c.R.fs.meters) + ' meters | ' + F(c.R.cap.racks) + ' racks', '约' + F(c.R.fs.bmsPts) + '个BMS点 | 约' + F(c.R.fs.meters) + '块电表 | ' + F(c.R.cap.racks) + '个机柜'] }); },
@@ -445,9 +456,11 @@
       return svg(s + foot([c.R.staff.fte + ' FTE in 24/7 shifts | emergency procedures (EOP) for every alarm', '7×24轮班共' + c.R.staff.fte + '人 | 每类报警均有应急程序（EOP）']));
     },
     firezone: function () {
-      var s = ttl(['Fire protection chain', '消防链条']), st = [[['Detect', '探测'], ['aspirating + point', '吸气式+点型'], C.am], [['Decide', '判断'], ['fire alarm panel', '火灾报警控制器'], C.co], [['Suppress', '灭火'], ['gas or pre-action', '气体或预作用'], C.coD], [['Notify', '通知'], ['NOC | Damkar', 'NOC | 消防局'], C.ind]];
-      st.forEach(function (x, i) { s += bx(14 + i * 128, 90, 116, 76, x[2], x[0], x[1]); if (i < 3) s += ar('M' + (130 + i * 128) + ' 128H' + (140 + i * 128), C.sl); });
-      return svg(s + foot(['Lithium-ion rooms add off-gas detection; leak detection protects liquid-cooled halls.', '锂电池室增设逸出气体探测；漏水检测保护液冷机房。']));
+      var s=ttl(['Alarm and suppression interfaces','报警与灭火接口']);
+      s+=bx(14,51,131,58,C.sl,['Call point','手报'],['manual alarm','手动报警'])+bx(14,148,131,58,C.sl,['Detection','探测'],['smoke or heat','烟或热']);
+      s+=bx(203,51,122,58,C.ind,['Alarm panel','火警主机'])+bx(203,148,122,58,C.coD,['Interlocks','联锁'],['zone logic','分区逻辑']);
+      s+=bx(384,51,133,58,C.amD,['Notification','警报'])+bx(384,148,133,58,C.coD,['Suppression','灭火'],['per design','按设计']);
+      return svg(s+ar('M145 80H203',C.sl)+ar('M145 177H203',C.sl)+ar('M170 177V96H203',C.sl)+ar('M325 80H384',C.ind)+ar('M325 177H384',C.coD)+foot(['Manual alarm alone does not discharge agent in this study.','本方案中手动火警本身不启动气体喷放。']));
     }
   };
   /* aliases and theory visuals */
