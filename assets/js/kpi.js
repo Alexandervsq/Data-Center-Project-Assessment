@@ -70,14 +70,14 @@
     function add(id, sym, part, name, v, d, unit, calc, note) { out.push({ id: id, sym: sym, part: part, name: name, v: v, d: d, unit: unit, calc: calc, note: note || null }); }
     add('PUE', 'dPUE_' + c, 2, ['Power usage effectiveness at ' + k.load + ' % load', '电能使用效率（' + k.load + '%负载）'], k.pue, 2, '–',
       ['E_DC ' + en(k.edc) + ' ÷ E_IT ' + en(k.eit) + ' MWh', 'E_DC ' + en(k.edc) + ' ÷ E_IT ' + en(k.eit) + ' MWh'],
-      ['The other pages show ' + full + '. That is the PUE at full load, measured at the IT equipment.', '其他页面所示' + full + '为满负荷且在IT设备输入端计量的PUE。']);
+      ['The other pages show ' + full + '. That is the PUE at full load, modelled at the IT equipment input.', '其他页面所示' + full + '为以IT设备输入端为边界的满负荷PUE估算值。']);
     add('PUEF', 'dPUE_' + c, 2, ['Power usage effectiveness at full load', '电能使用效率（满负荷）'], k.pueFull, 2, '–', ['Same measuring point, 100 % IT load', '计量位置相同，IT负载100%']);
     add('DCIE', 'DCiE', 2, ['Infrastructure efficiency', '基础设施效率'], k.dcie, 1, '%', ['1 ÷ PUE', '1 ÷ PUE']);
     add('CER', 'CER', 7, ['Cooling efficiency ratio over a year', '全年制冷效率比'], k.cer, 2, 'kWh/kWh', ['Heat ' + en(k.heat) + ' ÷ cooling electricity ' + en(k.eCool) + ' MWh', '散热量 ' + en(k.heat) + ' ÷ 制冷用电 ' + en(k.eCool) + ' MWh']);
     add('CPR', 'CPR', 7, ['Cooling performance on the design day', '设计日制冷性能比'], k.cpr, 2, 'kW/kW', ['Full load at the design outdoor conditions', '满负荷，室外设计工况']);
-    add('WUE1', 'WUE_1', 9, ['Water usage effectiveness', '水使用效率'], k.wue1, 2, 'm³/MWh', ['Water in ' + en(k.water) + ' m³ ÷ E_IT', '进水 ' + en(k.water) + ' m³ ÷ E_IT'], ['1 m³/MWh is 1 litre per kWh. Domestic water is added from the meter.', '1 m³/MWh即1 L/kWh；生活用水按水表读数另计。']);
+    add('WUE1', 'WUE_1', 9, ['Water usage effectiveness', '水使用效率'], k.wue1, 2, 'm³/MWh', ['Water in ' + en(k.water) + ' m³ ÷ E_IT', '进水 ' + en(k.water) + ' m³ ÷ E_IT'], ['Cooling estimate only. Reconcile all in-scope water at the boundary, including domestic use. 1 m³/MWh = 1 L/kWh.', '仅估算制冷用水。须按边界核对所有计入用水，包括生活用水。1 m³/MWh = 1 L/kWh。']);
     if (k.wrf > 0) add('WUE2', 'WUE_2', 9, ['Water usage effectiveness after reuse', '计入回用后的水使用效率'], k.wue2, 2, 'm³/MWh', [F(k.wrf * 100) + ' % passed on for non-industrial reuse', F(k.wrf * 100) + '%外送作非工业回用']);
-    if (k.wue3 !== null) add('WUE3', 'WUE_3', 9, ['Water usage effectiveness with power generation', '计入发电用水的水使用效率'], k.wue3, 2, 'm³/MWh', ['WUE_2 + PUE × EWIF ' + F(k.ewif, 2), 'WUE_2 + PUE × EWIF ' + F(k.ewif, 2)], ['Report the local water stress and the land sealed by the site with it.', '须同时报告当地水资源压力及场地硬化面积。']);
+    if (k.wue3 !== null) add('WUE3', 'WUE_3', 9, ['Water usage effectiveness with power generation', '计入发电用水的水使用效率'], k.wue3, 2, 'm³/MWh', ['WUE_2 + PUE × EWIF ' + F(k.ewif, 2), 'WUE_2 + PUE × EWIF ' + F(k.ewif, 2)], ['Estimate assumes no rainwater or industrial reuse. Verify the supplier factor and report regional water stress and land use.', '假设无雨水或工业回用。请核实供能方因子并报告当地水资源压力和土地占用。']);
     add('CUE1', 'CUE_1', 8, ['Carbon usage effectiveness, electricity', '碳使用效率（电力）'], k.cue1, 2, 'kg CO₂/kWh', ['Grid electricity ' + en(k.gridMWh) + ' MWh × ' + F(k.gef, 2) + ' ÷ E_IT', '电网电量 ' + en(k.gridMWh) + ' MWh × ' + F(k.gef, 2) + ' ÷ E_IT'],
       [F(k.cue1m, 2) + ' after certificates.' + (k.reg ? ' ' + F(k.cue1r, 2) + ' with the regional factor ' + F(k.reg.ef, 2) + ' (' + k.reg.sys + ').' : ''), '计入绿证后为' + F(k.cue1m, 2) + '。' + (k.reg ? '按区域因子' + F(k.reg.ef, 2) + '（' + k.reg.sys + '）计算为' + F(k.cue1r, 2) + '。' : '')]);
     add('CUE2', 'CUE_2', 8, ['Carbon usage effectiveness, all sources', '碳使用效率（全部排放源）'], k.cue2, 2, 'kg CO₂e/kWh', ['Adds generator tests ' + en(k.genT) + ' t and refrigerant leaks ' + en(k.refT) + ' t CO₂e', '另计发电机试验 ' + en(k.genT) + ' t及冷媒泄漏 ' + en(k.refT) + ' t CO₂e']);
@@ -132,18 +132,18 @@
     else add('ok', 'Category ' + k.cat + ' suits a new site. IT energy is read at the ' + (k.cat === 2 ? (R.el.useBusway ? 'busway output' : 'PDU output') : 'rack PDU') + '.', '类别' + k.cat + '适用于新建数据中心，IT电量在' + (k.cat === 2 ? (R.el.useBusway ? '母线输出端' : 'PDU输出端') : '机架PDU处') + '计量。', 2, '8.2.1');
     if (k.cat === 2 && own) add('info', 'Category 3 is recommended if the operator controls the power up to the IT socket.', '若运营方管理至IT插座的供电，建议采用类别3。', 2, '8.2.1');
     if (k.pueFull <= 1.15) add(k.cat >= 2 ? 'ok' : 'act', 'A PUE of 1.15 or lower should be measured at category 2 or 3.', 'PUE不高于1.15时应按类别2或3计量。', 2, '8.2.1');
-    add('ok', 'Electricity is read by kWh meters of class 1 or better. The standard accepts class 2.', '电量由1级或更高准确度的电能表计量，标准允许2级。', 2, '6.1.4');
-    add('ok', k.kwp > 0 ? 'Generator and solar output have their own kWh meters and count in E_DC.' : 'Generator output has its own kWh meters and counts in E_DC.', '发电机' + (k.kwp > 0 ? '及光伏' : '') + '输出单独装设电能表并计入E_DC。', 2, '6.1.2');
+    add('later', 'This study specifies class 1 or better. Verify meter accuracy, ratios and calibration at handover.', '本方案按1级或更高准确度配置，交付时须核对仪表精度、变比与校准。', 2, '6.1.4');
+    add('later', 'Meter on-site generation at the output and reconcile imports and exports. Do not add battery discharge a second time.', '现场发电在输出端计量，核对购入及外送量。储能放电不得重复计入。', 2, '6.1.2');
     add('later', 'The first PUE needs twelve months of readings. Until then the value is an iPUE.', '首个PUE须有12个月读数，此前只能报告iPUE。', 2, '6.1.3');
     if (k.cert > 0) add('later', 'Buy and retire certificates for ' + en(k.cert) + ' MWh a year in the name of the site. Keep the statements as proof.', '每年以本数据中心名义购买并注销' + en(k.cert) + ' MWh绿证，并保存注销证明。', 3, '5');
     if (k.kwp > 0) add('later', 'Keep and retire the certificates of the on-site solar. Solar whose certificates are sold does not count.', '现场光伏的绿证须自持并注销，已出售绿证的光伏电量不得计入。', 3, '5');
     if (k.pv > 0 && k.kwp * 0.8 > R.cap.itKW * k.occ * k.pue) add('act', 'At midday the solar output can exceed the site’s own need. Exported electricity does not count in REF.', '正午光伏出力可能超过自用需求，外送电量不得计入REF。', 3, '5');
-    if (k.loop) add('ok', 'Heat meters in the water loops give the CER.', '水环路装设热量表，可得出CER。', 7);
+    if (k.loop) add('later', 'Pair flow and temperature sensors on each counted loop. Count each heat load once and include the corresponding cooling electricity.', '各计量环路配流量计和成对温度传感器。同一热负荷只计一次，同时计入对应制冷用电。', 7);
     else add('act', 'There is no water loop to meter. Measure the air side, or report the pPUE of the cooling instead of the CER.', '无水环路可供计量，应在空气侧测量，或以制冷系统pPUE代替CER报告。', 7);
-    add('later', 'For CUE category 2, log the fuel of every generator run and every refrigerant top-up.', '按CUE类别2报告时，须记录每次发电机运行的油耗及每次冷媒加注量。', 8);
+    add('later', 'For CUE, reconcile generator fuel, purchased energy and refrigerant inventories. A refill alone does not establish the mass emitted.', '核算CUE时核对发电机耗油、外购能源及制冷剂库存。仅凭加注量无法确定排放量。', 8);
     if (k.ewif > 0) add('later', 'WUE category 3 also needs the local water stress level and the land sealed by the site.', 'WUE类别3还须给出当地水资源压力等级及场地硬化面积。', 9, '6.2.2');
     else add('info', 'WUE is given for category ' + (k.wrf > 0 ? '1 and 2' : '1') + '. Category 3 needs the water factor of the electricity supplier.', 'WUE按类别' + (k.wrf > 0 ? '1和2' : '1') + '给出；类别3须取得供电企业的发电用水系数。', 9);
-    if (k.erf > 0) add('ok', 'Reused heat is metered at the boundary, and ERF is reported beside PUE.', '再利用热量在边界处计量，ERF与PUE并列报告。', 6);
+    if (k.erf > 0) add('later', 'Confirm the receiving use and metered heat at the boundary. Keep ERF separate from PUE.', '核实接收用途及边界热计量，ERF与PUE分开报告。', 6);
     else add('info', 'No heat leaves the site for reuse, so ERF is 0.', '无热量外送利用，ERF为0。', 6);
     add('info', 'Follow these values over time for this site only. The standard forbids ranking data centers by PUE.', '上述数值仅用于跟踪本数据中心的变化，标准禁止以PUE对数据中心排名。', 2, '4');
     return out;
@@ -276,7 +276,7 @@
       h.tile(F(k.erf, 2), '', 'Energy reuse (ERF)', '能源再利用（ERF）', L('heat used outside the site', '场外利用热量'), '#7c3aed') + '</div>';
 
     html += '<div class="card">' + h.ptitle('KPI statement', '指标汇总', '<button class="btn small ghost" data-act="kpicsv">CSV</button>') +
-      '<p class="small muted" style="margin-bottom:8px">' + L('Design values for a stabilised IT load of ' + k.load + ' %. Measured values replace them after the first twelve months.', '按稳定期IT负载' + k.load + '%计算的设计值，投运满12个月后由实测值取代。') + '</p>' +
+      '<p class="small muted" style="margin-bottom:8px">' + L('Design values for a stabilised IT load of ' + k.load + ' %. Compare against a complete, aligned 12-month meter log. Project inputs do not establish measured performance.', '按稳定期IT负载' + k.load + '%计算的设计值，请用完整同期12个月的表计记录对照，方案输入不能证明实测性能。') + '</p>' +
       '<div class="tblw"><table class="t"><thead><tr><th>' + L('Symbol', '符号') + '</th><th>' + L('KPI', '指标') + '</th><th class="r">' + L('Design value', '设计值') + '</th><th>' + L('Calculation', '计算') + '</th><th>ISO/IEC</th></tr></thead><tbody>' +
       st.map(function (r) { return '<tr><td class="nowrap"><b>' + sub(r.sym) + '</b></td><td>' + L(r.name[0], r.name[1]) + (r.note ? '<div class="small muted">' + S(r.note) + '</div>' : '') + '</td><td class="r nowrap">' + (r.v === null ? '<span class="muted">' + g.esc(valText(r)) + '</span>' : '<b>' + F(r.v, r.d) + '</b>' + (r.unit !== '–' ? ' <span class="small muted">' + g.esc(unitText(r.unit)) + '</span>' : '')) + '</td><td class="small">' + S(r.calc) + '</td><td>' + part30134(r.part) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
 
@@ -309,7 +309,7 @@
       ['Heat leaving the halls', '机房散热量', en(k.heat) + ' MWh/' + L('yr', '年')], ['Heat used outside', '场外利用热量', en(k.reuse) + ' MWh/' + L('yr', '年') + ' | ERF ' + F(k.erf, 2)],
       ['Server utilization (ITEUsv)', '服务器利用率（ITEUsv）', k.iteu > 0 ? F(k.iteu) + '%' : L('not measured yet', '尚未测量')], ['Server efficiency (ITEEsv)', '服务器能效（ITEEsv）', k.itee > 0 ? F(k.itee, 1) + ' ' + L('score/kW', '分/kW') : L('not measured yet', '尚未测量')]]) + '</div></div>';
 
-    html += '<div class="card">' + h.ptitle('Checks against the standards', '标准符合性检查') + checks(R, k).map(function (q) { return '<div class="req"><span style="flex-shrink:0;min-width:108px">' + chip(L(ST[q.st][0], ST[q.st][1]), ST[q.st][2]) + '</span><div>' + S(q.t) + ' <span class="small muted nowrap">' + g.esc(q.ref) + '</span></div></div>'; }).join('') + '</div>';
+    html += '<div class="card">' + h.ptitle('Design checks and evidence to collect', '方案核查及所需证据') + checks(R, k).map(function (q) { return '<div class="req"><span style="flex-shrink:0;min-width:108px">' + chip(L(ST[q.st][0], ST[q.st][1]), ST[q.st][2]) + '</span><div>' + S(q.t) + ' <span class="small muted nowrap">' + g.esc(q.ref) + '</span></div></div>'; }).join('') + '</div>';
 
     var n = 0;
     html += '<div class="card">' + h.ptitle('KPI guarantees for the contract', '合同用指标保证表') + '<div class="tblw"><table class="t"><thead><tr><th>' + L('No.', '序号') + '</th><th>' + L('Description', '描述') + '</th><th>' + L('Unit', '单位') + '</th><th>' + L('Required', '要求值') + '</th><th>' + L('Guaranteed', '保证值') + '</th></tr></thead><tbody>' +
@@ -360,17 +360,18 @@
   /* ================================================================== Excel sheet for the monthly meter readings: 36 months, KPIs over the last twelve months by formula */
   function logSheet(wb, x, name) {
     var R = x.R, k = compute(R), c = k.cat, ws = wb.addWorksheet(name, { views: [{ state: 'frozen', xSplit: 1, ySplit: 9 }] }), top = 10, N = 36;
+    wb.calcProperties.fullCalcOnLoad=true;
     var IN = [
       ['A', ['Grid electricity, MWh', '电网电量，MWh'], k.gridMWh], ['B', ['Generators, MWh', '发电机电量，MWh'], 0], ['B', ['Solar, MWh', '光伏电量，MWh'], k.pv], ['A', ['Exported, MWh', '外送电量，MWh'], k.pv - k.pvUsed],
       [['', 'C', 'D', 'E'][c], ['IT energy, MWh', 'IT电量，MWh'], k.eit], ['F', ['Cooling electricity, MWh', '制冷用电，MWh'], k.eCool], ['G', ['Heat removed, MWh', '散热量，MWh'], k.heat],
-      ['H', ['Water supplied, m³', '进水量，m³'], k.water], ['H', ['Water passed on for reuse, m³', '外送回用水，m³'], k.water * k.wrf], ['J', ['Heat used outside, MWh', '场外利用热量，MWh'], k.reuse],
-      ['–', ['Renewable energy, certificates retired, MWh', '绿证已注销的可再生能源，MWh'], k.pvUsed + k.cert], ['K', ['Diesel to supply the site, L', '供电用柴油，L'], 0],
-      ['K', ['Diesel for tests, L', '试验用柴油，L'], k.genT * 1000 / I.EF.diesel], ['K', ['Refrigerant leaks, t CO₂e', '冷媒泄漏，t CO₂e'], k.refT]];
+      ['H', ['Water supplied, m³', '进水量，m³'], k.water], ['H', ['External non-industrial reuse, m³', '外送非工业回用水，m³'], k.water * k.wrf], ['J', ['Heat used outside, MWh', '场外利用热量，MWh'], k.reuse],
+      ['–', ['Eligible renewable energy, counted once, MWh', '符合条件且仅计一次的可再生能源，MWh'], k.pvUsed + k.cert], ['K', ['Diesel to supply the site, L', '供电用柴油，L'], 0],
+      ['K', ['Diesel for tests, L', '试验用柴油，L'], k.genT * 1000 / I.EF.diesel], ['K', ['Other emissions incl. leaks and imported heat, t CO₂e', '其他排放含冷媒泄漏及外购热量，t CO₂e'], k.refT]];
     var HEAD = '2A2785';
     ws.columns = [{ width: 17 }].concat(IN.map(function () { return { width: 14 }; })).concat([{ width: 14 }, { width: 13 }], [1, 2, 3, 4, 5, 6, 7, 8].map(function () { return { width: 11 }; }));
     function put(a, v, f) { var cl = ws.getCell(a); cl.value = v; if (f) Object.assign(cl, f); return cl; }
-    put('A1', Lt('KPI log: monthly meter readings to ISO/IEC 30134', '指标台账：ISO/IEC 30134月度表计读数')).font = { bold: true, size: 14, color: { argb: 'FF' + HEAD } };
-    put('A2', Lt('Fill in the light cells once a month. The KPIs on the right appear after twelve months and then always cover the last twelve months. The PUE of a single month is an interim value (iPUE).', '每月填写浅色单元格。右侧指标在满12个月后显示，并始终统计最近12个月。单月PUE为阶段性数值（iPUE）。'));
+    put('A1', Lt('Monthly meter log for ISO/IEC 30134 studies', 'ISO/IEC 30134研究用月度计量台账')).font = { bold: true, size: 14, color: { argb: 'FF' + HEAD } };
+    put('A2', Lt('Each rolling KPI needs 12 consecutive months of its own readings. Blank means unknown or inconsistent. Row 9 is a design example.', '滚动指标各自需要连续12个月的对应读数，空白表示缺数或数据不一致。第9行为方案示例。'));
     var par = [[Lt('First month', '首月'), new Date(Date.UTC(k.year, 0, 1)), 'yyyy-mm'], [Lt('Grid factor, kg CO₂e/kWh', '电网因子，kg CO₂e/kWh'), k.gef, '0.00'], [Lt('Diesel factor, kg CO₂e/L', '柴油因子，kg CO₂e/L'), I.EF.diesel, '0.000'], [Lt('PUE category', 'PUE类别'), c, '0']];
     par.forEach(function (q, i) { var r = 3 + i; put('A' + r, q[0]).alignment = { wrapText: false }; ws.mergeCells('A' + r + ':B' + r); inCell(put('C' + r, q[1], { numFmt: q[2] })); });
     put('D6', Lt(CATN[c][0], CATN[c][1]));
@@ -390,54 +391,172 @@
     }
     function fill(r, formulas, results) { formulas.forEach(function (f, i) { var cl = ws.getRow(r).getCell(IN.length + 2 + i); cl.value = results ? { formula: f, result: results[i] } : { formula: f, result: '' }; cl.numFmt = i ? '0.00' : '#,##0'; if (i > 1) cl.font = { bold: true }; }); }
     var d = H + 2; put('A' + d, Lt('Design year', '设计年')).font = { bold: true };
-    IN.forEach(function (q, i) { var cl = ws.getRow(d).getCell(i + 2); cl.value = Math.round(q[2] * 10) / 10; cl.numFmt = '#,##0'; });
+    IN.forEach(function (q, i) { var cl = ws.getRow(d).getCell(i + 2); cl.value = q[2]; cl.numFmt = '#,##0.00'; });
     fill(d, ['B9+C9+D9-E9', 'P9/F9'].concat(kpis(9, 9)), res);
     ws.getRow(d).eachCell(function (cl) { cl.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6E7FA' } }; });
-    for (var i = 0; i < N; i++) {
-      var r = top + i, a = r - 11;
-      var m = put('A' + r, { formula: i ? 'EDATE(A' + (r - 1) + ',1)' : '$C$3', result: new Date(Date.UTC(k.year, i, 1)) }); m.numFmt = 'yyyy-mm'; m.alignment = { horizontal: 'left' };
-      IN.forEach(function (q, j) { inCell(ws.getRow(r).getCell(j + 2)).numFmt = '#,##0'; });
-      fill(r, ['IF(F' + r + '="","",B' + r + '+C' + r + '+D' + r + '-E' + r + ')', 'IF(N(F' + r + ')>0,P' + r + '/F' + r + ',"")'].concat(i < 11 ? [] : kpis(r, a).map(function (f) { return 'IF(COUNT(F' + a + ':F' + r + ')<12,"",IFERROR(' + f + ',""))'; })));
+    // Each ratio has its own completeness check. Zero is a recorded value. A
+    // missing monthly input or an inconsistent balance must never count as zero.
+    function validRange(col,a,r){
+      var q=col+a+':'+col+r;
+      return 'COUNT('+q+')=12'+(col==='AE'?'':',MIN('+q+')>=0');
+    }
+    function rolling(r,a,f,i){
+      var needed=['FP','GH','FI','FIJ','FBM','FBMNO','PL','PK','F'][i];
+      var cond=['COUNT(AG'+a+':AG'+r+')=12'];
+      needed.split('').forEach(function(l){cond.push(validRange(l,a,r));});
+      function sum(l){return 'SUM('+l+a+':'+l+r+')';}
+      if(needed.includes('F'))cond.push(sum('F')+'>0');
+      if(i===0)cond.push('SUMPRODUCT(--(P'+a+':P'+r+'<F'+a+':F'+r+'))=0');
+      if(i===1)cond.push(sum('G')+'>0');
+      if(i===3)cond.push(sum('J')+'<='+sum('I'));
+      if(i===4||i===5)cond.push('COUNT($C$4:$C$5)=2','MIN($C$4:$C$5)>=0');
+      if(i===7)cond.push(sum('K')+'<='+sum('P'));
+      if(i===8)cond.push(validRange('AE',a,r),sum('I')+'>='+sum('AB')+'+'+sum('AC')+'+'+sum('J'));
+      return 'IFERROR(IF(AND('+cond.join(',')+'),'+f+',""),"")';
+    }
+    // Retain the original B:Y locations. Z:AF extend the boundary for bought
+    // thermal energy, captured rain, industrial reuse and energy production.
+    var extra=[
+      ['Imported heat or cooling, MWh thermal','外购热或冷量，MWh热量'],
+      ['Electricity conversion factor','电力折算系数'],
+      ['Rainwater included in I, m³','I列所含雨水，m³'],
+      ['Industrial reuse out, m³','外送工业回用量，m³'],
+      ['Supplier EWIF, m³/MWh','供能方EWIF，m³/MWh'],
+      ['Adjusted consumption, m³','调整后用水量，m³'],
+      ['WUE₃ estimate, m³/MWh','WUE₃估算，m³/MWh'],
+      ['Month check','月份核查']
+    ];
+    extra.forEach(function(label,i){
+      var col=i+26;
+      ws.getColumn(col).width=i===7?16:14;
+      headCell(ws.getRow(H).getCell(col)).value=Lt(label[0],label[1]);
+      pt.getCell(col).value=['A','–','H','H','–','–',Lt('last 12 months','最近12个月'),'–'][i];
+    });
+    function validInput(cl){
+      cl.dataValidation={type:'decimal',operator:'greaterThanOrEqual',formulae:[0],allowBlank:true,
+        showErrorMessage:true,errorTitle:Lt('Invalid reading','无效读数'),error:Lt('Use a non-negative value.','请填写非负数。')};
+    }
+    function out(col,r,f,dec,initial){
+      var cl=ws.getCell(col+r);
+      cl.value={formula:f,result:initial==null?'':initial};cl.numFmt=col==='AG'?'"OK"':dec?'0.000':'#,##0.00';
+    }
+    ['C4','C5'].forEach(function(cell){validInput(ws.getCell(cell));});
+    ws.getCell('C6').protection={locked:true};ws.getCell('C6').fill=ws.getCell('A9').fill;
+    ws.getCell('C6').dataValidation={type:'whole',operator:'equal',formulae:[c],showErrorMessage:true,
+      error:Lt('Change category in the project and export a new log.','请在项目中更改类别并重新导出。')};
+    put('D3',Lt('Use actual monthly increments and one consistent IT boundary. Shift the first month with C3.','按月填实际增量，IT边界须一致。首月在C3修改。'));
+    put('D4',Lt('Enter 0 for confirmed zero flows, including Z. Enter AA when Z is positive. Enter AB to AD only for WUE₃.','确认无流量须填0，包括Z列。Z大于0时填写AA。仅计算WUE₃时填写AB至AD。'));
+    put('D5',Lt('Keep evidence for certificates, external reuse, emissions, EWIF, water stress and land use. Exclude internal circulation.','保留绿证、外送回用、排放、EWIF、水资源压力和土地占用凭证，不计内部循环流量。'));
+    for(var i=0;i<N;i++){
+      var r=top+i,a=r-11;
+      var m=put('A'+r,{formula:i?'EDATE($C$3,'+i+')':'$C$3',result:new Date(Date.UTC(k.year,i,1))});
+      m.numFmt='yyyy-mm';m.alignment={horizontal:'left'};
+      IN.forEach(function(q,j){
+        var cell=inCell(ws.getRow(r).getCell(j+2));cell.numFmt='#,##0.00';validInput(cell);
+      });
+      ['Z','AA','AB','AC','AD'].forEach(function(col){
+        var cell=inCell(ws.getCell(col+r));cell.numFmt='#,##0.000';validInput(cell);
+      });
+      var formula=function(f){return f.replace(/@/g,String(r));};
+      out('AG',r,'IFERROR(IF(AND(ISNUMBER($C$3),DAY($C$3)=1,A'+r+'=EDATE($C$3,'+i+')),1,"!"),"!")',false,1);
+      var total=formula('IFERROR(IF(AND(COUNT(B@:E@,Z@)=5,MIN(B@:E@,Z@)>=0,E@<=SUM(B@:D@),OR(Z@=0,AND(ISNUMBER(AA@),AA@>=0))),SUM(B@:D@)-E@+IF(Z@=0,0,Z@*AA@),""),"")');
+      var interim=formula('IFERROR(IF(AND(ISNUMBER(P@),ISNUMBER(F@),F@>0,P@>=F@),P@/F@,""),"")');
+      fill(r,[total,interim].concat(i<11?[]:kpis(r,a).map(function(f,j){return rolling(r,a,f,j);})));
+      out('AE',r,formula('IFERROR(IF(AND(COUNT(I@:J@,AB@:AD@,P@)=6,MIN(I@:J@,AB@:AD@,P@)>=0,I@>=AB@),I@-J@-AB@-AC@+P@*AD@,""),"")'));
+      if(i>=11)out('AF',r,rolling(r,a,'SUM(AE'+a+':AE'+r+')/SUM(F'+a+':F'+r+')',8),true);
     }
     ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 };
     return ws;
   }
 
   /* ================================================================== calculator from meter readings (knowledge base) */
-  var V0 = { from: '2030-01-01', to: '2030-12-31', cat: 2, grid: 19800000, gen: 60000, exp: 0, th: 0, x: 0.4, it: 14300000, ren: 9900000, reuse: 0, heat: 15900000, cool: 4400000, win: 26500, wout: 0, ef: 0.79, fuel: 16200, oth: 25 };
+  var V0 = { from: '2030-01-01', to: '2030-12-31', cat: 2, grid: 19800000, gen: 60000, exp: 0, th: 0, x: 0.4, it: 14300000, ren: 9900000, reuse: 0, heat: 15900000, cool: 4400000, win: 26500, wout: 0, rain: 0, industrial: 0, ewif: '', ef: 0.79, fuel: 16200, oth: 25 };
   var V = Object.assign({}, V0);
   var FLD = [
     ['from', ['First day', '起始日期'], 'date'], ['to', ['Last day', '截止日期'], 'date'], ['cat', ['PUE category', 'PUE类别'], 'cat'],
     ['grid', ['Electricity from the grid, kWh', '电网电量，kWh']], ['gen', ['Electricity generated on site, kWh', '现场发电量，kWh']], ['exp', ['Electricity exported, metered, kWh', '外送电量（已计量），kWh']],
     ['th', ['Bought chilled water or heat, kWh', '外购冷量或热量，kWh']], ['x', ['Its electricity factor (0.4 if unknown)', '电力折算系数（未知取0.4）']], ['it', ['IT energy, kWh', 'IT电量，kWh']],
-    ['ren', ['Renewable energy with retired certificates, kWh', '绿证已注销的可再生能源，kWh']], ['reuse', ['Heat used outside the site, kWh', '场外利用热量，kWh']],
+    ['ren', ['Eligible renewables counted once, kWh', '符合条件且仅计一次的可再生能源，kWh']], ['reuse', ['Heat used outside the site, kWh', '场外利用热量，kWh']],
     ['heat', ['Heat removed by the cooling, kWh', '制冷系统带走的热量，kWh']], ['cool', ['Electricity for cooling, kWh', '制冷用电量，kWh']],
-    ['win', ['Water supplied, m³', '进水量，m³']], ['wout', ['Water passed on for reuse, m³', '外送回用水量，m³']],
-    ['ef', ['Grid emission factor, kg CO₂/kWh', '电网排放因子，kg CO₂/kWh']], ['fuel', ['Diesel burned to supply the site, litres', '供电用柴油，L']], ['oth', ['Tests and refrigerant leaks, t CO₂e', '试验及冷媒泄漏，t CO₂e']]
+    ['win', ['All water supplied, including collected rain, m³', '总进水含收集雨水，m³']], ['wout', ['Metered non-industrial reuse outside the site, m³', '场外非工业回用计量，m³']],
+    ['ef', ['Grid emission factor, kg CO₂/kWh', '电网排放因子，kg CO₂/kWh']], ['fuel', ['Diesel burned to supply the site, litres', '供电用柴油，L']], ['oth', ['Other emissions including tests, leaks and purchased heat, t CO₂e', '其他排放含试验、泄漏和外购热量，t CO₂e']],
+    ['rain', ['WUE₃ · Collected rain in the intake, m³', 'WUE₃ · 进水中的雨水，m³']], ['industrial', ['WUE₃ · Additional external industrial reuse, m³', 'WUE₃ · 另计场外工业回用量，m³']],
+    ['ewif', ['WUE₃ · Actual supplier EWIF, m³/MWh (optional)', 'WUE₃ · 供能方实际EWIF，m³/MWh（可选）']]
   ];
+  function calendarDay(s) {
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return NaN;
+    var v=Date.parse(s+'T00:00:00Z');
+    return Number.isFinite(v)&&new Date(v).toISOString().slice(0,10)===s?v:NaN;
+  }
   function calc(v) {
-    var t0 = Date.parse(v.from), t1 = Date.parse(v.to), days = isFinite(t0) && isFinite(t1) ? Math.round((t1 - t0) / 864e5) + 1 : 0;
-    var n = {}; FLD.forEach(function (f) { if (!f[2]) n[f[0]] = Math.max(0, num(v[f[0]], 0)); });
-    var edc = n.grid + n.gen - n.exp + n.th * n.x, it = n.it, o = { days: days, full: days >= 365, edc: edc, err: null };
-    if (days <= 0) o.err = ['The last day must come after the first day.', '截止日期须晚于起始日期。'];
-    else if (days > 366) o.err = ['Use one period of twelve months or less.', '周期不得超过12个月。'];
-    else if (it <= 0) o.err = ['Enter the IT energy.', '请输入IT电量。'];
-    else if (edc < it) o.err = ['The total energy is lower than the IT energy. Check the meters and the units.', '总能耗低于IT能耗，请检查表计及单位。'];
-    if (o.err) return o;
-    o.pue = edc / it; o.dcie = 100 / o.pue; o.ref = Math.min(1, n.ren / edc); o.erf = Math.min(1, n.reuse / edc); o.ere = (1 - o.erf) * o.pue;
-    o.cer = n.cool > 0 && n.heat > 0 ? n.heat / n.cool : null; o.cue1 = (n.grid * n.ef + n.fuel * I.EF.diesel) / it; o.cue2 = o.cue1 + n.oth * 1000 / it;
-    o.wue1 = n.win / (it / 1000); o.wue2 = Math.max(0, n.win - n.wout) / (it / 1000);
+    var t0=calendarDay(v.from),t1=calendarDay(v.to),start=new Date(t0),day=86400000;
+    // Inclusive days. The exclusive end of a year starting on Feb 29 is March 1.
+    var end=Date.UTC(start.getUTCFullYear()+1,start.getUTCMonth(),start.getUTCDate());
+    var valid=Number.isFinite(t0)&&Number.isFinite(t1)&&t1>=t0;
+    var days=valid?(t1-t0)/day+1:0,n={},notes=[];
+    var o={days:days,full:valid&&t1+day===end,err:null,notes:notes};
+    FLD.forEach(function(f){
+      if(f[2])return;
+      var key=f[0],raw=v[key],num=Number(raw);
+      var blank=raw==null||String(raw).trim()==='';
+      n[key]=!blank&&Number.isFinite(num)&&num>=0?num:null;
+      if(!blank&&n[key]===null&&!o.err)o.err=['Check '+f[1][0]+'. Enter a non-negative reading.','请检查'+f[1][1]+'，须填非负读数。'];
+    });
+    function have(keys){return keys.split(' ').every(function(k){return n[k]!=null;});}
+    if(!valid)o.err=['Enter valid dates in order.','请按先后顺序填写有效日期。'];
+    else if(t1>=end)o.err=['Choose up to twelve consecutive months in this calculator.','本计算器每次最多选连续12个月。'];
+    else if(![1,2,3].includes(+v.cat))o.err=['Select one IT metering category.','请选择一种IT计量类别。'];
+    else if(!have('grid gen exp th it')||n.th>0&&n.x===null)
+      o.err=['Complete the energy balance. Use 0 for a confirmed absence of generation, exports or imported heat.','请补全能量平衡。确认无发电、外送或外购热量时填0。'];
+    else if(n.it<=0)o.err=['IT energy must be positive.','IT电量须大于0。'];
+    else if(n.exp>n.grid+n.gen)o.err=['Export exceeds electrical input in this example. Reconcile storage and the site boundary first.','本例外送电量超过总输入电量，请先核对储能及场区边界。'];
+    if(o.err)return o;
+    var edc=o.edc=n.grid+n.gen-n.exp+n.th*n.x,it=n.it;
+    if(!Number.isFinite(edc)||edc<it){
+      o.err=['Site energy is below IT energy or out of range. Check the readings and units.','总能耗低于IT能耗或超出范围，请核查读数与单位。'];return o;
+    }
+    o.pue=edc/it;o.dcie=100/o.pue;
+    o.ref=have('ren')?Math.min(1,n.ren/edc):null;
+    if(n.ren>edc)notes.push(['REF stops at 1. Reconcile surplus renewable claims with this site and period.','REF上限为1，请核实本场区同一周期的超额绿电声明。']);
+    o.erf=have('reuse')&&n.reuse<=edc?n.reuse/edc:null;
+    if(n.reuse>edc)notes.push(['Check the exported heat and the receiving use before reporting ERF.','外送热量超出总能耗，报告ERF前请核查热量和接收用途。']);
+    o.ere=o.erf===null?null:(1-o.erf)*o.pue;
+    o.cer=n.cool>0&&have('heat')&&n.cool+it<=edc?n.heat/n.cool:null;
+    if(n.cool+it>edc)notes.push(['Check for overlapping IT and cooling feeders. Their sum exceeds site energy.','IT与制冷用电之和超过总能耗，请检查供电回路是否重复计量。']);
+    o.cue1=have('ef fuel')?(n.grid*n.ef+n.fuel*I.EF.diesel)/it:null;
+    o.cue2=o.cue1!==null&&have('oth')?o.cue1+n.oth*1000/it:null;
+    o.wue1=have('win')?n.win*1000/it:null;
+    o.wue2=have('win wout')&&n.wout<=n.win?(n.win-n.wout)*1000/it:null;
+    if(have('win wout')&&n.wout>n.win)notes.push(['Eligible reuse exceeds supply. Check water sources and tank inventories.','可计入的回用量超过进水量，请检查水源和水箱库存变化。']);
+    o.wue3=null;
+    if(have('ewif win wout rain industrial')){
+      var physical=n.win-n.rain-n.wout-n.industrial;
+      if(physical>=0)o.wue3=(physical+edc*n.ewif/1000)*1000/it;
+      else notes.push(['Review the rainwater and the two reuse streams. Deductions exceed recorded intake.','请核实雨水及两类回用量，扣除量超过总进水。']);
+    }
     return o;
   }
   function calcOut() {
-    var o = calc(V), c = clamp(Math.round(num(V.cat, 2)), 1, 3);
-    if (o.err) return '<div class="whybox">' + L(o.err[0], o.err[1]) + '</div>';
-    var pre = o.full ? '' : 'i', date = o.full ? V.to : V.from + ':' + V.to;
-    var rows = [[pre + 'PUE' + SUBN[c], F(o.pue, 2), '', 2], ['DCiE', F(o.dcie, 1), '%', 2], ['REF', F(o.ref, 2), '', 3], ['ERF', F(o.erf, 2), '', 6], [pre + 'CER', o.cer === null ? null : F(o.cer, 2), '', 7],
-      [pre + 'CUE' + SUBN[1], F(o.cue1, 2), 'kg CO₂/kWh', 8], [pre + 'CUE' + SUBN[2], F(o.cue2, 2), 'kg CO₂e/kWh', 8], [pre + 'WUE' + SUBN[1], F(o.wue1, 2), 'm³/MWh', 9], [pre + 'WUE' + SUBN[2], F(o.wue2, 2), 'm³/MWh', 9]];
-    return '<div class="tblw"><table class="t"><thead><tr><th>KPI</th><th class="r">' + L('Result', '结果') + '</th><th>' + L('Write it like this', '报告写法') + '</th></tr></thead><tbody>' +
-      rows.map(function (r) { return '<tr><td><b>' + g.esc(r[0]) + '</b></td><td class="r nowrap">' + (r[1] === null ? '–' : '<b>' + r[1] + '</b> <span class="small muted">' + g.esc(r[2]) + '</span>') + '</td><td class="small mono">' + (r[1] === null ? L('Enter heat and cooling electricity', '请输入热量及制冷用电量') : g.esc(designation(r[0], date, r[1], r[2]))) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
-      '<div class="small muted" style="margin-top:6px">' + S(['E_DC = ' + F(o.edc) + ' kWh over ' + o.days + ' days. ' + (o.full ? 'The period covers twelve months.' : 'The period is shorter than twelve months, so the values are interim values (iPUE and so on).') + ' ERE = ' + F(o.ere, 2) + '.', 'E_DC = ' + F(o.edc) + ' kWh，周期' + o.days + '天。' + (o.full ? '周期满12个月。' : '周期不足12个月，结果为阶段性数值（iPUE等）。') + 'ERE = ' + F(o.ere, 2) + '。']) + '</div>';
+    var o=calc(V),c=+V.cat;
+    if(o.err)return '<div class="whybox">'+L(o.err[0],o.err[1])+'</div>';
+    var pre=o.full?'':'i',date=o.full?V.to:V.from+' – '+V.to,unit='m³/MWh';
+    var rows=[[pre+'PUE'+SUBN[c],o.pue,''],['DCiE',o.dcie,'%'],['REF',o.ref,''],['ERF',o.erf,''],
+      [pre+'CER',o.cer,''],[pre+'CUE₁',o.cue1,'kg CO₂/kWh'],[pre+'CUE₂',o.cue2,'kg CO₂e/kWh'],
+      [pre+'WUE₁',o.wue1,unit],[pre+'WUE₂',o.wue2,unit]];
+    if(V.ewif!==''||o.wue3!==null)rows.push([pre+'WUE₃',o.wue3,unit]);
+    var head='<p class="small">'+S(['E_DC = '+F(o.edc)+' kWh · '+o.days+' days','E_DC = '+F(o.edc)+' kWh · '+o.days+'天'])+
+      ' · <b>'+L(o.full?'12-month calculation':'Interim calculation',o.full?'12个月计算':'阶段性计算')+'</b></p>';
+    var alerts=o.notes.map(function(row){return '<p class="whybox">'+S(row)+'</p>';}).join('');
+    var table='<div class="tblw"><table class="t"><thead><tr><th>KPI</th><th class="r">'+L('Result','结果')+'</th><th>'+L('Period and units','周期及单位')+'</th></tr></thead><tbody>'+
+      rows.map(function(r){
+        var value=r[1]===null?null:F(r[1],r[0]==='DCiE'?1:2);
+        return '<tr><td><b>'+g.esc(r[0])+'</b></td><td class="r nowrap"><b>'+(value===null?'–':value)+'</b></td><td class="small mono">'+
+          (value===null?L('Check inputs','请核对输入'):g.esc(designation(r[0],date,value,r[2])))+'</td></tr>';
+      }).join('')+'</tbody></table></div>';
+    var note=L('Use coincident readings for the same site boundary. Dates alone cannot prove complete meter records.','采用同一场区边界及同期读数，日期本身不能证明计量记录完整。');
+    if(o.wue3!==null)note+=' '+L('The WUE₃ estimate also needs the supplier factor source, regional water stress and land use in the report.','报告WUE₃估算值还须说明供能方因子来源、区域水资源压力及土地占用。');
+    if(o.ere!==null)note+=' ERE = '+F(o.ere,2)+'.';
+    return head+alerts+table+'<p class="small muted">'+note+'</p>';
   }
   function calcHTML() {
     return '<div class="grid g2"><div><div class="fields" style="padding:0">' + FLD.map(function (f) {
@@ -481,7 +600,7 @@
     html += '<h4>' + L('What changed in the 2026 edition of Part 2 (PUE)', '第2部分（PUE）2026年版的变化') + '</h4><div class="tblw"><table class="t"><thead><tr><th>' + L('Topic', '主题') + '</th><th>2016</th><th>2026</th></tr></thead><tbody>' +
       I.changes.map(function (r) { return '<tr><td><b>' + S(r[0]) + '</b></td><td>' + S(r[1]) + '</td><td>' + S(r[2]) + '</td></tr>'; }).join('') + '</tbody></table></div>';
 
-    html += '<h4 id="k-kpicalc">' + L('Calculate the KPIs from meter readings', '由表计读数计算指标') + '</h4><p class="small muted">' + L('The numbers are an example. Replace them with your own readings. Nothing is stored or sent.', '所示数字为示例，请替换为实际读数。数据不会保存或上传。') + '</p>' + calcHTML();
+    html += '<h4 id="k-kpicalc">' + L('Calculate the KPIs from meter readings', '由表计读数计算指标') + '</h4><p class="small muted">' + L('Replace these examples with readings for a common period. Enter 0 for a confirmed zero. Leave unknown readings blank. Use solar and retired certificates only when the site holds the attributes. Enter external reuse once. The calculator runs locally.', '以同一周期读数替换示例。确认零值填0，未知则留空。仅计入本站持有环境权益的光伏及已注销绿证。外送回用量仅计一次。计算在本地进行。') + '</p>' + calcHTML();
 
     html += '<div class="grid g2" style="margin-top:16px"><div><h4 style="margin-top:0">' + L('Reference: reporting in the European Union', '参考：欧盟报告制度') + '</h4><p class="small">' + L(I.eu.en, I.eu.zh) + ' <a href="' + I.eu.url + '" target="_blank" rel="noopener">' + g.esc(I.eu.c) + ' ↗</a></p><div class="tblw"><table class="t"><tbody>' +
       I.eu.rows.map(function (r) { return '<tr><td><b>' + S(r[0]) + '</b></td><td class="small">' + S(r[1]) + '</td></tr>'; }).join('') + '</tbody></table></div></div>' +
