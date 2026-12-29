@@ -80,7 +80,7 @@
   /* One local mipmapped atlas. Instrument readings are illustrations, never project inputs. */
   function atlas(gl){
     var a=document.createElement('canvas'),s=192;
-    a.width=a.height=8*s;
+    a.width=8*s;a.height=10*s; // below the 2048 minimum 2D limit, including the live room panels
     var d=a.getContext('2d'), ink='#172831',paper='#ebeeed',grey='#667780',haz='#ffc72a',red='#ca3128',mint='#3ed39d',teal='#006c75';
     function fill(c,x,y,w,h){d.fillStyle=c;d.fillRect(x,y,w,h);}
     function disk(c,x,y,r){d.fillStyle=c;d.beginPath();d.arc(x,y,r,0,tau);d.fill();}
@@ -122,11 +122,30 @@
     ['NOC','MMR A','MMR B','CDU','PDU A','PDU B','UPS','GPU','CPU','NIC','IN','OUT','CHWS','CHWR','FIRE','MV','BMS','TCS','IT','RACK','01','02','03','04'].forEach(function(t,j){
       plate(140+j,j===14?red:j===11||j===13?'#a44327':j===10||j===12?'#0079ac':ink);txt(paper,t,96,99,122,163);
     });
+    // Tiles 164..170 are filled from the selected floor. A second plan is posted on the wall.
+    plate(171,'#edf0ef');fill(ink,6,5,180,34);txt(paper,'LOG',96,21,25);
+    for(j=0;j<8;j++){
+      fill('#b0c6cd',9,45+j*18,174,1.5);fill(j%3?teal:red,14,52+j*18,8,7);
+      fill(grey,33,51+j*18,77+j%3*12,2);fill(ink,33,55+j*18,50+j%5*7,2);fill(teal,151,52+j*18,24,4);
+    }
+    plate(172,red);shape(paper,[[16,97],[16,70],[68,83],[68,66],[92,94],[68,121],[68,105]]);
+    shape(paper,[[176,97],[176,70],[124,83],[124,66],[100,94],[124,121],[124,105]]);
+    fill(paper,20,135,152,41);txt(red,'MCP',96,157,36);txt(paper,'FIRE',96,35,44);
+    ['FACP','PUMP','SMOKE','FDC','RISER','GAS','TEL'].forEach(function(label,i){
+      plate(173+i,i===0||i===3||i===4||i===6?red:i===5?haz:ink);
+      txt(i===5?ink:paper,label,96,96,126,167);
+    });
     var tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,a);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     gl.generateMipmap(gl.TEXTURE_2D);return tex;
   }
-  g.DCPlant={turn:turn,rod:rod,hoop:hoop,collar:collar,porcelain:porcelain,contact:contact,sign:sign,style:style,atlas:atlas};
+  function update(renderer,id,canvas){
+    var gl=renderer.gl,i=id-100;
+    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,renderer.atlas);
+    gl.texSubImage2D(gl.TEXTURE_2D,0,(i%8)*192,Math.floor(i/8)*192,gl.RGBA,gl.UNSIGNED_BYTE,canvas);
+    gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0);
+  }
+  g.DCPlant={turn:turn,rod:rod,hoop:hoop,collar:collar,porcelain:porcelain,contact:contact,sign:sign,style:style,atlas:atlas,update:update};
 })(window);

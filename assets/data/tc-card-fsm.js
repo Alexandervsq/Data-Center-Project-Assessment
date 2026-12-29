@@ -198,7 +198,7 @@
     steps: steps,
     gloss: [['ASD', '吸气式感烟探测', 'Aspirating smoke detection (VESDA-type).', '吸气式感烟探测（VESDA类）。'], ['PIDS', '周界入侵探测', 'Perimeter intrusion detection system.', '周界入侵探测系统。'], ['NOAEL', '无可见不良影响水平', 'No-observed-adverse-effect level of an agent.', '灭火剂的无可见不良影响浓度。'], ['NVR', '网络录像机', 'Network video recorder.', '网络录像机。'], ['EOP / SOP / MOP', '应急/标准/方法操作程序', 'Emergency, standard and method of procedure documents.', '应急、标准及方法操作程序文件。']],
     sources:[
-      ...['building','yard','pump','manual','control','standpipe','hfc','fk','battery'].map(function(k){return [DB.fire.names[k],DB.fire.names[k],DB.fire.src[k]];}),
+      ...['building','yard','pump','manual','control','standpipe','hfc','vapor','fk','battery'].map(function(k){return [DB.fire.names[k],DB.fire.names[k],DB.fire.src[k]];}),
       ['ISO/IEC 22237-6','ISO/IEC 22237-6'],
       ['ISO 7240-11 · manual call points','ISO 7240-11 · 手报'],
       ['ISO 7240-20 · aspirating detection','ISO 7240-20 · 吸气探测'],

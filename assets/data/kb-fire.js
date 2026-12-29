@@ -13,14 +13,15 @@
     battery:'https://www.ul.com/services/ul-9540a-test-method',
     experience:'https://www.usfa.fema.gov/blog/responding-to-fires-that-include-energy-storage-systems-are-a-new-and-evolving-hazard/',
     extinguisher:'https://www.osha.gov/etools/evacuation-plans-procedures/emergency-standards/portable-extinguishers/about',
-    hfc:'https://prod-edam.honeywell.com/content/dam/honeywell-edam/hbt/en-us/documents/manuals-and-guides/user-manuals/HSN-MNL-H2-R4-HFC-227EA-CLEAN-AGENT-SYSTEM-MANUAL.pdf#page=33',
+    hfc:'https://prod-edam.honeywell.com/content/dam/honeywell-edam/hbt/en-us/documents/manuals-and-guides/user-manuals/HSN-MNL-H2-R4-HFC-227EA-CLEAN-AGENT-SYSTEM-MANUAL.pdf#page=34',
+    vapor:'https://www.vikinggroupinc.com/sites/default/files/documents/F_012019_19.1_932165_R00_V00_Design-Manual_VSH200_en_NOVDS.pdf#page=36',
     fk:'https://prod-edam.honeywell.com/content/dam/honeywell-edam/hbt/en-us/documents/manuals-and-guides/user-manuals/HSN-MNL-F2-R4-FK-5-1-12-CLEAN-AGENT-SYSTEM-MANUAL.pdf#page=35'
   };
   var names={
     building:'PP 16/2021 • Art. 31',yard:'Permen PU 26/2008 • §2.3.5',manual:'Permen PU 26/2008 • §5.7.1.4.7',
     control:'Permen PU 26/2008 • §6.9',pump:'SNI 6570:2023',standpipe:'NFPA 14',
     gas:'ISO 14520-1:2023',mcp:'ISO 7240-11',asd:'ISO 7240-20',dc:'ISO/IEC 22237-6:2024',
-    fm:'FM DS 5-32',valve:'Viking • Preaction',battery:'UL 9540A',hfc:'Honeywell • HFC-227ea',fk:'Honeywell • FK-5-1-12',
+    fm:'FM DS 5-32',valve:'Viking • Preaction',battery:'UL 9540A',hfc:'Honeywell • HFC-227ea',vapor:'Viking • VSH200',fk:'Honeywell • FK-5-1-12',
     experience:'USFA • ESS',extinguisher:'OSHA • Extinguishers',ig:'ISO 14520-15 • IG-541'
   };
   // A reference can be named without linking to a shop. Only link free official
@@ -63,7 +64,7 @@
   // sensitivity study only. Neither a concentration selection nor an occupancy calculation.
   function quantity(ag,V,C,T){
     if((ag!==1&&ag!==2)||![V,C,T].every(Number.isFinite)||V<=0||C<=0||C>=100||T<10||T>30)return null;
-    var s=ag===1 ? 0.1269+0.0005*T : 0.0664+0.000274*T;
+    var s=ag===1 ? 0.1269+0.000513*T : 0.0664+0.000274*T;
     return {s:s,kg:V/s*C/(100-C)};
   }
   // Permen PU 26/2008 §2.3.5.4, yard hydrant only. No inference about total storage.

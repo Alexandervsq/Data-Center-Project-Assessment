@@ -450,7 +450,7 @@
         var a=DB.fire.quantity(Math.round(v.ag),v.v,v.cc,v.tt);
         if(!a)return [[['Check inputs','检查输入'],['Outside example range','超出示例范围'],'—']];
         return [[['Purpose','用途'],['One enclosure at reference pressure','基准压力下单个防护区'],c.R.fs.gasZones ? ['Sensitivity only','仅供敏感性分析'] : ['Outside this hall budget','机房预算未计入']],
-          [['Specific vapour volume S','比容S'],(Math.round(v.ag)===1?'0.1269 + 0.0005 × ':'0.0664 + 0.000274 × ')+F(v.tt),F(a.s,5)+' m³/kg'],
+          [['Specific vapour volume S','比容S'],(Math.round(v.ag)===1?'0.1269 + 0.000513 × ':'0.0664 + 0.000274 × ')+F(v.tt),F(a.s,5)+' m³/kg'],
           [['Illustrative agent mass','示例灭火剂质量'],F(v.v,1)+' ÷ '+F(a.s,5)+' × '+F(v.cc,1)+' ÷ (100 − '+F(v.cc,1)+')',F(a.kg,1)+' kg'],
           [['Mass per volume','单位容积质量'],F(a.kg,1)+' ÷ '+F(v.v,1),F(a.kg/v.v,3)+' kg/m³'],
           [['Design and safety','设计与安全'],['Verify listing, hazard, altitude, exposure and egress','核准认证、危险、海拔、暴露及疏散'],['No occupancy or release decision','不能判定人员安全或用于喷放']]];

@@ -44,6 +44,9 @@ function check(r){
   assert.ok(fire.room[0]>room.t[0] && fire.facp[2]>room.t[2]);
   assert.ok(alarm.t[2]+alarm.d*Math.cos(alarm.pit)<fire.room[5]);
   assert.equal(Object.keys(fire.levels).length,plan.b*plan.n);
+  assert.equal(fire.buildings,plan.b);
+  assert.equal(fire.storeys,plan.n);
+  assert.ok(s.meta.stops.some(q=>q.id==='zoneMap'&&q.mod===-1));
   assert.deepEqual(fire.ring[0],fire.ring.at(-1));
   assert.ok(fire.hydrants.length===s.n.hydrant && fire.hydrants.length>0);
   assert.ok(fire.hydrants.some(pt=>pt===fire.yard[1]));
@@ -58,6 +61,19 @@ function check(r){
     assert.deepEqual(pick('alarm')[0].pts.at(-1),fire.facp);
     assert.deepEqual(pick('hoseWater').at(-1).pts.at(-1),z.hose.at(-1));
     assert.deepEqual(active('normal'),['vesda']);
+    assert.ok(z.footprint.every(Number.isFinite));
+    for(const mode of options){
+      const panel=DC3DFire.status(mode,z);
+      assert.equal(panel.zone,'B'+(z.b+1)+' F'+(z.f+1));
+      assert.equal(panel.pump,['trip','hose','hydrant'].includes(mode));
+      assert.equal(panel.outside,mode==='hydrant');
+      assert.equal(panel.warning,['manual','trip','warn','gas'].includes(mode));
+      assert.equal(panel.valve,mode==='trip');
+      assert.equal(panel.delay,mode==='warn');
+      assert.equal(panel.agent,mode==='gas');
+      assert.equal(panel.gasFitted,hasGas);
+    }
+    if(!hasGas)assert.equal(DC3DFire.status('gas',z).mode,'normal');
     for(const id of ['manual','low','alert','warn']){
       assert.ok(!active(id).some(n=>['spray','fireW','agent','gasTrip','hoseWater','yardWater'].includes(n)));
     }

@@ -40,9 +40,100 @@
     var mode=modes[options(zone).indexOf(id)<0?'normal':id];
     return {label:mode[0],groups:mode[1].split(' '),route:mode[2].split(' '),note:mode[3]};
   }
+  // Drive the indications from the selected example, never from a running timer.
+  // A water demand outside is not a fire alarm in the selected hall.
+  function status(id,zone){
+    var mode=id==='panel'||options(zone).indexOf(id)>=0?id:'normal';
+    var groups=mode==='panel'?['alarm','sense']:describe(mode,zone).groups;
+    function on(k){return groups.indexOf(k)>=0;}
+    return {mode:mode,zone:'B'+(zone.b+1)+' F'+(zone.f+1),outside:on('yardWater'),
+      event:mode==='panel'?['Alarm input','报警输入']:modes[mode][0],warning:on('notice'),
+      pump:on('fireW')||on('yardWater')||on('hoseWater'),valve:on('valveTrip'),
+      agent:on('gasTrip'),delay:on('release'),gasFitted:!!zone.agent};
+  }
+  // The display, three panel screens and plan occupy tiles 164–170 in the local
+  // texture atlas. Repaint only when the operator changes the exercise or floor.
+  function indicate(renderer,design,b,f,mode,language){
+    var old=renderer.fireDisplay;
+    if(old&&old.design===design&&old.atlas===renderer.atlas&&old.b===b&&old.f===f&&old.mode===mode&&old.language===language)return;
+    var zone=design.levels[b+'-'+f];if(!zone)return;
+    var canvas=old?old.canvas:document.createElement('canvas'),s=192;
+    if(!old){canvas.width=7*s;canvas.height=s;}
+    var ctx=canvas.getContext('2d'),st=status(mode,zone),zh=language==='zh';
+    var dark='#091c29',card='#123446',line='#2c6171',pale='#daedf0',off='#9fbccc',ok='#50e3b4',red='#ff7268',warm='#ffbf45',blue='#5bcfff';
+    function t(a,c){return zh?c:a;}
+    function txt(x,y,n,color,str,w,align){
+      ctx.font='bold '+n+'px "Segoe UI","Microsoft YaHei",sans-serif';
+      ctx.fillStyle=color;ctx.textAlign=align||'left';ctx.textBaseline='middle';ctx.fillText(str,x,y,w);
+    }
+    function fill(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
+    function dot(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill();}
+    ctx.setTransform(1,0,0,1,0,0);fill(0,0,canvas.width,s,dark);
+    var state=st.mode,normal=state==='normal',signal=normal?ok:st.outside||state==='hose'?blue:state==='alert'||state==='low'?warm:red;
+    var where=st.outside?t('YARD','室外'):st.zone,scene=st.event[zh?1:0];
+    fill(0,0,384,37,card);fill(6,7,5,23,signal);
+    txt(19,18,18,pale,t('FIRE CONTROL','消防控制室'),172);
+    txt(373,18,15,off,t('EXERCISE','模拟演示'),150,'right');
+    txt(11,57,22,signal,scene,246);txt(371,57,21,pale,where,108,'right');
+    // One column per building, upper floors at the top. A white outline means
+    // selected for inspection. It is not a second alarm.
+    var nb=design.buildings,nf=design.storeys,dx=159/nb,dy=77/nf;
+    for(var i=0;i<nb;i++){
+      txt(9+dx*(i+.5),83,Math.min(14,dx*.86),off,'B'+(i+1),dx-2,'center');
+      for(var j=0;j<nf;j++){
+        var x=9+dx*i,y=92+dy*(nf-1-j),sel=!st.outside&&i===b&&j===f;
+        fill(x,y,dx-2,dy-2,sel?pale:line);fill(x+1.5,y+1.5,dx-5,dy-5,sel?signal:card);
+        if(dy>12)txt(x+dx*.5-1,y+dy*.5-1,Math.min(dy*.72,15),sel?dark:off,'F'+(j+1),dx-6,'center');
+      }
+    }
+    var standby=t('Standby','待机'),na=t('N/A','未设置');
+    var rows=[
+      [t('Occupant alarm','人员警报'),st.warning?t('Active','动作'):standby,st.warning?red:ok],
+      [t('Duty pump','消防主泵'),st.pump?t('Running','运行'):standby,st.pump?blue:ok],
+      [t('Preaction','预作用阀'),!zone.valve?na:st.valve?t('Open','开'):t('Closed','关'),!zone.valve?off:st.valve?blue:ok],
+      [t('Hall agent','机房气体'),!st.gasFitted?na:st.agent?t('Released','喷放'):st.delay?t('Warning','预警'):standby,!st.gasFitted?off:st.agent?red:st.delay?warm:ok]
+    ];
+    rows.forEach(function(row,i){
+      var y=85+i*25;fill(179,y-11,196,23,card);txt(185,y,15,pale,row[0],107);txt(369,y,15,row[2],row[1],75,'right');
+    });
+    function panel(index,header,a,c,hue){
+      ctx.setTransform(1,0,0,1,(index+2)*s,0);
+      fill(3,3,186,45,card);txt(96,26,29,pale,header,168,'center');
+      dot(18,91,8,hue);txt(105,91,38,hue,a,151,'center');
+      fill(14,129,164,2,line);txt(96,159,24,off,c,164,'center');
+    }
+    panel(0,t('FIRE ALARM','火灾报警'),where,scene,signal);
+    panel(1,t('PUMP','消防泵'),rows[1][1],t('DUTY 01','主泵 01'),rows[1][2]);
+    panel(2,t('SMOKE CTRL','防排烟'),t('STATUS','监视'),t('Interface','联动接口'),blue);
+    // The reference plan uses the same hall footprints, call points and hose
+    // valve as the 3D floor. It is a location diagram, not an evacuation plan.
+    ctx.setTransform(1,0,0,1,5*s,0);
+    fill(0,0,384,192,'#f3f3ee');fill(9,8,366,26,card);
+    txt(17,21,16,pale,t('ZONE PLAN','分区示意图'),193);txt(366,21,16,pale,st.zone,107,'right');
+    var ext=zone.footprint,scale=Math.min(346/(ext[2]-ext[0]),117/(ext[3]-ext[1]));
+    function px(x){return 192+(x-(ext[0]+ext[2])/2)*scale;}
+    function pz(z){return 99+(z-(ext[1]+ext[3])/2)*scale;}
+    function area(x,z,X,Z,c){
+      var w=(X-x)*scale,h=(Z-z)*scale;fill(px(x),pz(z),w,h,line);
+      fill(px(x)+1,pz(z)+1,Math.max(0,w-2),Math.max(0,h-2),c);
+    }
+    area(ext[0],ext[1],ext[2],ext[3],'#d1d9db');
+    zone.halls.forEach(function(h,i){
+      var a=h.bounds;
+      area(a[0],a[2],a[3],a[5],i===0&&(st.valve||st.agent||st.delay)?'#f2c7ab':'#e7f1f1');
+      txt(px((a[0]+a[3])/2),pz((a[2]+a[5])/2),11,dark,'H'+(i+1),(a[3]-a[0])*scale*.68,'center');
+    });
+    function mark(p,c){dot(px(p[0]),pz(p[2]),4.8,'#ffffff');dot(px(p[0]),pz(p[2]),3.7,c);}
+    var alarm='#bd3d33',supply='#0374a5';
+    zone.calls.forEach(function(p){mark(p,alarm);});mark(zone.hose[zone.hose.length-1],supply);
+    dot(25,174,5,alarm);txt(36,174,13,dark,t('Call point','手动报警按钮'),110);
+    dot(178,174,5,supply);txt(189,174,13,dark,t('Hose valve','消火栓阀'),155);
+    g.DCPlant.update(renderer,164,canvas);
+    renderer.fireDisplay={design:design,canvas:canvas,atlas:renderer.atlas,b:b,f:f,mode:mode,language:language,state:st};
+  }
   function build(X){
     var S=X.S,GR=X.GR,st=X.site,fp=X.fp,H=X.H,f=0,k='fap',L='site',key;
-    var design=S.fire={levels:{},hydrants:[],agent:!!X.fs.gasZones};
+    var design=S.fire={buildings:X.MODS.length,storeys:X.MODS[0].fl.length,levels:{},hydrants:[],agent:!!X.fs.gasZones};
     function mat(c,m,layer){return {k:k,c:c,m:m||0,seg:10,L:layer||L,f:f,fg:GE.NOEDGE};}
     function box(x,y,z,w,h,d,c,m,layer){S.box(x,y,z,x+w,y+h,z+d,mat(c,m,layer));}
     function cyl(x,y,z,r,h,c,n){var o=mat(c,M.steel);o.seg=n||10;S.cyl(x,y,z,r,h,o);}
@@ -103,7 +194,7 @@
     // Dedicated room in the operations wing. The NOC receives indication only.
     // PP 16/2021 art. 31 and PU 26/2008 §6.9 inform the access and equipment study.
     var ox=X.ofc[0]+13.78,oz=X.ofc[1]+6.17;
-    var facp=X.OFC.fap=[ox+1.14,1.69,oz+.43],noc=X.OFC.noc;
+    var facp=X.OFC.fap=[ox+.679,1.69,oz+.251],noc=X.OFC.noc;
     design.room=[ox,.35,oz,ox+6.72,4.12,oz+6.51];
     design.facp=facp;
     (function controlRoom(){
@@ -126,52 +217,91 @@
         b(1.02+2*i,3.89,.83+j*2.73,.28,.05,1.86,white,M.glow,'nocLid');
       }
       b(.18,.377,.18,6.36,.137,.065,trim);
-      b(.185,3.14,.182,6.35,.19,.074,red);
+      // Surface conduit drops from the lidded trunking to each control panel.
+      b(.185,3.136,.182,6.35,.146,.074,trim,M.steel);
+      b(.188,3.146,.259,6.343,.127,.017,steel2,M.steel);
       b(.18,.38,.19,.07,.14,6.27,trim);
-      b(.18,3.14,.18,.075,.19,6.16,red);
-      b(.2,2.83,1.53,.06,.29,1.77,steel,M.louvre);
-      // Addressable panel, batteries and controls for pump and smoke systems.
+      b(.18,3.136,.18,.075,.146,6.16,trim,M.steel);
+      b(.255,3.146,.18,.018,.127,6.16,steel2,M.steel);
+      for(j=0;j<6;j++){
+        b(.32+1.16*j,3.128,.221,.046,.162,.068,steel);
+        b(.217,3.128,.331+1.146*j,.072,.162,.046,steel);
+      }
+      b(.2,2.73,1.53,.06,.29,1.77,steel,M.louvre);
+      function sign(x,y,z,w,h,face,id){g.DCPlant.sign(S,ox+x,y,oz+z,w,h,face,id,L,k,f);}
+      // Separate panel faces, gland plates, keyed battery compartments and latches.
       [.69,1.72,2.75].forEach(function(x,i){
         b(x,.41,.183,.91,2.19,.126,i?trim:burg,M.steel);
-        panel(ox+x+.023,1.24,oz+.292,.859,1.29,i?steel: red);
-        b(x+.05,.51,.311,.816,.624,.027,i?steel:red,M.steel);
-        b(x+.12,.63,.342,.662,.22,.024,dark,M.louvre);
-        b(x+.13,2.69,.19,.635,.055,.017,trim);
-        for(var row=0;row<3;row++)b(x+.078+row*.34,2.6,.2,.039,.536,.03,steel);
+        panel(ox+x+.023,1.24,oz+.292,.859,1.29,i?steel:red);
+        sign(x+.4525,2.138,.466,.617,.272,4,166+i);
+        sign(x+.45,2.505,.438,.492,.102,4,173+i);
+        b(x+.025,.472,.311,.856,.708,.027,i?steel:red,M.steel);
+        b(x+.12,.613,.342,.662,.215,.024,dark,M.louvre);
+        b(x+.124,.897,.343,.059,.183,.015,dark);
+        b(x+.139,.937,.355,.029,.117,.022,steel2,M.steel);
+        shaft('z',oz+.427,oz+.454,ox+x+.763,1.379,.03,dark);
+        shaft('z',oz+.454,oz+.462,ox+x+.763,1.379,.021,steel2);
+        b(x+.754,1.377,.462,.018,.005,.004,dark);
+        b(x+.11,2.661,.19,.664,.047,.067,trim);
+        for(var row=0;row<3;row++){
+          var tx=ox+x+.146+row*.29;
+          cyl(tx,2.6,oz+.234,.019,.537,steel2);
+          cyl(tx,2.6,oz+.234,.027,.048,steel);
+          b(x+.043,1.494+.383*row,.416,.034,.084,.029,trim,M.steel);
+          b(x+.11+row*.23,1.718,.456,.185,.024,.012,steel);
+        }
       });
-      // Illuminated zone map, pin board, writing board and emergency telephone.
-      b(3.91,1.19,.19,2.27,1.47,.085,dark);
-      b(3.97,1.24,.28,2.15,1.35,.022,rgb('#1B4857'));
-      for(i=0;i<3;i++){
-        b(4.11,1.4+.325*i,.306,1.85,.266,.017,sea);
-        for(j=0;j<7;j++)b(4.18+.26*j,1.43+.325*i,.33,.194,.17,.014,j===4?cyan:steel2);
-      }
-      b(4.1,2.37,.31,.71,.061,.02,green,M.glow);
+      b(3.884,1.165,.188,2.32,1.52,.093,dark,M.steel);
+      b(3.916,1.191,.28,2.255,1.464,.025,trim);
+      sign(5.045,1.926,.309,2.19,1.379,4,164);
+      pick(ox+3.884,1.165,oz+.188,2.32,1.52,.13);
+      b(6.021,1.195,.308,.042,.014,.008,green,M.glow);
+      b(4.265,2.684,.184,.084,.452,.062,steel2,M.steel);
       for(i=0;i<2;i++){
         b(.188,1.24,1.12+i*1.76,.05,1.19,1.55,trim);
         b(.243,1.28,1.16+i*1.76,.019,1.1,1.47,i?white:wood);
-        for(j=0;j<4;j++)b(.269,1.68+.066*(j%2),1.24+i*1.76+j*.321,.008,i?.018:.424,.246,i?sea:white);
+      }
+      sign(.267,1.83,3.655,1.42,1.044,16,169);
+      for(j=0;j<3;j++){
+        b(.263,1.594,1.245+.451*j,.013,.621,.398,white);
+        sign(.281,1.902,1.444+.451*j,.393,.615,16,171);
+        shaft('x',ox+.272,ox+.293,oz+1.442+.451*j,2.199,.026,j?red:cyan);
       }
       b(1.8,1.11,2.3,3.03,.089,1.48,wood,M.steel);
+      b(1.832,.776,2.37,2.94,.336,.07,trim,M.steel);
       for(i=0;i<2;i++)for(j=0;j<2;j++)b(1.91+i*2.68,.38,2.41+j*1.16,.094,.739,.1,trim,M.steel);
-      b(2.46,1.205,2.6,1.51,.008,.95,white);
-      for(j=0;j<3;j++)for(i=0;i<4;i++)b(2.56+i*.338,1.215,2.67+j*.26,.311,.006,.21,[steel2,sea,red][(j+i)%3]);
+      b(2.46,1.201,2.6,1.51,.008,.95,white);
+      sign(3.215,1.213,3.075,1.507,.95,1,169);
+      // Handset, keypad and cord. A separate terminal records operator actions.
       b(2,1.2,2.86,.265,.064,.36,red,M.steel);
       b(1.998,1.27,2.86,.068,.039,.334,dark);
       [2.869,3.106].forEach(function(z){b(1.97,1.27,z,.11,.073,.092,dark);});
       for(i=0;i<3;i++)for(j=0;j<4;j++)b(2.116+i*.039,1.266,3+j*.043,.026,.009,.024,white);
-      b(4.06,1.21,2.57,.55,.022,.41,dark); b(4.11,1.233,2.61,.45,.009,.31,paper);
-      GE.EQ.person(S,ox+4.16,oz+4.03,rgb('#1F7085'),{y:.375,seated:true,L:'int'});
-      b(5.79,2.84,.2,.29,.121,.13,green,M.glow);
+      sign(2.171,1.268,2.938,.127,.068,1,179);
+      var cord=[];
+      for(j=0;j<=24;j++)cord.push([ox+2.018-.086*Math.sin(Math.PI*j/24),1.22+.065*j/24,oz+2.86-.193*Math.sin(Math.PI*j/24)+.006*(j%2)]);
+      pipe(cord,.008,dark);
+      b(4.061,1.202,2.654,.443,.021,.249,dark);
+      b(4.245,1.22,2.691,.078,.292,.069,steel);
+      b(3.963,1.324,2.716,.629,.378,.042,dark);
+      sign(4.28,1.517,2.762,.587,.335,4,164);
+      b(4.032,1.201,3.074,.456,.014,.16,dark);
+      for(i=0;i<14;i++)for(j=0;j<5;j++)b(4.043+i*.031,1.217,3.083+j*.029,.027,.011,.025,trim);
+      b(4.562,1.202,3.11,.053,.027,.097,trim);
+      GE.EQ.person(S,ox+4.212,oz+4.03,rgb('#1F7085'),{y:.375,seated:true,L:'int'});
+      sign(5.285,2.883,6.81,.795,.204,4,154);
+      sign(5.285,2.883,6.31,.631,.192,8,137);
+      sign(6.532,2.91,4.216,.577,.193,32,137);
       horn(ox+3.36,2.87,oz+.18);
-      wire('notice',[facp,[facp[0],2.89,oz+.43],[ox+3.36,2.89,oz+.43],[ox+3.36,2.89,oz+.27]]);
+      wire('notice',[facp,[facp[0],2.89,oz+.229],[ox+3.36,2.89,oz+.229],[ox+3.36,2.89,oz+.27]]);
       wire('alarm',[facp,[facp[0],.24,facp[2]],[noc[0]-1.33,.24,facp[2]],[noc[0]-1.33,.24,noc[2]],[noc[0]-1.33,2,noc[2]]],cyan);
       S.anchor('fap',[facp[0],2.62,facp[2]],0,'site',3);
       tag('alarm',[facp[0],2.54,facp[2]],'Addressable fire alarm panel','可寻址火灾报警控制器');
       tag('alarm',[ox+5.03,2.6,oz+.38],'Zone map • NOC receives status','分区图 • NOC接收状态');
       tag('alarm',[ox+2.142,1.35,oz+3.16],'Emergency telephone','消防电话');
       stop('fireRoom',[ox+3.08,1.72,oz+.53],5.68,.012,.124,64);
-      stop('annunciator',[ox+1.99,1.8,oz+.394],1.75,.25,.074,58);
+      stop('annunciator',[ox+2.134,1.84,oz+.394],2.116,.093,.053,58);
+      stop('zoneMap',[ox+4.683,1.89,oz+.293],2.16,-.056,.018,54);
     })();
 
     // Connections below grade use a ground-plane overlay in the fire view.
@@ -303,6 +433,7 @@
       var inlet=x0+1.43,wall=z1+.23;
       box(inlet-.395,.69,z1-.045,.79,.52,.234,red,M.steel);
       box(inlet-.39,1.277,z1-.01,.78,.153,.07,white);
+      g.DCPlant.sign(S,inlet,1.35,wall+.085,.552,.136,4,176,L,k,f);
       pipe([[sx,.243,sz],[inlet,.243,sz],[inlet,.243,z1-.43],[inlet,.953,z1-.43],[inlet,.953,wall]],.081,red);
       [-.17,.17].forEach(function(side){
         shaft('z',wall-.07,wall+.14,inlet+side,.94,.099,brass);shaft('z',wall+.13,wall+.18,inlet+side,.94,.104,red);
@@ -310,7 +441,7 @@
       pick(inlet-.4,.68,z1,.8,.56,.42);
       info.fl.forEach(function(fl,level){
         f=level;key='fireZone'+bi+'-'+level;L='int';k='sprk';
-        var zones=design.levels[bi+'-'+f]={b:bi,f:f,calls:[],halls:[]};
+        var zones=design.levels[bi+'-'+f]={b:bi,f:f,footprint:[x0,info.m.z,x1,z1],calls:[],halls:[]};
         var y=fl.yF,cy=(f+1)*H-.69,xv=sx+1.04;
         var node=[west-.648,y+1.7,sz-.79];
         // Core bays (recessed from the cross-passage). Isolation valve,
@@ -361,6 +492,7 @@
         var hose=[[sx,y+1.141,sz],[sx,y+1.141,sz+.44],[sx+.12,y+1.141,sz+.44],hoseEnd];
         pipe(hose,.079,red);
         box(sx-.301,y+.33,sz+.223,.736,1.38,.12,red,M.steel);
+        g.DCPlant.sign(S,sx+.07,y+1.598,sz+.348,.51,.136,4,177,L,k,f);
         shaft('z',sz+.36,sz+.585,sx+.12,y+1.141,.139,brass);
         wheel(sx+.12,y+1.42,sz+.602,.131,red);
         cyl(sx+.12,y+1.201,sz+.45,.041,.251,brass);
@@ -377,26 +509,37 @@
         // Emergency route entries with a distinct MCP, notification appliance and exit indicator.
         // Terminal geometry illustrates one circuit. Detector placement requires a separate study.
         function station(xx,zz,primary){
-          var t=xx+.98;
+          var t=xx+1.119,left=primary?x0+.23:east,right=primary?west:x1-.249;
+          // Full door return, head and skirting. Affix both devices to the hinge-side wall.
+          box(left,y,zz-.06,xx-.784-left,H-.41,.151,paper,M.wall);
+          box(xx+.764,y,zz-.06,right-xx-.764,H-.41,.151,paper,M.wall);
+          box(xx-.784,y+2.545,zz-.06,1.548,H-2.955,.151,paper,M.wall);
+          box(left,y,zz-.08,xx-.784-left,.144,.025,steel,M.steel);
+          box(xx+.764,y,zz-.08,right-xx-.764,.144,.025,steel,M.steel);
           box(xx-.784,y,zz-.072,1.548,2.545,.137,dark,M.steel);
-          box(xx-.702,y+.036,zz-.096,1.396,2.435,.021,steel2,M.clad);
+          box(xx-.702,y+.036,zz-.096,1.396,2.435,.021,steel2,M.steel);
+          box(xx-.313,y+1.393,zz-.127,.383,.71,.06,dark,M.steel);
+          box(xx-.287,y+1.42,zz-.136,.33,.654,.021,rgb('#416478'),M.glass);
+          for(var h=0;h<3;h++)box(xx+.679,y+.289+h*.938,zz-.118,.05,.154,.039,steel,M.steel);
+          box(xx+.149,y+2.277,zz-.135,.436,.116,.06,steel,M.steel);
           box(xx-.683,y+1.039,zz-.143,1.248,.066,.077,steel,M.steel);
           box(xx-.302,y+2.683,zz-.117,.6,.226,.141,rgb('#17825A'));
-          box(xx-.17,y+2.748,zz-.132,.337,.047,.024,white,M.glow);
-          box(t-.262,y+.968,zz-.082,.543,1.758,.104,paper,M.block);
+          g.DCPlant.sign(S,xx,y+2.791,zz-.121,.567,.201,8,137,L,k,f);
+          box(t-.262,y+1.118,zz-.082,.543,1.621,.104,paper,M.steel);
           box(t-.095,y+1.223,zz-.17,.19,.213,.093,red,M.steel);
           box(t-.062,y+1.272,zz-.181,.124,.09,.015,white);
           box(t-.036,y+1.309,zz-.187,.069,.017,.009,red);
           box(t-.067,y+1.391,zz-.177,.118,.01,.01,white);
+          g.DCPlant.sign(S,t,y+1.68,zz-.086,.262,.262,8,172,L,k,f);
           var mcp=[t,y+1.341,zz-.173],hornPt=[t,y+2.314,zz-.157];
           box(t-.107,y+2.177,zz-.174,.214,.263,.107,red);
           box(t-.073,y+2.327,zz-.201,.146,.077,.034,white);
           for(var i=0;i<5;i++)box(t-.07,y+2.208+i*.021,zz-.179,.14,.01,.01,burg);
           pick(t-.102,y+1.207,zz-.201,.212,.257,.164);
-          var hub=[node[0],y+2.899,zz-.208];
-          var path=[mcp,[t,mcp[1],zz-.095],[t,y+2.899,zz-.095],hub,[hub[0],hub[1],node[2]],node];
+          var hub=[node[0],y+2.899,zz-.112];
+          var path=[mcp,[t,mcp[1],zz-.112],[t+.207,mcp[1],zz-.112],[t+.207,y+2.899,zz-.112],hub,[hub[0],hub[1],node[2]],node];
           wire('mcp',path,signal,primary);
-          wire('notice',[node,[node[0],y+3.03,node[2]],[node[0],y+3.03,zz-.053],[t,y+3.03,zz-.053],[t,hornPt[1],zz-.053],hornPt],cyan);
+          wire('notice',[node,[node[0],y+3.03,node[2]],[node[0],y+3.03,zz-.105],[t,y+3.03,zz-.105],[t,hornPt[1],zz-.105],hornPt],cyan);
           zones.calls.push(mcp);
           if(primary){
             box(x0+.16,y,z1-18.42,.18,H-.42,7.52,paper,M.block,'hallLid');
@@ -555,6 +698,7 @@
           box(gx+2.875,y+1.323,gz-.394,.227,.167,.009,amber);
           pipe([[gx+2.982,y+1.516,gz-.516],[gx+2.982,y+1.863,gz-.516],gPanel],.014,steel);
           box(gx+1.86,y+2.61,gz-.591,.854,.176,.082,amber);
+          g.DCPlant.sign(S,gx+2.297,y+2.694,gz-.506,.615,.153,4,178,L,k,f);
           stop('gasPanel',[gPanel[0]+.105,y+1.953,gz-.32],2.164,.24,.095,62);
           stop('bottles',[gx+1.248,y+1.159,gz],3.42,.164,.134,54);
           stop('nozzle',[cx,pipeY-.245,outletZ],2.225,2.897,.064,57);
@@ -569,5 +713,5 @@
     });
     S.mod=-1;
   }
-  g.DC3DFire={build:build,describe:describe,options:options};
+  g.DC3DFire={build:build,indicate:indicate,status:status,describe:describe,options:options};
 })(window);

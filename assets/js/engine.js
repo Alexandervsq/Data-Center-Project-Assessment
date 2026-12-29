@@ -55,7 +55,7 @@
     CP_W: 4186,            /* water specific heat (J/kg·K) */
     RT_KW: 3.517,          /* 1 refrigeration ton = 3.517 kW */
     REJ: 1.18,             /* heat rejected at towers per kW of chilled-water load (incl. compressor heat) */
-    AGENT_KG_M3: 0.592,    /* legacy budget allowance, illustrative HFC-227ea at 7.5% and 20 °C */
+    AGENT_KG_M3: DB.fire.quantity(1,1,7.5,20).kg,   /* HFC-227ea budget example at 7.5% and 20 °C */
     ASD_M2: 1500,          /* white-space area per ASD for costing only */
     CDU_N_PER_R: 4,        /* one standby CDU per four duty units */
     PV_YIELD: 1350,        /* rooftop solar in Indonesia, kWh per kWp and year (planning value) */

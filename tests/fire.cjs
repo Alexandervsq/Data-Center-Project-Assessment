@@ -28,7 +28,9 @@ const approx=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' ≠ '+b);
 approx(fire.yard.volume,68.4);
 approx(fire.delivered(45,40),108);
 assert.equal(fire.delivered(-5,40),null);
-approx(fire.quantity(1,100,7.5,20).kg,100/0.1369*7.5/92.5);
+approx(fire.quantity(1,100,7.5,20).kg,100/0.13716*7.5/92.5);
+approx(fire.quantity(1,1,7.5,10).s,0.13203);
+approx(fire.quantity(1,1,7.5,30).s,0.14229);
 approx(fire.quantity(2,100,5,20).kg,100/0.07188*5/95);
 for(const v of [[0,1,7,20],[1,0,7,20],[1,1,100,20],[1,1,0,20],[1,1,7,99],[2,1,NaN,20]])assert.equal(fire.quantity(...v),null);
 assert.equal(C.agent.a.cc,undefined);
@@ -41,6 +43,7 @@ for(const id of ['A05','A07','A08','A12']){
     const ctx=DCPropose.resolve(input),r=ctx.R, gas=choice==='EXTRA'||(choice!=='PRE'&&id==='A05');
     assert.equal(r.fs.protectionMode,gas?'EXTRA':'PRE',id);
     assert.equal(r.fs.agentKg>0,gas);
+    approx(r.fs.agentKg,gas?r.fs.vol*0.5911423234257886:0);
     assert.equal(r.fs.gasZones>0,gas);
     assert.equal(r.boq.some(x=>x.id==='FP-03'),gas);
     for(const n of ['01','02','05','06','09','10','11','12'])assert.equal(r.boq.filter(x=>x.id==='FP-'+n&&x.sys==='FP').length,1);

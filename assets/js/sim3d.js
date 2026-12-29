@@ -126,8 +126,10 @@
     return '';
   }
   function fireRoute(mode){
-    if(mode==='panel')return ['fireRoom'];
-    return g.DC3DFire.describe(mode||FIRE,fireZone()).route.filter(function(id){
+    if(mode==='panel')return ['fireRoom','zoneMap'];
+    var route=g.DC3DFire.describe(mode||FIRE,fireZone()).route.slice(),room=route.indexOf('fireRoom');
+    if(room<0)route.push('fireRoom','zoneMap');else route.splice(room+1,0,'zoneMap');
+    return route.filter(function(id){
       return SCN.meta.stops.some(function(q){return q.id===id&&(q.mod<0||q.mod===BUILD)&&(q.f<0||q.f===LEVEL);});
     });
   }
@@ -135,7 +137,7 @@
     var zone=fireZone(),mod=g.DC3DFire,opts=mod.options(zone);
     if(opts.indexOf(FIRE)<0)FIRE='normal';
     var step=fireStep(FLOWK),mode=step||FIRE,drill=mod.describe(mode,zone),labels={
-      heads:['Heads','喷头'],sample:['ASD','吸气'],fireRoom:['Control room','消防控制室'],callPoint:['Call point','手报'],
+      zoneMap:['Zone map','分区图'],heads:['Heads','喷头'],sample:['ASD','吸气'],fireRoom:['Control room','消防控制室'],callPoint:['Call point','手报'],
       yardHydrant:['Hydrant','消火栓'],ringMain:['Main','环网'],pump:['Pumps','水泵'],valve:['Valve','阀组'],
       hose:['Hose valve','消火栓阀'],bottles:['Cylinders','钢瓶'],nozzle:['Nozzle','喷嘴'],gasPanel:['Release panel','灭火控制器']
     };
@@ -143,7 +145,7 @@
     var sel='<select data-fire aria-label="'+te(['Fire protection example','消防示例'])+'">'+
       (mode==='panel'?'<option value="panel" selected disabled>'+te(['Panel status','控制器状态'])+'</option>':'')+
       opts.map(function(id){return '<option value="'+id+'"'+(id===mode?' selected':'')+'>'+te(mod.describe(id,zone).label)+'</option>';}).join('')+'</select>';
-    pane.innerHTML='<div class="tc3-circuit-f"><b>'+te(['Demo','演示'])+' · B'+(BUILD+1)+' F'+(LEVEL+1)+'</b>'+sel+
+    pane.innerHTML='<div class="tc3-circuit-f"><b>'+(mode==='hydrant'?te(['Yard','室外']):te(['Zone','分区'])+' B'+(BUILD+1)+' F'+(LEVEL+1))+'</b>'+sel+
       (mode!=='normal'?'<button type="button" data-fire-reset>'+te(['Reset','复位'])+'</button>':'')+'</div>'+
       '<p aria-live="polite">'+te(note)+'</p>'+
       '<div class="tc3-circuit-j">'+fireRoute(mode).map(function(id){
@@ -158,7 +160,7 @@
   function fireDemo(id){
     stopPlay();TC.stopFlow();
     FIRE=g.DC3DFire.options(fireZone()).indexOf(id)>=0?id:'normal';
-    if(FIRE!=='normal'&&fireRoute().length)visit(fireRoute()[0]);
+    if(TOUR!=='zoneMap'&&TOUR!=='annunciator'&&FIRE!=='normal'&&fireRoute().length)visit(fireRoute()[0]);
     FLOWK=null;LIT={};LAB_SIG=TAGSIG='';
     illuminateFire(FIRE);layerUI();kick();
     var s=HOST.querySelector('[data-fire]');if(s)s.focus({preventScroll:true});
@@ -612,6 +614,8 @@
     if (moved && !LITE) { SHV = shadowView(); SHV.covered=covered;SHV.cut=CUT;SHV.exp = EXP; SHV.mode = MODE; SHV.scn = SCN; F0.LVP = SHV.LVP; RD.shadow(F0); }
     var shOn = !LITE && !!SHV;
     var hz = Math.min(3, Math.tan(CAM.pit) / Math.tan((CAM.fov||FOV) / 2));
+    if(SCN.fire&&Math.hypot(e[0]-SCN.fire.facp[0],e[2]-SCN.fire.facp[2])<85)
+      g.DC3DFire.indicate(RD,SCN.fire,BUILD,LEVEL,fireStep(FLOWK)||FIRE,lang());
     particles(VP); actorsFrame();
     RD.draw({ cabinet:cabinetFrame(), night:NIGHT, yaw: CAM.yaw, cut: CUT, w: w, h: h, VP: VP, E: e, X: EXP, S: ST4, G: GST, T: TIME, sun: SUN, mask: maskFn, LVP: shOn ? SHV.LVP : null, shOn: shOn, shB: shOn ? Math.max(.046,SHV.R*.00112) / SHV.far : 0,
       fog: [CAM.d * 1.8 + 150, CAM.d * 8 + 1600], fogC: [.264-.262*NIGHT,.448-.444*NIGHT,.513-.503*NIGHT], skyTop: [.321,.622,.861], skyHor: [.861,.932,.966], horizon: hz,
@@ -672,6 +676,7 @@
     switch:['Server network','服务器网络','fibre fibre2','Cable tray ⇄ hall switch ⇄ rack switch ⇄ server network port','线缆桥架 ⇄ 机房交换机 ⇄ 柜顶交换机 ⇄ 服务器网口'],
     fireRoom:['Fire control room','消防控制室','alarm','Dedicated entrance-level room • alarm panel, pump and smoke-control status, telephone and response plans','首层独立消防控制室 • 报警控制器、水泵与防排烟状态、消防电话及预案'],
     annunciator:['Alarm & status panels','报警与状态显示','alarm','Alarm location and system status • a separate link sends indications to the NOC','报警位置与系统状态 • 独立链路将状态转发到NOC'],
+    zoneMap:['Fire zone map','消防分区图','alarm','Simulated panel • select a zone and example to check the warning, pump, valve and agent indications','模拟显示屏 • 选择分区和情景，查看警报、水泵、阀组和气体灭火状态'],
     callPoint:['Manual call point','手动报警按钮','mcp notice','Manual fire alarm by the exit • the horn and beacon warn occupants','出口旁手动报警 • 声光警报器通知人员'],
     sample:['Air sampling detector','吸气式感烟探测器','vesda','Sample port → pipe network → aspirator and sensor → fire alarm panel','采样孔 → 采样管网 → 吸气探测器 → 火灾报警控制器'],
     hose:['Standpipe & hose valve','立管与消火栓阀','hoseWater','A wet riser feeds the landing outlet independently of the preaction valve','湿式立管独立向楼层消火栓供水，不经过预作用阀'],
@@ -1203,7 +1208,7 @@
   /* tags along the lit flows: what goes in and what comes out at each piece of equipment */
   function tagsFrame(VP) {
     var box = HOST.querySelector('.tc3-tags'); if (!box) return;
-    if(!LIT||GOAL&&GOAL.legs){if(TAGL.length)box.innerHTML='';TAGL=[];TAGSIG='';return;}
+    if(!LIT||TOUR==='zoneMap'||TOUR==='annunciator'||GOAL&&GOAL.legs){if(TAGL.length)box.innerHTML='';TAGL=[];TAGSIG='';return;}
     var sig = !RACKOPEN && FLOWS && SCN && SCN.tags ? Object.keys(LIT).join(',') + '|' + TOUR + '|' + lang() + '|' + SIG : '';
     if (sig !== TAGSIG) {
       TAGSIG = sig; TAGL = [];

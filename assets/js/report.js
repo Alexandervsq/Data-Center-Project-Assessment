@@ -201,8 +201,8 @@
     para(TP(DB.fire.scope));
     para(T('ASD counts use area allowances. Validate sampling against airflow and actual enclosures. Review fire system pricing separately.',
            '吸气式探测器按面积估算。须按气流及实际防护区验证采样并另行复核消防造价。'));
-    if (R.fs.gasZones) para(T('Hall agent cost example uses one allowance per 800 m², 4.5 m height and 0.592 kg/m³ at 7.5% and 20 °C. A fire engineer must check agent choice, quantities and occupant exposure separately.',
-           '机房气体按800 m²折算，示例高度4.5 m，20 °C、7.5%按0.592 kg/m³估算。灭火剂选择、用量及人员暴露须另请消防工程师校核。'));
+    if (R.fs.gasZones) para(T('Hall agent cost example uses one allowance per 800 m², 4.5 m height and 0.59114 kg/m³ at 7.5% and 20 °C. A fire engineer must check agent choice, quantities and occupant exposure separately.',
+           '机房气体按800 m²折算，示例高度4.5 m，20 °C、7.5%按0.59114 kg/m³估算。灭火剂选择、用量及人员暴露须另请消防工程师校核。'));
     h2(T('Fire safety review by area', '分区消防核查'));
     table([T('Area', '区域'), T('What to verify','核实项目'), T('Reference','依据')],
       DB.fire.review.map(function(r){return [TP(r[0]),TP(r[1]),r[2].map(function(k){return DB.fire.names[k];}).join(' / ')];}),[20,58,22]);

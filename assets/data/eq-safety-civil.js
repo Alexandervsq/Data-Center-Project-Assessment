@@ -43,7 +43,7 @@
     t: [['Smoke and transport-time tests from the farthest sampling hole.', '从最远采样孔进行烟雾及传输时间测试。']] },
 
   { id: 'FP-03', sys: 'FP', cls: 'M', en: 'Clean-Agent Gaseous Suppression (Halocarbon)', zh: '洁净气体灭火系统（卤代烃类）',
-    fireSources:['gas','fm','hfc','fk'],
+    fireSources:['gas','fm','hfc','vapor','fk'],
     fn:['Supplemental protection for a defined enclosure where risk analysis permits total flooding. Coordinate required water protection separately.','对经风险评估可全淹没的特定防护区提供补充保护。另行协调所需的水灭火保护。'],
     ty:['Approved agent, listed cylinder bank, manifold, release controls, supervised distribution, nozzles and pressure relief as determined by design.','经许可的灭火剂、认证瓶组、集流管、释放控制、受监视管网、喷嘴及经计算的泄压设施。'],
     s:[['Confirm fuel and electrical hazard, agent approval and environmental restrictions. Verify net volumes including connected voids, altitude and temperature range.','确认可燃物及带电危险、灭火剂许可与环保限制。核查净容积、连通夹层、海拔及温度范围。'],
