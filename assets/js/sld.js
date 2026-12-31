@@ -685,9 +685,19 @@
   }
   function drawLV(s, d, P) {
     var el = d.el, p = d.p, arch = el.txArch, lv = el.lv, D0 = P.D0, vk = lvKV(d.lvV), X = P.lvC;
-    var nbk = arch === 'N1' && el.txBlk && el.txBlk.per > 1 ? el.txBlk.per - 1 : 2;
-    var cols = arch === '2N' ? ['A', 'B'] : (arch === 'DR' ? ['A', 'B', 'C'] : (el.txR ? ['1', 'R', String(nbk)] : ['1', '2', '3']));
-    var upsPer = Math.max(1, Math.round(el.upsTotal / Math.max(1, el.txTotal - (arch === 'N1' ? el.txR : 0)))), msbA = pickN([1600, 2500, 3200, 4000, 5000, 6300], lv.acb), rackKW = d.R.cap ? d.R.cap.sd : 0;
+    // A one-duty block has a common upstream path even when the rack has two cords.
+    // Show the first and last duty units for a larger block. A reserve has no normal UPS load.
+    var nbk = Math.max(1, ((el.txBlk && el.txBlk.per) || el.txTotal) - (el.txR ? 1 : 0));
+    var cols = arch === '2N' ? ['A','B'] : arch === 'DR' ? ['A','B','C'] :
+      el.txR ? (nbk === 1 ? ['1','R'] : ['1','R',String(nbk)]) : (nbk === 1 ? ['1'] : ['1',String(nbk)]);
+    var common = arch === 'N1' && nbk === 1, dual = el.feedsPerRack === 2;
+    var hd = d.gd.ai || !d.R.cap.stdR, rack = (hd && el.rHd) || el.rStd, amps = hd && el.bwHdA || el.bwA;
+    var msbA = pickN([1600, 2500, 3200, 4000, 5000, 6300], lv.acb), rackKW = hd ? d.R.cap.hd : d.R.cap.sd;
+    function branch(x, y, feed) {
+      var label = (el.useBusway ? T('Busway', '母线槽') : 'PDU') + (feed ? ' ' + feed : '');
+      s.box(x, D0 + y, 26, 8, label, el.useBusway ? F(amps) + ' A' : '');
+      if (y + 8 < 98) s.ln(x, D0 + y + 8, x, D0 + 98);
+    }
     var tx0 = X[0] + 6;
     s.t(tx0, D0 - 9.5, T('TYPICAL MV/LV BLOCK — ' + el.txTotal + ' × ' + F(el.txSize) + ' kVA = ' + blk(el), '典型中/低压模块——' + el.txTotal + '×' + F(el.txSize) + ' kVA = ' + blk(el)), H2, { b: true, k: true });
     s.t(tx0, D0 - 5, T('LV system ' + d.lvV + ' V (IEC 60038): each transformer feeds one main switchboard; its busbar distributes the load to the outgoing feeders', '低压系统' + d.lvV + ' V（IEC 60038）：每台变压器供一面总配电柜，由其母线分配负荷至各出线'), H3, { k: true });
@@ -700,25 +710,42 @@
       s.ln(x, D0 + 29, x, D0 + 30); s.sw(x, D0 + 30, 'wcb', 10); s.ln(x, D0 + 46, x, D0 + 50); s.t(x + 4, D0 + 40, 'ACB ' + F(lv.acb) + ' A', H3);
       s.bus(x - 45, x + 45, D0 + 50); s.t(x - 45, D0 + 47.4, (res ? T('Reserve bus R', '备用母线R') : 'MSB ' + lab) + '  ' + F(msbA) + ' A, ' + lv.icw + ' kA', H3, { b: true });
       if (res) {
-        [-1, 1].forEach(function (dr) { var e0 = x + 45 * dr, e1 = X[i + dr] - 45 * dr, mid = (e0 + e1) / 2; s.ln(Math.min(e0, e1), D0 + 50, mid - 6, D0 + 50); s.cbH(mid - 6, D0 + 50, true); s.ln(mid + 6, D0 + 50, Math.max(e0, e1), D0 + 50); s.t(mid, D0 + 45.4, 'N.O.', H3, { a: 'c' }); });
-        s.para(x - 40, D0 + 57, T('Closes onto MSB 1 … MSB ' + nbk + ' when one of their transformers fails (interlocked ties). Block: ' + nbk + ' duty + 1 reserve; TX 2 … TX ' + Math.max(2, nbk - 1) + ' as TX 1.', '任一变压器故障时经联锁联络开关接至MSB 1…MSB ' + nbk + '。模块：' + nbk + '用1备；TX 2…TX ' + Math.max(2, nbk - 1) + '同TX 1。'), H3, 80, { k: true });
+        [-1, 1].forEach(function (dr) { if (cols[i + dr] == null) return; var e0 = x + 45 * dr, e1 = X[i + dr] - 45 * dr, mid = (e0 + e1) / 2; s.ln(Math.min(e0, e1), D0 + 50, mid - 6, D0 + 50); s.cbH(mid - 6, D0 + 50, true); s.ln(mid + 6, D0 + 50, Math.max(e0, e1), D0 + 50); s.t(mid, D0 + 45.4, 'N.O.', H3, { a: 'c' }); });
+        s.para(x - 40, D0 + 57, nbk === 1 ?
+          T('1 duty + 1 reserve. Interlocked transfer to MSB 1 after isolating TX 1.', '1用1备。隔离变压器1后经联锁切换至MSB 1。') :
+          T(nbk + ' duty + 1 reserve. Interlocked ties to MSB 1 … MSB ' + nbk + '. Only the first and last duty sections are shown.', nbk + '用1备。经联锁联络开关接至MSB 1…MSB ' + nbk + '。仅示首末工作段。'), H3, 80, { k: true });
         return;
       }
       var xu = x - 26; s.ln(xu, D0 + 50, xu, D0 + 52); s.sw(xu, D0 + 52, 'cb', 10); s.ln(xu, D0 + 62, xu, D0 + 64);
-      s.ups(xu, D0 + 64); s.t(xu + 14.5, D0 + 68.5, upsPer + ' × ' + F(el.upsSize) + ' kW', H3); s.t(xu + 14.5, D0 + 72, 'UPS', H3, { b: true });
+      s.ups(xu, D0 + 64); s.t(xu + 14.5, D0 + 68.5, F(el.upsSize) + T(' kW/unit', ' kW/台'), H3); s.t(xu + 14.5, D0 + 72, 'UPS', H3, { b: true });
       s.ln(xu - 13, D0 + 67, xu - 21, D0 + 67); s.ln(xu - 21, D0 + 67, xu - 21, D0 + 68); s.bat(xu - 21, D0 + 68); s.t(xu - 21, D0 + 76, (p.battery === 'LI' ? 'LFP ' : 'VRLA ') + p.upsMin + ' min', H3, { a: 'c' });
       s.ln(xu, D0 + 76, xu, D0 + 80); s.bus(xu - 13, xu + 13, D0 + 80, 0.9); s.t(xu - 14.5, D0 + 81, T('Critical bus ', '关键母线') + lab, H3, { a: 'r' });
-      s.ln(xu, D0 + 80, xu, D0 + 84); s.box(xu, D0 + 84, 24, 8, el.useBusway ? T('Busway', '母线槽') : 'PDU'); s.t(xu + 13.5, D0 + 89.2, el.useBusway ? F(el.bwA) + ' A' : '', H3); s.ln(xu, D0 + 92, xu, D0 + 98);
-      if (arch === 'DR' && i === 2) s.t(xu, D0 + 102, T('to rack pairs B-C, C-A', '至B-C、C-A机柜'), H3, { a: 'c' });
+      if (common && dual) {
+        // Two downstream feeders on one critical bus. Do not imply independent A/B sources.
+        s.ln(xu, D0 + 80, xu, D0 + 90); s.dot(xu, D0 + 86);
+        s.ln(xu, D0 + 86, xu + 78, D0 + 86); s.ln(xu + 78, D0 + 86, xu + 78, D0 + 90);
+        branch(xu, 90, 'A'); branch(xu + 78, 90, 'B');
+        s.t(xu + 39, D0 + 93, T('A/B share one critical bus', 'A、B路共用关键母线'), H3, { a: 'c', b: true });
+      } else {
+        s.ln(xu, D0 + 80, xu, D0 + 84); branch(xu, 84, '');
+        if (i > 0 && !dual) s.t(xu, D0 + 102, T('to other rows', '至其他机柜列'), H3, { a: 'c' });
+        else if (arch === 'DR' && i === 2) s.t(xu, D0 + 102, T('to rack pairs B-C, C-A', '至B-C、C-A机柜'), H3, { a: 'c' });
+      }
+      if (d.lvV === 690) s.t(xu + 4, D0 + 62.5, T('IT step-down 690/400 V', 'IT降压 690/400 V'), H3);
       var xm = x + 18; s.ln(xm, D0 + 50, xm, D0 + 52); s.sw(xm, D0 + 52, 'cb', 10); s.ln(xm, D0 + 62, xm, D0 + 66); s.box(xm, D0 + 66, 18, 9, 'MCC');
-      s.para(xm - 13, D0 + 79, el.chV === 'MV' ? T('pumps, fans, towers', '水泵、风机、冷却塔') : T('chillers, pumps, fans', '冷机、水泵、风机'), H3, 26);
+      s.para(xm - 13, D0 + 79, !d.R.me.chN ? T('cooling auxiliaries', '冷却辅助设备') : el.chV === 'MV' ? T('pumps, fans, towers', '水泵、风机、冷却塔') : T('chillers, pumps, fans', '冷机、水泵、风机'), H3, 26);
       if (el.genV !== 'MV') { var xg = x + 38; s.ln(xg, D0 + 50, xg, D0 + 52); s.sw(xg, D0 + 52, 'cb', 10); s.ln(xg, D0 + 62, xg, D0 + 66); s.gen(xg, D0 + 66, 5); s.t(xg + 7, D0 + 70, F(el.genSize) + ' kWe', H3); s.t(xg + 7, D0 + 73.6, d.lvV + ' V', H3); }
     });
-    var ups = cols.filter(function (l) { return l !== 'R'; }), i0 = cols.indexOf(ups[0]), i1 = cols.indexOf(ups[1]), xa = X[i0] - 26, xb = X[i1] - 26, xR = (X[i0] + X[i1]) / 2 - 13, yr = D0 + 100;
-    var gq = d.gd; s.pg.rect(xR - 22, yr, 44, 22, { c: INK, w: 0.4, fill: PAPER }); s.t(xR, yr + 5.5, gq.ai ? T('GPU rack', 'GPU机柜') : T('IT rack', 'IT机柜'), H3, { a: 'c', b: true }); s.t(xR, yr + 9.5, gq.ai ? F(gq.rackKW) + ' kW, ' + gq.gpuPerRack + ' GPU' : F(rackKW, 1) + ' kW' + (d.R.cap.hdR > 0 ? ' / HD ' + F(d.R.cap.hd) + ' kW' : ''), H3, { a: 'c' });
-    s.t(xR, yr + 13.5, T('≈ ' + F(gq.ai ? gq.blk.hd : gq.blk.racks) + ' racks per block', '每模块约' + F(gq.ai ? gq.blk.hd : gq.blk.racks) + '个机柜'), H3, { a: 'c' }); s.t(xR, yr + 17.5, (el.feedsPerRack === 2 ? 'rPDU A + B' : 'rPDU') + ', ' + (el.feedsPerRack === 2 ? T('dual-corded', '双电源') : T('single-corded', '单电源')), H3, { a: 'c' });
-    s.ln(xa, D0 + 98, xa, yr + 7); s.ln(xa, yr + 7, xR - 22, yr + 7); s.t(xa + 2.5, yr + 5.6, T('cord A', 'A路'), H3);
-    if (el.feedsPerRack === 2) { s.ln(xb, D0 + 98, xb, yr + 15); s.ln(xb, yr + 15, xR + 22, yr + 15); s.t(xb - 2.5, yr + 13.6, T('cord B', 'B路'), H3, { a: 'r' }); }
+    var xa = X[0] - 26, xb = common ? xa + 78 : X[cols[1] === 'R' ? 2 : 1] - 26;
+    var xR = dual ? (xa + xb) / 2 : xa + 52, yr = D0 + 100, gq = d.gd;
+    s.pg.rect(xR - 22, yr, 44, 22, { c: INK, w: 0.4, fill: PAPER });
+    s.t(xR, yr + 5.5, gq.ai ? T('GPU rack', 'GPU机柜') : T('IT rack', 'IT机柜'), H3, { a: 'c', b: true });
+    s.t(xR, yr + 9.5, gq.ai ? F(gq.rackKW) + ' kW, ' + gq.gpuPerRack + ' GPU' : F(rackKW, 1) + ' kW', H3, { a: 'c' });
+    s.t(xR, yr + 13.5, T('≈ ' + F(gq.ai ? gq.blk.hd : gq.blk.racks) + ' racks per block', '每模块约' + F(gq.ai ? gq.blk.hd : gq.blk.racks) + '个机柜'), H3, { a: 'c' });
+    var device = rack && !rack[2] ? T('Power shelves', '电源架') : ((rack && rack[2] > 1 ? rack[2] + ' × ' : '') + 'rPDU');
+    s.t(xR, yr + 17.5, device + (dual ? T(' per feed A/B', '（A/B每路）') : T(' single feed', '（单路）')), H3, { a: 'c' });
+    s.ln(xa, D0 + 98, xa, yr + 7); s.ln(xa, yr + 7, xR - 22, yr + 7); s.t(xa + 2.5, yr + 5.6, T('feed A', 'A路'), H3);
+    if (dual) { s.ln(xb, D0 + 98, xb, yr + 15); s.ln(xb, yr + 15, xR + 22, yr + 15); s.t(xb - 2.5, yr + 13.6, T('feed B', 'B路'), H3, { a: 'r' }); }
   }
 
   function chainOf(d) { var hv=d.hv; return (hv.intl?'':'PLN ')+hv.kv+' kV'+(d.ehv?' → 150 kV':'')+(hv.kv>20?' → 20 kV':'')+' → '+d.lvV+' V'; }
@@ -991,32 +1018,59 @@
   function downloadDWG(x, opt) { save(new Blob([buildDWG(x, opt).output()], { type: 'application/acad' }), fileName(opt, 'dwg')); }
   var IC = { dl: '<svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>', full: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>' };
   /* zoom: 100 % = sheet width fitted to the view; − / + step through this ladder, the percentage can be typed (10–1000 %), Ctrl + wheel zooms smoothly at the pointer */
-  var ZOOM = [0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.5, 4, 5, 6, 8, 10], ZMIN = 0.1, ZMAX = 10;
+  var ZOOM = [0.1, 0.15, 0.2, 0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.5, 4, 5, 6, 8, 10], ZMIN = 0.1, ZMAX = 10;
   function sheetInfo(pg) { return (pg.name ? pg.name + ' ' : '') + Math.round(pg.w) + ' × ' + Math.round(pg.h) + ' mm'; }
   function viewerHTML(r, mode, pi) {
     var pg = r.pages[pi] || r.pages[0];
     return '<div class="sld-bar"><button type="button" class="sld-b pri" data-sld-pdf>' + IC.dl + escH(Lx('Export PDF', '导出PDF')) + '</button>' +
       (DWG ? '<button type="button" class="sld-b pri" data-sld-dwg title="' + escH(Lx('AutoCAD drawing (DWG 2000): a layout per sheet at 1:1; each sheet a block (BEDIT) with the IEC 60617 symbols as named blocks; title block fields are attributes', 'AutoCAD图纸（DWG 2000）：每张图一个1:1布局；每张图为一个块（BEDIT），IEC 60617符号为命名块；图签字段为属性')) + '">' + IC.dl + escH(Lx('Export DWG', '导出DWG')) + '</button>' : '') +
-      (r.pages.length > 1 ? '<span class="sld-tabs" role="tablist">' + r.pages.map(function (q, i) { return '<button type="button" role="tab" class="sld-b' + (i === pi ? ' on' : '') + '" aria-selected="' + (i === pi) + '" data-sld-pg="' + i + '">' + escH([Lx('Sheet 1 · diagram', '第1张·单线图'), Lx('Sheet 2 · schedule', '第2张·设备表'), Lx('Sheet 3 · protection', '第3张·保护配置')][i] || String(i + 1)) + '</button>'; }).join('') + '</span>' : '') +
-      '<span class="sld-zoom"><button type="button" class="sld-b" data-sld-z="-1" aria-label="' + escH(Lx('Zoom out', '缩小')) + '">−</button><label class="sld-zl" title="' + escH(Lx('Type a zoom (10–1000 %) and press Enter; 100 % = sheet width fitted to the view', '输入缩放比例（10–1000%）后按回车；100% = 图纸宽度适应视图')) + '"><input type="number" inputmode="decimal" data-sld-zin min="10" max="1000" step="5" value="100" aria-label="' + escH(Lx('Zoom, %', '缩放，%')) + '"><span>%</span></label><button type="button" class="sld-b" data-sld-z="1" aria-label="' + escH(Lx('Zoom in', '放大')) + '">+</button><button type="button" class="sld-b" data-sld-z="0">' + escH(Lx('Fit', '适应宽度')) + '</button><button type="button" class="sld-b" data-sld-z="r" title="' + escH(Lx('Actual paper size', '实际图纸尺寸')) + '">1:1</button></span>' +
+      (r.pages.length > 1 ? '<span class="sld-tabs" role="tablist" aria-label="' + escH(Lx('Drawing sheets', '图纸')) + '">' + r.pages.map(function (q, i) { return '<button type="button" role="tab" tabindex="' + (i === pi ? 0 : -1) + '" class="sld-b' + (i === pi ? ' on' : '') + '" aria-selected="' + (i === pi) + '" data-sld-pg="' + i + '">' + escH([Lx('Sheet 1 · diagram', '第1张·单线图'), Lx('Sheet 2 · schedule', '第2张·设备表'), Lx('Sheet 3 · protection', '第3张·保护配置')][i] || String(i + 1)) + '</button>'; }).join('') + '</span>' : '') +
+      '<span class="sld-zoom"><button type="button" class="sld-b" data-sld-z="-1" aria-label="' + escH(Lx('Zoom out', '缩小')) + '">−</button><label class="sld-zl" title="' + escH(Lx('Type a zoom (10–1000 %) and press Enter; 100 % = sheet width fitted to the view', '输入缩放比例（10–1000%）后按回车；100% = 图纸宽度适应视图')) + '"><input type="number" inputmode="decimal" data-sld-zin min="10" max="1000" step="1" value="100" aria-label="' + escH(Lx('Zoom, %', '缩放，%')) + '"><span>%</span></label><button type="button" class="sld-b" data-sld-z="1" aria-label="' + escH(Lx('Zoom in', '放大')) + '">+</button><button type="button" class="sld-b" data-sld-z="0">' + escH(Lx('Fit', '适应宽度')) + '</button><button type="button" class="sld-b" data-sld-z="r" title="' + escH(Lx('Actual paper size', '实际图纸尺寸')) + '">1:1</button></span>' +
       (mode === 'page' ? '<button type="button" class="sld-b" data-sld-full>' + IC.full + escH(Lx('Full screen', '全屏')) + '</button>' : '') +
       '<span class="sld-info" data-sld-info>' + escH(sheetInfo(pg)) + '</span><span class="sld-sp"></span>' +
       (mode === 'modal' ? '<button type="button" class="sld-b" data-sldx>✕ ' + escH(Lx('Close', '关闭')) + '</button>' : '') + '</div>' +
-      '<div class="sld-view" data-sld-view><div class="sld-canvas" data-sld-canvas>' + pg.svg + '</div></div>';
+      '<div class="sld-view" data-sld-view role="tabpanel" tabindex="0" aria-label="' + escH(pg.title || Lx('Single-line diagram', '单线图')) + '"><div class="sld-canvas" data-sld-canvas>' + pg.svg + '</div></div>';
   }
   function setZoom(host, z, cx, cy) {
     var st = host.__sld, view = host.querySelector('[data-sld-view]'), cv0 = host.querySelector('[data-sld-canvas]'); if (!st || !view || !cv0) return;
     var fx = cx === undefined ? 0.5 : cx, fy = cy === undefined ? 0.5 : cy;
-    var px = (view.scrollLeft + fx * view.clientWidth) / Math.max(1, cv0.offsetWidth), py = (view.scrollTop + fy * view.clientHeight) / Math.max(1, cv0.offsetHeight);
+    var px = (view.scrollLeft + fx * view.clientWidth - Math.max(0, view.clientWidth - cv0.offsetWidth) / 2) / Math.max(1, cv0.offsetWidth);
+    var py = (view.scrollTop + fy * view.clientHeight) / Math.max(1, cv0.offsetHeight);
+    if (cy === undefined && view.clientHeight >= cv0.offsetHeight) py = 0.5;
+    px = Math.min(1, Math.max(0, px)); py = Math.min(1, Math.max(0, py));
     z = Math.max(ZMIN, Math.min(ZMAX, z)); st.z = z; cv0.style.width = (z * 100) + '%';
     var zi = host.querySelector('[data-sld-zin]'); if (zi) zi.value = Math.round(z * 100);
     view.scrollLeft = px * cv0.offsetWidth - fx * view.clientWidth; view.scrollTop = py * cv0.offsetHeight - fy * view.clientHeight;
   }
+  // A sheet can be much larger than either viewport. Transfer the position in sheet
+  // coordinates so opening the dialog, translating or returning keeps the same detail.
+  function position(host) {
+    var st = host && host.__sld, v = st && host.querySelector('[data-sld-view]'), c = v && v.querySelector('[data-sld-canvas]');
+    if (!c || !c.offsetWidth || !c.offsetHeight) return null;
+    return { pg: st.pg, z: st.z, x: v.clientWidth >= c.offsetWidth ? 0.5 : (v.scrollLeft + v.clientWidth / 2) / c.offsetWidth,
+      y: v.clientHeight >= c.offsetHeight ? 0.5 : (v.scrollTop + v.clientHeight / 2) / c.offsetHeight, pages: st.positions || {} };
+  }
+  function restore(host, pos) {
+    var st = host && host.__sld;
+    if (!pos || !st || !st.r.pages[pos.pg]) return;
+    if (st.pg !== pos.pg) showPage(host, pos.pg);
+    st.positions = pos.pages || {};
+    setZoom(host, pos.z);
+    var v = host.querySelector('[data-sld-view]'), c = v.querySelector('[data-sld-canvas]');
+    v.scrollLeft = pos.x * c.offsetWidth - v.clientWidth / 2;
+    v.scrollTop = pos.y * c.offsetHeight - v.clientHeight / 2;
+  }
   function showPage(host, pi) {
-    var st = host.__sld, pg = st.r.pages[pi]; if (!pg) return; st.pg = pi;
+    var st = host.__sld, pg = st.r.pages[pi]; if (!pg || st.pg === pi) return;
+    var pages = st.positions || (st.positions = {}), last = position(host);
+    if (last) pages[st.pg] = { pg: st.pg, z: last.z, x: last.x, y: last.y };
+    st.pg = pi;
     host.querySelector('[data-sld-canvas]').innerHTML = pg.svg; var inf = host.querySelector('[data-sld-info]'); if (inf) inf.textContent = sheetInfo(pg);
-    Array.prototype.forEach.call(host.querySelectorAll('[data-sld-pg]'), function (b) { var on = +b.getAttribute('data-sld-pg') === pi; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
-    setZoom(host, 1); var v = host.querySelector('[data-sld-view]'); if (v) { v.scrollLeft = 0; v.scrollTop = 0; }
+    Array.prototype.forEach.call(host.querySelectorAll('[data-sld-pg]'), function (b) { var on = +b.getAttribute('data-sld-pg') === pi; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+    var v = host.querySelector('[data-sld-view]');
+    v.setAttribute('aria-label', pg.title || Lx('Single-line diagram', '单线图'));
+    if (pages[pi]) restore(host, Object.assign({ pages: pages }, pages[pi]));
+    else { setZoom(host, 1); v.scrollLeft = v.scrollTop = 0; }
   }
   function wire(host) {
     if (host.__wired) return; host.__wired = true;
@@ -1024,7 +1078,7 @@
       var t = ev.target.closest('button'); if (!t || !host.contains(t)) return; var st = host.__sld; if (!st) return;
       if (t.hasAttribute('data-sld-pdf')) { try { downloadPDF(st.x, st.opt); } catch (e) { console.error(e); } return; }
       if (t.hasAttribute('data-sld-dwg')) { try { downloadDWG(st.x, st.opt); } catch (e) { console.error(e); } return; }
-      if (t.hasAttribute('data-sld-full')) { open(st.x, st.opt, st.pg); return; }
+      if (t.hasAttribute('data-sld-full')) { open(st.x, st.opt, st.pg, host); return; }
       if (t.hasAttribute('data-sld-pg')) { showPage(host, +t.getAttribute('data-sld-pg')); return; }
       if (t.hasAttribute('data-sld-z')) {
         var v = t.getAttribute('data-sld-z'), view = host.querySelector('[data-sld-view]');
@@ -1040,11 +1094,41 @@
     }, { passive: false });
     function typed(inp) { var v = parseFloat(String(inp.value).replace(',', '.')); if (!isFinite(v) || v <= 0) { inp.value = Math.round(host.__sld.z * 100); return; } setZoom(host, v / 100); inp.value = Math.round(host.__sld.z * 100); }
     host.addEventListener('change', function (ev) { var inp = ev.target.closest && ev.target.closest('[data-sld-zin]'); if (inp && host.__sld) typed(inp); });
-    host.addEventListener('keydown', function (ev) { var inp = ev.target.closest && ev.target.closest('[data-sld-zin]'); if (!inp || !host.__sld) return; if (ev.key === 'Enter') { ev.preventDefault(); typed(inp); inp.select(); } else if (ev.key === 'Escape') { inp.value = Math.round(host.__sld.z * 100); inp.blur(); } ev.stopPropagation(); });
-    var drag = null;
-    host.addEventListener('pointerdown', function (ev) { var view = ev.target.closest('[data-sld-view]'); if (!view || ev.button !== 0 || ev.pointerType === 'touch' || ev.target.closest('input, button')) return; drag = { v: view, x: ev.clientX, y: ev.clientY, l: view.scrollLeft, t: view.scrollTop }; view.classList.add('drag'); });
-    window.addEventListener('pointermove', function (ev) { if (!drag) return; drag.v.scrollLeft = drag.l - (ev.clientX - drag.x); drag.v.scrollTop = drag.t - (ev.clientY - drag.y); });
-    window.addEventListener('pointerup', function () { if (drag) { drag.v.classList.remove('drag'); drag = null; } });
+    host.addEventListener('keydown', function (ev) {
+      var st = host.__sld; if (!st || !ev.target.closest) return;
+      if (ev.target.closest('[data-sld-pg]')) {
+        var n = st.r.pages.length, i = st.pg;
+        if (ev.key === 'Home') i = 0;
+        else if (ev.key === 'End') i = n - 1;
+        else if (ev.key === 'ArrowRight') i = (i + 1) % n;
+        else if (ev.key === 'ArrowLeft') i = (i + n - 1) % n;
+        else return;
+        ev.preventDefault(); ev.stopPropagation(); showPage(host, i);
+        host.querySelector('[data-sld-pg="' + i + '"]').focus(); return;
+      }
+      var inp = ev.target.closest('[data-sld-zin]'); if (!inp) return;
+      if (ev.key === 'Enter') { ev.preventDefault(); typed(inp); inp.select(); }
+      else if (ev.key === 'Escape') { inp.value = Math.round(st.z * 100); inp.blur(); }
+      ev.stopPropagation();
+    });
+    // Pointer capture follows a drag outside the viewer without retaining removed viewers on window.
+    var drag;
+    host.addEventListener('pointerdown', function (ev) {
+      var view = ev.target.closest('[data-sld-view]');
+      if (!view || ev.button !== 0 || ev.pointerType === 'touch' || !ev.isPrimary || ev.target.closest('input, button')) return;
+      view.setPointerCapture(ev.pointerId);
+      drag = { v: view, id: ev.pointerId, x: ev.clientX, y: ev.clientY, l: view.scrollLeft, t: view.scrollTop };
+      view.classList.add('drag');
+    });
+    host.addEventListener('pointermove', function (ev) {
+      if (!drag || drag.id !== ev.pointerId) return;
+      drag.v.scrollLeft = drag.l - (ev.clientX - drag.x); drag.v.scrollTop = drag.t - (ev.clientY - drag.y);
+    });
+    function endDrag(ev) {
+      if (!drag || drag.id !== ev.pointerId) return;
+      drag.v.classList.remove('drag'); drag = null;
+    }
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (event) { host.addEventListener(event, endDrag); });
   }
   function stepZoom(z, d) { var i; if (d > 0) { for (i = 0; i < ZOOM.length; i++) if (ZOOM[i] > z + 0.001) return ZOOM[i]; return ZOOM[ZOOM.length - 1]; } for (i = ZOOM.length - 1; i >= 0; i--) if (ZOOM[i] < z - 0.001) return ZOOM[i]; return ZOOM[0]; }
   /* live view (simulation): redraw the sheets of the changed design in place, keeping the sheet, zoom and scroll position */
@@ -1057,26 +1141,42 @@
     view.scrollLeft = sl; view.scrollTop = stp;
     return r;
   }
-  function mount(host, x, opt, mode) {
-    opt = opt || {};
-    var old = host.__sld, z = old ? old.z : 1, pi = old ? old.pg || 0 : 0, r = buildSVG(x, opt);
+  function mount(host, x, opt, mode, pos) {
+    opt = opt || {}; pos = pos || position(host);
+    var pi = pos ? pos.pg : 0, r = buildSVG(x, opt);
     if (pi >= r.pages.length) pi = 0;
     host.innerHTML = viewerHTML(r, mode || 'page', pi); host.__sld = { x: x, opt: opt, z: 1, pg: pi, r: r }; wire(host);
-    if (z !== 1) setZoom(host, z);
+    restore(host, pos);
     return r;
   }
-  var MODAL = null;
-  function escKey(ev) { if (ev.key === 'Escape') { ev.stopPropagation(); ev.preventDefault(); close(); } }
-  function close() { if (!MODAL) return; MODAL.remove(); MODAL = null; document.removeEventListener('keydown', escKey, true); document.documentElement.classList.remove('sld-lock'); }
-  function open(x, opt, pi) {
+  var MODAL = null, origin, opener;
+  function escKey(ev) {
+    if (ev.key === 'Escape' && !ev.target.closest('[data-sld-zin]')) { ev.stopPropagation(); ev.preventDefault(); close(); }
+    if (ev.key !== 'Tab' || !MODAL) return;
+    var items = MODAL.querySelectorAll('button:not([tabindex="-1"]), input, [data-sld-view]'), first = items[0], last = items[items.length - 1];
+    if (ev.shiftKey ? ev.target === first : ev.target === last) { ev.preventDefault(); (ev.shiftKey ? last : first).focus(); }
+  }
+  function close() {
+    if (!MODAL) return;
+    var pos = position(MODAL.querySelector('.sld-host'));
+    MODAL.remove(); MODAL = null; document.removeEventListener('keydown', escKey, true);
+    document.documentElement.classList.remove('sld-lock');
+    if (origin && origin.isConnected) restore(origin, pos);
+    if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+    origin = opener = null;
+  }
+  function open(x, opt, pi, from) {
     close(); opt = opt || {}; pi = pi || 0;
+    origin = from; opener = from ? from.querySelector('[data-sld-full]') : document.activeElement;
+    var pos = position(origin);
     var d = document.createElement('div'), r = buildSVG(x, opt); d.className = 'sld-modal'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', Lx('Single-line diagram', '单线图'));
     d.innerHTML = '<div class="sld-box"><div class="sld-head"><b>' + escH(Lx('Single-line diagram', '单线图')) + '</b><span>' + escH(opt.name || '') + '</span></div><div class="sld-host">' + viewerHTML(r, 'modal', pi) + '</div></div>';
     var host = d.querySelector('.sld-host'); host.__sld = { x: x, opt: opt, z: 1, pg: pi, r: r }; wire(host);
     d.addEventListener('click', function (ev) { if (ev.target === d || ev.target.closest('[data-sldx]')) close(); });
     document.addEventListener('keydown', escKey, true); document.body.appendChild(d); MODAL = d; document.documentElement.classList.add('sld-lock');
+    restore(host, pos);
     var b = d.querySelector('[data-sldx]'); if (b) b.focus();
   }
-  g.DCSLD = { design: designOf, build: build, buildSVG: buildSVG, buildDWG: buildDWG, mount: mount, update: update, open: open, close: close, downloadPDF: downloadPDF, downloadDWG: downloadDWG, fileName: fileName };
+  g.DCSLD = { design: designOf, build: build, buildSVG: buildSVG, buildDWG: buildDWG, mount: mount, position: position, update: update, open: open, close: close, downloadPDF: downloadPDF, downloadDWG: downloadDWG, fileName: fileName };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.DCSLD;
 })(typeof window !== 'undefined' ? window : globalThis);

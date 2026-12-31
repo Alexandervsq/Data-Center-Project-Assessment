@@ -422,7 +422,10 @@
   /* ---------- pages */
   function phead(en, zh, sen, szh, extra) { return '<div class="phead"><div style="min-width:0"><h2 class="sec">' + L(en, zh) + '</h2>' + (sen ? '<div class="sec-sub">' + L(sen, szh) + '</div>' : '') + '</div>' + (extra || '') + '</div>'; }
   function pager(a, b) { return '<div class="pager no-print">' + (a ? '<button type="button" class="btn ghost" data-sub="' + a[0] + '">← ' + L(a[1], a[2]) + '</button>' : '<span></span>') + (b ? '<button type="button" class="btn" data-sub="' + b[0] + '">' + L(b[1], b[2]) + ' →</button>' : '') + '</div>'; }
-  function renderPage() {
+  function currentSheet() {
+    return S.asub === 'el' && window.DCSLD && DCSLD.position ? DCSLD.position($('#sldHost')) : null;
+  }
+  function renderPage(sheet) {
     var s = S.asub, h, el = $('#aPage'); if (!el) return;
     try {
       if (s === 'projects') h = pageProjects();
@@ -432,14 +435,19 @@
       else if (s === 'export') h = pageExport();
       else h = pageResult(s);
     } catch (e) { console.error(e); h = '<div class="card">' + esc(String(e)) + '</div>'; }
+    if (s === 'el' && !sheet) sheet = currentSheet();
     el.innerHTML = h;
-    if (s === 'el') mountSLD();
+    if (s === 'el') mountSLD(sheet);
   }
   /* single-line diagram (assets/js/sld.js): drawn from the current design every time the page opens */
   function sldOpt(r, x) { r = r || curRef(); var d = window.DCSLD.design(x || S.x, r ? null : (curName() || null)); return { name: d.name, code: d.code, file: d.file, basis: r ? L('Based on ', '基于') + r.id : L('Project', '项目') }; }
-  function mountSLD() { var host = $('#sldHost'); if (!host) return; if (!window.DCSLD) { host.textContent = Lt('SLD module not loaded', '单线图模块未加载'); return; } try { window.DCSLD.mount(host, S.x, sldOpt()); } catch (e) { console.error(e); host.textContent = String(e); } }
+  function mountSLD(sheet) { var host = $('#sldHost'); if (!host) return; if (!window.DCSLD) { host.textContent = Lt('SLD module not loaded', '单线图模块未加载'); return; } try { window.DCSLD.mount(host, S.x, sldOpt(), 'page', sheet); } catch (e) { console.error(e); host.textContent = String(e); } }
   function sldCard(x) {
-    return '<div class="card" id="sldCard">' + ptitle('Single-line diagram', '单线图') + '<div class="small muted" style="margin:-4px 0 10px">' + L('One integrated drawing of this design from the PLN connection to the IT rack (HV, MV and LV), in the selected language; the building board and the MV/LV block are typical, repeated as listed. Export it as PDF with the button.', '本设计从PLN接入到IT机柜的一张综合图（高压、中压及低压），按所选语言显示；楼宇开关柜及中/低压模块为典型，按所列数量重复。可用按钮导出PDF。') + '</div>' +
+    return '<div class="card" id="sldCard">' + ptitle('Electrical drawings', '电气图纸') + '<div class="small muted" style="margin:-4px 0 10px">' + L('Follow the supply from the utility connection to the rack on sheet 1. Sheet 2 lists equipment and ratings. Sheet 3 shows typical protection functions. Confirm ratings and relay settings with the utility and the project engineer.', '第1张为从电网接入点至机柜的供电单线图，第2张列出设备及额定参数，第3张为典型保护配置。额定参数和继电保护定值须与供电单位及项目工程师核实。') + '</div>' +
+      (x.R.el.feedsPerRack === 2 ? '<p class="small">' + (x.R.el.txArch === 'N1' && x.R.el.txBlk.per - (x.R.el.txR ? 1 : 0) === 1 ?
+        L('In this example both feeds share the same critical bus. A failure of that bus can interrupt both inputs.', '本方案两路进线共用一段关键母线。该母线故障可能使两路同时失电。') :
+        L('Trace feeds A and B back to their sources. Check for shared equipment and verify the remaining path can carry the load.', '沿A、B两路追溯至电源，检查共用设备，并核实单路能否承担全部负载。')) +
+        ' <a target="_blank" rel="noopener" href="https://blog.se.com/datacenter/architecture/2014/08/06/two-cords-guarantee-power-redundancy-device/">' + L('Schneider Electric on dual feeds', '施耐德电气双路供电说明') + ' ↗</a></p>' : '') +
       '<div id="sldHost" class="sldhost">' + L('Drawing the single-line diagram…', '正在绘制单线图…') + '</div></div>';
   }
 
@@ -547,8 +555,8 @@
     if (r) h += '<div class="whybox" style="margin-bottom:14px">' + L('This is a read-only example. Its report can be exported as it is; use it as a template to edit the values first.', '此为只读示例，可直接导出其报告；如需修改参数，请先用作模板。') + '</div>';
     h += '<div class="grid g3">' + [['file', '#2b579a', 'Word report (.docx)', 'Word报告（.docx）', 'Complete proposal with all sections, tables, diagrams and the parameter register — ready to edit.', '完整建议书，含全部章节、表格、图示及参数登记——可直接编辑。', 'docx'],
       ['grid', '#217346', 'Excel workbook (.xlsx)', 'Excel工作簿（.xlsx）', 'Summary, parameters, performance KPIs, equipment, CAPEX / OPEX, cash flow, schedule and risks on separate sheets, plus a KPI log for the monthly meter readings.', '摘要、参数、性能指标、设备、投资/运营成本、现金流、进度及风险分表列示，并附用于每月表计读数的指标台账。', 'xlsx'],
-      ['sld', '#1B7F2A', 'Single-line diagram (.pdf)', '单线图（.pdf）', 'Integrated single-line diagram (A2–A0 by size of the design, HV → MV → LV) plus the equipment and rating schedule.', '综合单线图（按设计规模A2–A0，高压→中压→低压）及设备与额定参数表。', 'sldpdf'],
-      ['sld', '#7a4b00', 'Single-line diagram (.dwg)', '单线图（.dwg）', 'The same two sheets as an AutoCAD drawing (DWG 2000, 1:1 mm): each sheet is a block you can edit with BEDIT, the title block carries attributes.', '同样两张图的AutoCAD图纸（DWG 2000，1:1毫米）：每张图为可用BEDIT编辑的块，图签为属性块。', 'slddwg'],
+      ['sld', '#1B7F2A', 'Electrical drawings (.pdf)', '电气图纸（.pdf）', 'Three sheets cover the single-line diagram, equipment and ratings, and typical protection functions. Sheet size follows the design.', '共三张图，分别为单线图、设备及额定参数表和典型保护配置图。图幅随方案调整。', 'sldpdf'],
+      ['sld', '#7a4b00', 'Electrical drawings (.dwg)', '电气图纸（.dwg）', 'The same three sheets in DWG 2000 format. Each sheet is an editable block with a 1:1 layout in millimetres.', '相同的三张图，采用DWG 2000格式。每张图为可编辑的块，布局比例为1:1，单位为毫米。', 'slddwg'],
       ['print', '#b42318', 'PDF (print)', 'PDF（打印）', 'Printable report in a new window — choose “Save as PDF” in the print dialog.', '在新窗口打开可打印报告——在打印对话框中选择“另存为PDF”。', 'pdf']].map(function (e) {
         return '<div class="card exp-card"><div class="ficon" style="background:' + e[1] + '">' + ic(e[0]) + '</div><h3>' + L(e[2], e[3]) + '</h3><div class="small muted">' + L(e[4], e[5]) + '</div><button type="button" class="btn" data-act="' + e[6] + '">' + ic('download') + L('Export', '导出') + '</button></div>'; }).join('') + '</div>';
     h += '<div class="grid g2"><div class="card">' + ptitle('Data files', '数据文件') + '<div class="row" style="gap:8px"><button type="button" class="btn ghost" data-act="json">' + ic('download') + L('Project file (.json)', '项目文件（.json）') + '</button><button type="button" class="btn ghost" data-act="csv">' + ic('download') + L('Equipment list (.csv)', '设备清单（.csv）') + '</button><button type="button" class="btn ghost" data-act="fincsv">' + ic('download') + L('Cash flow (.csv)', '现金流（.csv）') + '</button><button type="button" class="btn ghost" data-act="kpicsv">' + ic('download') + L('Performance KPIs (.csv)', '性能指标（.csv）') + '</button></div>' +
@@ -652,10 +660,11 @@
   function curProjFile() { var r = curRef(); return r ? { name: curName(), input: refInput(r) } : active(); }
 
   function renderAssess() {
+    var sheet = currentSheet();
     $('#view-assess').innerHTML = '<div class="aw"><aside class="aside no-print" id="aSide" aria-label="' + esc(Lt('Project Assessment menu', '项目评估菜单')) + '"></aside><div class="amain">' +
       '<div class="ajump no-print"><div id="aJumpCtx" class="small"></div><select id="aJump" class="fsel" aria-label="' + esc(Lt('Go to page', '转到页面')) + '"></select></div>' +
       '<div id="aHead"></div><div id="aPage"></div></div></div>';
-    S.asub = validSub(S.asub); renderSide(); renderAHead(); renderPage();
+    S.asub = validSub(S.asub); renderSide(); renderAHead(); renderPage(sheet);
   }
   function bindAssess() {
     var v = $('#view-assess');
@@ -1406,7 +1415,7 @@
       '<h4>' + L('Key sources', '主要来源') + '</h4><ul style="padding-left:20px" class="small">' + [['Permen ESDM 7/2024 · III–IV', DB.tariffSource], ['UMP 2026 (Bisnis.com)', 'https://ekonomi.bisnis.com/read/20260108/12/1942811/lengkap-ini-daftar-ump-2026-di-38-provinsi-versi-kemnaker'],
         ['HPE NVIDIA GB300 NVL72 documentation', 'https://www.hpe.com/us/en/collaterals/collateral.a50009244enw.html'], ['Uptime Institute Tier Standard: Topology', 'https://uptimeinstitute.com/uptime_assets/d60e4b92ffa912e586a68d76617c4f12c3700681477064382a03207927a1ee96-00001A.pdf'], ['ANSI/TIA-942-C', ''], ['ISO/IEC 30134', ''], ['Bank Indonesia, Panduan Hijau 2026', window.DCISO.EF.src], ['ASHRAE TC 9.9, reference card', 'https://www.ashrae.org/file%20library/technical%20resources/bookstore/supplemental%20files/therm-gdlns-5th-r-e-refcard.pdf'], ['SNI 8799 (BSN)', 'https://akses-sni.bsn.go.id/'], ['PLN REC sales (Kontan)', 'https://industri.kontan.co.id/news/pln-catat-penjualan-energi-hijau-tembus-1368-twh-pada-semester-i-2025']]
         .map(function (x) { return '<li>' + (x[1] ? '<a href="' + x[1] + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a>' : esc(x[0])) + '</li>'; }).join('') + '</ul>' +
-      '<h4>' + L('Data & privacy', '数据与隐私') + '</h4><p class="small">' + L('Everything runs in your browser and nothing is uploaded. Projects are stored in this browser (localStorage), so each visitor has their own; unsaved changes are kept there too until you save or discard them. To keep a copy on your computer, turn on automatic backup to a folder under My projects (Chrome or Edge), or export the workspace to back up or share.', '所有计算均在浏览器中运行，不上传任何数据。项目存储于本浏览器（localStorage），每位访问者各自独立；未保存的修改也会保留在其中，直至您保存或放弃。如需在电脑中保留副本，可在“我的项目”中开启自动备份到文件夹（Chrome或Edge），或导出工作区进行备份或分享。') + '</p><p class="small">v5.11 | 2026-12 | <a href="https://github.com/Alexandervsq/Data-Center-Project-Assessment" target="_blank" rel="noopener">GitHub</a> | docx.js & ExcelJS (MIT)</p></div></div>';
+      '<h4>' + L('Data & privacy', '数据与隐私') + '</h4><p class="small">' + L('Everything runs in your browser and nothing is uploaded. Projects are stored in this browser (localStorage), so each visitor has their own; unsaved changes are kept there too until you save or discard them. To keep a copy on your computer, turn on automatic backup to a folder under My projects (Chrome or Edge), or export the workspace to back up or share.', '所有计算均在浏览器中运行，不上传任何数据。项目存储于本浏览器（localStorage），每位访问者各自独立；未保存的修改也会保留在其中，直至您保存或放弃。如需在电脑中保留副本，可在“我的项目”中开启自动备份到文件夹（Chrome或Edge），或导出工作区进行备份或分享。') + '</p><p class="small">v5.12 | 2026-12 | <a href="https://github.com/Alexandervsq/Data-Center-Project-Assessment" target="_blank" rel="noopener">GitHub</a> | docx.js & ExcelJS (MIT)</p></div></div>';
   }
 
   /* ========================================================== wiring & routing

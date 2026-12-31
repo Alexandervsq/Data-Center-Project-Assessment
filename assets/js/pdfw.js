@@ -1,11 +1,11 @@
 /* DCPdf / DCSvg — a small vector writer for engineering drawings (no external library), one drawing API for two outputs:
    PDF (download / print) and SVG (shown directly in the website). Lines, polylines, polygons, rectangles, circles and arcs with line weights,
-   colours and dashes; text with alignment and rotation. PDF text uses the standard Helvetica, Helvetica-Bold and Symbol fonts (WinAnsi) and
-   Chinese through the non-embedded Adobe-GB1 font STSong-Light (UniGB-UCS2-H), which PDF viewers map to a system Chinese font — so no font
-   file is shipped. Units are millimetres, origin top-left; every page can have its own sheet size (A3 … A0). */
+   colours and dashes, text with alignment and rotation. PDF embeds the Chinese labels
+   and symbols used in the drawings. Additional CJK project-name characters use the
+   viewer's Adobe-GB1 substitute. Units are mm with the origin at top left. */
 (function (g) {
   'use strict';
-  var K = 72 / 25.4;
+  var K = 72 / 25.4, FONT_DATA=g.DCDrawingFont;
   /* Helvetica / Helvetica-Bold advance widths (1/1000 em), characters 32–126 */
   var HV = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584];
   var HB = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584];
@@ -14,11 +14,11 @@
   /* Symbol-font characters: code and width */
   var SYM = { 'Ω': [0x57, 768], '√': [0xD6, 549], '≤': [0xA3, 549], '≥': [0xB3, 549], 'Δ': [0x44, 612], 'π': [0x70, 549], 'Π': [0x50, 768], '≈': [0xBB, 549], '→': [0xAE, 987], '←': [0xAC, 987], '↔': [0xAB, 1042], '∞': [0xA5, 713], 'φ': [0x66, 521], 'Φ': [0x46, 763], '∑': [0xE5, 713], '∠': [0xD0, 768], '⌈': [0x5B, 333], '⌉': [0x5D, 333], 'α': [0x61, 631], 'β': [0x62, 549], 'λ': [0x6C, 549], 'σ': [0x73, 603], 'ω': [0x77, 686], '✗': [0xB4, 549] };
   function isCJK(c) { var u = c.charCodeAt(0); return (u >= 0x2E80 && u <= 0x9FFF) || (u >= 0xF900 && u <= 0xFAFF) || (u >= 0xFF00 && u <= 0xFFEF) || (u >= 0x3000 && u <= 0x303F); }
-  /* split a string into runs: h = Helvetica (WinAnsi), s = Symbol, c = Chinese */
+  // h = Helvetica, e = embedded drawing font, s/c = viewer fallback.
   function runs(str) {
     var out = [], cur = null;
     for (var i = 0; i < str.length; i++) {
-      var ch = str.charAt(i), t = isCJK(ch) ? 'c' : (SYM[ch] ? 's' : 'h');
+      var ch = str.charAt(i), t = FONT_DATA&&FONT_DATA.glyph[ch]?'e':isCJK(ch) ? 'c' : (SYM[ch] ? 's' : 'h');
       if (t === 'h') { var u = ch.charCodeAt(0); if (!(u >= 32 && u <= 126) && !WIN[ch]) ch = u === 9 ? ' ' : '?'; }
       if (!cur || cur.t !== t) { cur = { t: t, s: '' }; out.push(cur); }
       cur.s += ch;
@@ -29,7 +29,7 @@
     var w = 0, tb = bold ? HB : HV;
     for (var i = 0; i < r.s.length; i++) {
       var ch = r.s.charAt(i), u = ch.charCodeAt(0);
-      if (r.t === 'c') w += 1000; else if (r.t === 's') w += SYM[ch][1]; else w += (u >= 32 && u <= 126) ? tb[u - 32] : (WIN[ch] ? WIN[ch][1] : 556);
+      if(r.t==='e')w+=FONT_DATA.width[ch]||1000;else if (r.t === 'c') w += 1000; else if (r.t === 's') w += SYM[ch][1]; else w += (u >= 32 && u <= 126) ? tb[u - 32] : (WIN[ch] ? WIN[ch][1] : 556);
     }
     return w / 1000;
   }
@@ -55,9 +55,48 @@
   function utf16hex(s) { var o = '<FEFF'; for (var i = 0; i < s.length; i++) o += ('000' + s.charCodeAt(i).toString(16).toUpperCase()).slice(-4); return o + '>'; }
 
   /* ------------------------------------------------------------------ PDF */
+  function code(n){return ('0000'+n.toString(16)).slice(-4).toUpperCase();}
+  function mapped(text,used){
+    var s='<';
+    for(var i=0;i<text.length;i++){
+      var id=FONT_DATA.glyph[text[i]];
+      used[id]=text.charCodeAt(i);s+=code(id);
+    }
+    return s+'>';
+  }
+  function unicodeMap(add,map){
+    var ids=Object.keys(map),body='/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n'+
+      '/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n'+
+      '/CMapName /Drawing-ToUnicode def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n';
+    for(var i=0;i<ids.length;i+=90){
+      var batch=ids.slice(i,i+90);
+      body+=batch.length+' beginbfchar\n';
+      batch.forEach(function(id){body+='<'+code(+id)+'> <'+code(map[id])+'>\n';});
+      body+='endbfchar\n';
+    }
+    body+='endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n';
+    return add('<< /Length '+body.length+' >>\nstream\n'+body+'endstream');
+  }
+  // Keep the writer's ASCII transport so offsets remain byte accurate in a Blob
+  // and in file:// exports. Embed the subset once, shared by all three sheets.
+  function drawingFont(add,used){
+    var font=FONT_DATA,data=atob(font.data),stream='';
+    for(var i=0;i<data.length;i++)stream+=('0'+data.charCodeAt(i).toString(16)).slice(-2);
+    stream+='>';
+    var file=add('<< /Length '+stream.length+' /Length1 '+font.length+' /Filter [/ASCIIHexDecode /FlateDecode] >>\nstream\n'+stream+'\nendstream');
+    var name='/DCDrawing-Regular';
+    var desc=add('<< /Type /FontDescriptor /FontName '+name+' /Flags 4 /FontBBox ['+font.bounds.join(' ')+'] /ItalicAngle 0 /Ascent '+font.ascent+
+      ' /Descent '+font.descent+' /CapHeight 733 /StemV 80 /FontFile2 '+file+' 0 R >>');
+    var widths=Object.keys(used).map(function(id){
+      var w=font.width[String.fromCharCode(used[id])];return w?id+' ['+w+']':'';
+    }).filter(Boolean);
+    var cid=add('<< /Type /Font /Subtype /CIDFontType2 /BaseFont '+name+' /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>'+
+      ' /FontDescriptor '+desc+' 0 R /DW 1000 /W ['+widths.join(' ')+'] /CIDToGIDMap /Identity >>');
+    return add('<< /Type /Font /Subtype /Type0 /BaseFont '+name+' /Encoding /Identity-H /DescendantFonts ['+cid+' 0 R] /ToUnicode '+unicodeMap(add,used)+' 0 R >>');
+  }
   function create(opt) {
     opt = opt || {};
-    var W0 = opt.w || 420, H0 = opt.h || 297, pages = [];
+    var W0 = opt.w || 420, H0 = opt.h || 297, pages = [], used={}, other={}, symbol=false;
     function Page(w, h) { this.ops = []; this.W = w; this.H = h; }
     var P = Page.prototype;
     P.y = function (y) { return (this.H - y) * K; };
@@ -102,8 +141,12 @@
       rs.forEach(function (r) {
         var px = bx + off * cs, py = by - off * sn;
         self.ops.push(n(cs) + ' ' + n(sn) + ' ' + n(-sn) + ' ' + n(cs) + ' ' + n(px * K) + ' ' + n(self.y(py)) + ' Tm');
-        if (r.t === 'c') self.ops.push('/F4 ' + n(sz) + ' Tf ' + hex16(r.s) + ' Tj');
-        else if (r.t === 's') self.ops.push('/F3 ' + n(sz) + ' Tf ' + symLit(r.s) + ' Tj');
+        if(r.t==='e')self.ops.push('/F5 '+n(sz)+' Tf '+mapped(r.s,used)+' Tj');
+        else if(r.t==='c'){
+          for(var j=0;j<r.s.length;j++)other[r.s.charCodeAt(j)]=r.s.charCodeAt(j);
+          self.ops.push('/F4 '+n(sz)+' Tf '+hex16(r.s)+' Tj');
+        }
+        else if(r.t==='s'){symbol=true;self.ops.push('/F3 '+n(sz)+' Tf '+symLit(r.s)+' Tj');}
         else self.ops.push((o.b ? '/F2 ' : '/F1 ') + n(sz) + ' Tf ' + lit(r.s) + ' Tj');
         off += runW(r, o.b) * h;
       });
@@ -117,11 +160,16 @@
       var cat = add(''), pgs = add('');
       var f1 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
       var f2 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
-      var f3 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Symbol >>');
-      var fd = add('<< /Type /FontDescriptor /FontName /STSong-Light /Flags 6 /FontBBox [-25 -254 1000 880] /ItalicAngle 0 /Ascent 880 /Descent -120 /CapHeight 737 /StemV 58 >>');
-      var cid = add('<< /Type /Font /Subtype /CIDFontType0 /BaseFont /STSong-Light /CIDSystemInfo << /Registry (Adobe) /Ordering (GB1) /Supplement 4 >> /FontDescriptor ' + fd + ' 0 R /DW 1000 /W [1 95 500] >>');
-      var f4 = add('<< /Type /Font /Subtype /Type0 /BaseFont /STSong-Light /Encoding /UniGB-UCS2-H /DescendantFonts [' + cid + ' 0 R] >>');
-      var res = '<< /Font << /F1 ' + f1 + ' 0 R /F2 ' + f2 + ' 0 R /F3 ' + f3 + ' 0 R /F4 ' + f4 + ' 0 R >> >>';
+      var extra='';
+      if(symbol)extra+=' /F3 '+add('<< /Type /Font /Subtype /Type1 /BaseFont /Symbol >>')+' 0 R';
+      if(Object.keys(other).length){
+        var fd = add('<< /Type /FontDescriptor /FontName /STSong-Light /Flags 6 /FontBBox [-25 -254 1000 880] /ItalicAngle 0 /Ascent 880 /Descent -120 /CapHeight 737 /StemV 58 >>');
+        var cid = add('<< /Type /Font /Subtype /CIDFontType0 /BaseFont /STSong-Light /CIDSystemInfo << /Registry (Adobe) /Ordering (GB1) /Supplement 4 >> /FontDescriptor ' + fd + ' 0 R /DW 1000 /W [1 95 500] >>');
+        var f4 = add('<< /Type /Font /Subtype /Type0 /BaseFont /STSong-Light /Encoding /UniGB-UCS2-H /DescendantFonts [' + cid + ' 0 R] /ToUnicode ' + unicodeMap(add,other) + ' 0 R >>');
+        extra+=' /F4 '+f4+' 0 R';
+      }
+      if(Object.keys(used).length)extra+=' /F5 '+drawingFont(add,used)+' 0 R';
+      var res='<< /Font << /F1 '+f1+' 0 R /F2 '+f2+' 0 R'+extra+' >> >>';
       var kids = [];
       pages.forEach(function (p) {
         var body = p.ops.join('\n'), cs = add('<< /Length ' + body.length + ' >>\nstream\n' + body + '\nendstream');
