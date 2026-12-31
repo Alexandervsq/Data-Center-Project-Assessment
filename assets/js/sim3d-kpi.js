@@ -1,4 +1,4 @@
-/* Project Technology Simulation — the meters of ISO/IEC 30134 in the 3D model (site v4.9, 2026-12).
+/* Project Technology Simulation — the meters of ISO/IEC 30134 in the 3D model (2026-12).
    For every meter of DCKPI.meters(): its place on the campus, the camera stop that shows it, the equipment it reads and one
    sentence on what the reading is for. Also the KPI tiles with the letters of their formula, the side panel, and a weather
    station on the roof. The host (sim3d.js) draws the letters, moves the camera and handles the clicks in the model.
@@ -9,18 +9,23 @@
   if (!TC || !TC.lib || !Q || !SITE || !GE) return;
   var L = TC.lib, te = L.te, F = L.F, LM = GE.LM;
 
-  /* s: camera stops, a: label anchors, both in order of preference; up: label above the stop's target (m); d: camera distance
-     when no stop fits; k: equipment that keeps its colour; w: flows shown at full strength; n: short name; t: sentence */
+  // Each stop belongs to a modelled instrument. Its name, explanation and flows follow the same meter ID.
   var AT = {
-    grid: { s: 'meter gis grid', up: 1.1, k: 'sub mvsg cable', w: 'pln mvring', n: ['PLN supply', 'PLN进线'],
-      t: ['All electricity from PLN enters here. It is the largest part of the total energy in PUE.', 'PLN供电全部由此进入，是PUE总能耗中最大的一部分。'] },
-    gen: { s: 'gen', up: 2.2, k: 'gen ldb', n: ['Generators', '发电机'],
-      t: ['Electricity the generators make in tests and outages also counts in the total energy.', '发电机在试验及停电时所发电量同样计入总能耗。'] },
-    pv: { k: 'bldg', n: ['Solar output', '光伏输出'], d: 30,
-      t: ['Solar electricity counts in the total energy, and as renewable energy in REF.', '光伏电量计入总能耗，并作为可再生能源计入REF。'] },
-    bess: { a: 'bess', d: 24, k: 'bess', w: 'bess', n: ['Battery storage', '储能'],
-      t: ['Charging and discharging are both metered. Over a year the difference is the loss of the storage.', '充电和放电均需计量，全年差值即储能损耗。'] },
-    ups: { s: 'ups', up: 1, k: 'ups batt', w: 'lvups bus', n: ['UPS output', 'UPS输出'],
+    grid: { k: 'sub mvsg cable', w: 'pln mvring', n: ['PLN supply', 'PLN进线'],
+      t:['Current and voltage transformers feed the revenue meter in the relay room. Record imports on every incomer and separate exports and shared loads. Power goes through the switchgear to the transformers.',
+         '电流、电压互感器将测量信号送至继保室结算表。逐路记录购电，分列上网电量及共用负荷。主电流经开关设备送至变压器。'],
+      mv:['The sealed kWh meter takes signals from the current and voltage transformers. The outgoing breaker feeds the customer switchroom. Record imported energy separately from exports.',
+          '加封电度表接收电流、电压互感器信号。出线断路器向用户配电室供电。购入和上网电量分开计量。'] },
+    gen: { k:'gen ldb', n:['Generator output','发电机输出'],
+      t:['The standby alternator feeds an output breaker. On transfer, the switchboard supplies the protected loads. Record electricity delivered to the site separately from load-bank tests and diesel input.',
+         '备用发电机接至出口断路器。切换后由配电柜向受保护负荷供电。供给站内的电量、负载箱试验电量和柴油消耗分别记录。'] },
+    pv: { k:'lv cable', w:'solar', n:['Solar output','光伏输出'],
+      t:['One canopy string illustrates the path from DC modules to an inverter and AC meter. Allocate only the electricity used on site. Exclude exports and check that renewable attributes are retained.',
+         '以一组车棚光伏组件为例，直流电经逆变器接至交流表。仅统计站内自用电量，扣除上网电量并核实绿电环境权益归属。'] },
+    bess: { k:'bess', w:'bess', n:['Battery storage','储能'],
+      t:['The converter charges from AC and returns AC when discharging. Read both directions. Loss equals charge minus discharge minus the increase in stored energy over the same period. Do not count discharge as new generation.',
+         '变流器从交流侧取电充电，放电时向交流侧送电。双向计量。损耗等于同期充电量减放电量，再减储能增量。放电不重复计入发电。'] },
+    ups: { k:'ups batt', w:'lvups bus', n:['UPS output','UPS输出'],
       t: ['The UPS supplies protected AC to the IT distribution. For category 1, use only the IT share of its output. Downstream electrical losses remain included.', 'UPS向IT配电系统提供受保护的交流电。类别1取UPS输出中供给IT的部分，含下游配电损耗。'] },
     dist: { k: 'busway pdu cable', w: 'bus',
       t: ['The end feed measures energy entering a row. Breaker taps supply the racks. For category 2, verify the outgoing IT circuits. An upstream reading alone includes busway losses.', '始端箱测量进入该列的电量，带断路器的插接箱向机柜供电。类别2需核实IT出线计量点，单看始端表会计入母线损耗。'],
@@ -40,76 +45,19 @@
       t2:['Dry coolers recirculate fluid in a closed loop. The fill connection is normally isolated. Check any recurring additions for service use or leakage. There is no normal tower blowdown.', '干冷器在闭式环路中循环冷却液。补水接口通常隔离，若频繁补水应核查检修用水或泄漏。无冷却塔常规排污。'] },
     reuse: {k:'wtreat makeup',w:'mkp',n:['Reuse export','外送回用水'],
       t:['Use the export meter only for eligible non-industrial reuse outside the site in WUE category 2. Internal recirculation and ordinary discharge do not qualify.', 'WUE类别2仅抵扣经计量且符合条件的场外非工业回用水量。场内循环及一般排水不可抵扣。'] },
-    erf: { a: 'phe pipes', s: 'pumps exchange', d: 20, k: 'phe pipes pump', n: ['Heat to a neighbour', '外送热量'],
-      t: ['Heat given to a neighbour is metered where it leaves the site, for ERF.', '外送热量在离开场区处计量，用于ERF。'] },
-    fuel: { a: 'fuel', d: 22, k: 'fuel gen', n: ['Generator fuel', '发电机燃油'],
-      t: ['The diesel burnt gives the generator emissions in CUE category 2.', '柴油消耗量给出CUE类别2中的发电机排放。'] },
+    erf: { k:'phe pipes pump', w:'recovery', n:['Heat export','外送热量'],
+      t:['The exchanger transfers heat into a separate customer circuit. The boundary meter integrates flow and the supply and return temperature difference. Confirm useful external use before reporting ERF.', '换热器将热量传递给独立用户环路。边界热量表按流量和供回水温差积分。报告ERF前须确认场外有效利用量。'] },
+    fuel: { k:'fuel gen', n:['Generator fuel','发电机燃油'],
+      t:['This meter records transfers from bulk storage to day tanks. Reconcile opening stock, deliveries, return flows and closing stock before converting fuel burned to emissions. K contributes to CUE category 2.', '本表记录从储罐送至日用油箱的油量。核对期初库存、进油、回油及期末库存后按实际燃油消耗折算排放。K用于CUE类别2。'] },
     refr: { k:'chiller crah', w:'refr', n:['Refrigerant log','制冷剂台账'],
       t:['Record mass added and recovered by unit and refrigerant type. Reconcile the service log with stock and equipment charge changes before converting estimated releases to CO₂e. A top-up alone does not measure a leak.', '按设备和制冷剂品种记录加注与回收质量，核对库存和设备充注量变化，估算实际排放量后折算CO₂e。加注量不能直接代表泄漏量。'] },
-    wx: { d: 17, k: 'office', n: ['Weather station', '气象站'],
-      t: ['Outdoor temperature and humidity explain a good or a bad month. Guarantee tests are corrected with them.', '室外温湿度用于解释各月指标的高低，并用于修正保证值试验。'] }
+    wx: { k:'office', n:['Weather station','气象站'],
+      t:['The shielded sensor and logger record outdoor temperature and humidity. Compare cooling performance at similar ambient conditions. Check roof exhaust and sun exposure before using the readings.', '带防辐射罩的传感器和记录仪采集室外温湿度。在相近环境条件下比较制冷性能，使用数据前应核实屋面排风与日晒影响。'] }
   };
-  /* view modes in which the target of a stop is visible: 1 exterior, 2 inside, 4 floors */
-  var INDOOR = { pumps: 1, chiller: 1, ups: 1, ports: 1, hall: 1, coil: 1, exchange: 1 };
 
   function set(s) { var o = {}; (s || '').split(' ').forEach(function (k) { if (k) o[k] = 1; }); return o; }
-  function stopAt(S, ids, B, LV) {
-    var a = (ids || '').split(' '), i, l;
-    for (i = 0; i < a.length; i++) {
-      l = S.meta.stops.filter(function (o) { return o.id === a[i] && (o.mod < 0 || o.mod === B); });
-      if (l.length) return l.sort(function (x, y) { return Math.abs(x.f - LV) - Math.abs(y.f - LV); })[0];
-    }
-    return null;
-  }
-  function anchorAt(S, kinds, B) {
-    var a = (kinds || '').split(' '), i, l;
-    for (i = 0; i < a.length; i++) {
-      l = (S.anch[a[i]] || []).filter(function (o) { return o.mod < 0 || o.mod === B; });
-      if (l.length) return l.slice().sort(function (x, y) { return y.pri - x.pri; })[0];
-    }
-    return null;
-  }
-  function flat(a, b) { return Math.hypot(a[0] - b[0], a[2] - b[2]); }
-  /* top of the piece of equipment of a kind nearest to a stop, if it is close by */
-  function top(S, kind, B, near) {
-    var best = null, m = 6;
-    S.picks.forEach(function (p) { if (p.k !== GE.KI[kind] || !(p.mod < 0 || p.mod === B)) return;
-      var q = [(p.b[0] + p.b[3]) / 2, p.b[4] + .1, (p.b[2] + p.b[5]) / 2], d = flat(q, near) + Math.abs(p.b[1] - near[1]) * .5; if (d < m) { m = d; best = q; } });
-    return best;
-  }
-  /* top of a neighbouring piece of equipment, so that two points on the same plant do not share one place */
-  function second(S, kinds, B, LV, near) {
-    var a = kinds.split(' '), i, l;
-    for (i = 0; i < a.length; i++) {
-      l = S.picks.filter(function (p) { return p.k === GE.KI[a[i]] && (p.mod < 0 || p.mod === B) && (p.b[4] - p.b[1]) > .8; });
-      if (!l.length) continue;
-      if (l.some(function (p) { return p.f === LV; })) l = l.filter(function (p) { return p.f === LV; });
-      l = l.map(function (p) { return { p: [(p.b[0] + p.b[3]) / 2, p.b[4], (p.b[2] + p.b[5]) / 2], f: p.f, m: p.m }; }).sort(function (x, y) { return flat(x.p, near) - flat(y.p, near); });
-      return l.filter(function (q) { return flat(q.p, near) > 3; })[0] || l[0];
-    }
-    return null;
-  }
-
-  /* turn a camera until no tank, tower or other large equipment stands between it and the label */
-  var SOLID = set('tes tower chiller gen fuel sub mvsg tx ldb bess ups makeup wtreat dry phe');
-  function free(S, p, cam, B) {
-    var best = 0, bn = 1e9;
-    [0, .5, -.5, 1, -1, 1.6, -1.6, 2.2, -2.2, 3.1].forEach(function (a) {
-      if (!bn) return;
-      var yaw = cam.yaw + a, h = cam.d * Math.cos(cam.pit), n = 0, e = [cam.t[0] + h * Math.sin(yaw), cam.t[1] + cam.d * Math.sin(cam.pit), cam.t[2] + h * Math.cos(yaw)];
-      S.picks.forEach(function (q) {
-        if (!SOLID[GE.KIND[q.k]] || !(q.mod < 0 || q.mod === B) || (cam.f >= 0 && q.f > cam.f)) return;
-        var t0 = .04, t1 = 1;
-        for (var i = 0; i < 3; i++) { var d = (e[i] - p[i]) || 1e-6, u = (q.b[i] - p[i]) / d, w = (q.b[i + 3] - p[i]) / d; t0 = Math.max(t0, Math.min(u, w)); t1 = Math.min(t1, Math.max(u, w)); }
-        if (t1 > t0) n++;
-      });
-      if (n < bn) { bn = n; best = a; }
-    });
-    return best ? { t: cam.t, d: cam.d, yaw: cam.yaw + best, pit: cam.pit, f: cam.f, fov: cam.fov } : cam;
-  }
-
   function points(S, c, B, LV, selected) {
-    var R=c.R, wx=S.meta.wx, out=[], views=S.meterViews||{}, keys=Object.keys(views);
+    var R=c.R, out=[], views=S.meterViews||{}, keys=Object.keys(views);
     var at=views[selected]||views[B+'-'+LV]||views[keys.find(function(key){return views[key].b===B;})]||views[keys[0]];
     var calc=Q.compute(R);
     Q.meters(R).forEach(function (r) {
@@ -126,23 +74,10 @@
       if(instr){
         var dry=r.id==='makeup'&&!instr.details.wet;
         out.push({id:r.id,pt:r.pt,n:r.n,dev:r.dev,it:r.use==='it',name:dry?r.name:q.n,
-          text:dry?q.t2:r.id==='heat'&&!instr.details.water?q.air:q.t,p:instr.p,f:instr.f,m:LM[instr.L]||LM.site,cam:instr.cam,
+          text:r.id==='grid'&&instr.details.room==='intakeMV'?q.mv:dry?q.t2:r.id==='heat'&&!instr.details.water?q.air:q.t,p:instr.p,f:instr.f,m:LM[instr.L]||LM.site,cam:instr.cam,
           roof:instr.L==='roof',k:set(q.k),w:set(q.w),instrument:instr,placements:list,calc:calc});
         return;
       }
-      var st = stopAt(S, q.s, B, LV), an = anchorAt(S, q.a, B), p, f = 0, m = LM.site, cam;
-      if (r.id === 'wx') { if (!wx) return; p = [wx[0], wx[1] + 3.3, wx[2]]; f = wx[3]; }
-      else if (r.id === 'pv') { if (!wx) return; p = [wx[0], wx[1] + .9, wx[2] - 5]; f = wx[3]; }
-      else if (r.id === 'refr') { an = second(S, q.a, B, LV, st ? st.t : [0, 0, 0]) || an; if (!an) return; p = an.p; f = an.f; m = an.m; }
-      else if (an) { p = an.p; f = an.f; m = an.m; }
-      else if (st) { p = [st.t[0], Math.max(.6, st.t[1] + Math.min(q.up || 0, st.d * .075)), st.t[2]]; f = Math.max(0, st.f); m = INDOOR[st.id] ? LM.int : LM.site;
-        if (q.o) p = top(S, q.o, B, st.t) || p; }
-      else return;
-      /* the camera stop, if it looks at this place; else a view around the label */
-      cam = st && flat(st.t, p) < st.d * .55 ? st : { t: [p[0], Math.max(.8, p[1] - 1.4), p[2]], d: q.d || 20, yaw: .64, pit: .5, f: f && m === LM.int ? f : -1 };
-      cam = free(S, p, cam, B);
-      out.push({ calc:calc, id: r.id, pt: r.pt, n: r.n, dev: r.dev, it: r.use === 'it', name: r.id === 'dist' ? r.name : q.n,
-        text: q.t, p: p, f: f, m: m, cam: cam, roof: p[1] > S.meta.BH + .4, k: set(q.k), w: set(q.w) });
     });
     return out;
   }
@@ -156,12 +91,12 @@
   /* KPI tiles: value, formula in the letters of the points, letters it needs */
   function values(c) {
     var k = Q.compute(c.R), X = { 1: 'C', 2: 'D', 3: 'E' }[k.cat], out = [
-      { id: 'PUE', v: F(k.pue, 2), f: ['(A + B) ÷ ' + X, '（A + B）÷ ' + X], l: 'AB' + X, t: ['Total energy divided by the IT energy.', '总能耗除以IT电量。'] },
+      { id: 'PUE', v: F(k.pue, 2), f: ['(A + B) ÷ ' + X, '（A + B）÷ ' + X], l: 'AB' + X, t: ['Here A is imported electricity and B is on-site generation used by the facility. Storage discharge is excluded.', '本模型A为购电，B为站内发电自用量，不重复累加储能放电。'] },
       { id: 'CER', v: F(k.cer, 2), f: ['G ÷ F', 'G ÷ F'], l: 'FG', t: ['Heat removed divided by the electricity used to remove it.', '排出热量除以制冷用电。'] },
       { id: 'WUE_1', v: F(k.wue1, 2), u: 'm³/MWh', f: ['H ÷ ' + X, 'H ÷ ' + X], l: 'H' + X, t: ['Water taken in divided by the IT energy.', '进水量除以IT电量。'] },
       { id: 'CUE_1', v: F(k.cue1, 2), u: 'kg CO₂/kWh', f: ['A × grid factor ÷ ' + X, 'A × 电网因子 ÷ ' + X], l: 'A' + X, t: ['CO₂ of the grid electricity divided by the IT energy.', '电网用电的CO₂排放除以IT电量。'] },
       { id: 'CUE_2', v: F(k.cue2, 2), u: 'kg CO₂e/kWh', f: ['(A × grid factor + K) ÷ ' + X, '（A × 电网因子 + K）÷ ' + X], l: 'AK' + X, t: ['Adds generator fuel and refrigerant leaks.', '另计发电机燃油及冷媒泄漏。'] },
-      { id: 'REF', v: F(k.ref, 2), f: ['renewable energy ÷ (A + B)', '可再生能源 ÷（A + B）'], l: 'AB', t: ['Metered solar and certificates divided by the total energy.', '实测光伏电量与绿证之和除以总能耗。'] }
+      { id: 'REF', v: F(k.ref, 2), f: ['renewable energy ÷ (A + B)', '可再生能源 ÷（A + B）'], l: 'AB', t: ['Eligible renewable energy divided by total energy. Count each claim once.', '符合条件的可再生能源除以总能耗，同一份权益只计一次。'] }
     ];
     if (k.erf > 0) out.push({ id: 'ERF', v: F(k.erf, 2), f: ['J ÷ (A + B)', 'J ÷（A + B）'], l: 'ABJ', t: ['Heat used outside the site divided by the total energy.', '场外利用热量除以总能耗。'] });
     out.load = k.load;
@@ -190,6 +125,15 @@
           return '<option value="'+i+'"'+(site===where?' selected':'')+'>'+te(['Building ','楼栋 '])+(site.b+1)+(site.L==='int'?te([' · Floor ',' · 楼层 '])+(site.f+1):'')+'</option>';
         }).join('')+'</select>';
       }
+      if(p.id==='grid'){
+        out+='<b>'+where.details.kv+' kV · '+te(where.details.room==='relay'?['Relay room','继保室']:['Metering cubicle','计量柜'])+'</b>';
+        out+='<small>'+te(['Site imports, estimate','全场购电估算'])+' · '+F(k.gridMWh)+' '+te(['MWh/year','MWh/年'])+'</small>';
+      }
+      if(p.id==='gen')out+='<b>'+te(['Standby · AC output','备用 · 交流输出'])+'</b>';
+      if(p.id==='bess')out+='<b>'+te(['AC in ⇄ converter ⇄ battery','交流侧 ⇄ 变流器 ⇄ 电池'])+'</b>';
+      if(p.id==='pv')out+='<b>'+F(k.kwp)+' kWp · '+te(['Estimated site use','预计自用'])+' '+F(k.pvUsed,1)+' '+te(['MWh/year','MWh/年'])+'</b>';
+      if(p.id==='erf')out+='<b>ERF '+F(k.erf,2)+' · '+te(['Reuse target','回收目标'])+' '+F(k.reuse,1)+' '+te(['MWh/year','MWh/年'])+'</b>';
+      if(p.id==='fuel')out+='<b>'+te(['Estimated site test emissions','全场试机排放估算'])+' · '+F(k.genT,1)+' t CO₂/'+te(['year','年'])+'</b>';
       if(p.id==='water'||p.id==='reuse')out+='<b>'+te(['Site estimate','全场估算'])+' · '+F(k.water*(p.id==='reuse'?k.wrf:1),1)+' '+te(['m³/year','m³/年'])+'</b>';
       if(p.id==='makeup')out+='<b>'+te(['H · Submeter only','H · 仅作分表'])+'</b>';
       if(p.id==='cool'||p.id==='heat'){
@@ -198,6 +142,10 @@
       if(p.id==='refr')out+='<b>'+te(['Site estimate','全场估算'])+' · '+F(k.refT,1)+' t CO₂e/'+te(['year','年'])+'</b>';
     }
     out+='<span>'+te(p.text)+'</span>';
+    if(p.id==='grid')out+='<button type="button" data-kp3="ups">'+te(['C · UPS output','C · UPS输出'])+' →</button>';
+    if(p.id==='gen'||p.id==='fuel')out+='<button type="button" data-kp3="'+(p.id==='gen'?'fuel':'gen')+'">'+te(p.id==='gen'?['K · Fuel transfer','K · 燃油输送']:['B · Generator output','B · 发电机输出'])+' →</button>';
+    if(p.id==='bess')out+='<a class="tc3-meter-ref" target="_blank" rel="noopener" href="https://www.energy.gov/cmei/femp/articles/battery-energy-storage-system-evaluation-method">DOE · '+te(['Storage evaluation','储能评估'])+' ↗</a>';
+    if(p.id==='grid'||p.id==='ups')out+='<a class="tc3-meter-ref" target="_blank" rel="noopener" href="https://betterbuildingssolutioncenter.energy.gov/sites/default/files/attachments/Data_Center_Metering_and_Resource_Guide.pdf#page=7">DOE · '+te(['Metering guide','计量指南'])+' ↗</a>';
     if(p.id==='makeup'||p.id==='reuse')out+='<button type="button" data-kp3="water">'+te(['View site inlet','查看总进水'])+' →</button>';
     if(p.id==='makeup'&&p.instrument&&p.instrument.details.wet)out+='<a class="tc3-meter-ref" href="https://www.energy.gov/cmei/femp/best-management-practice-10-cooling-tower-management" target="_blank" rel="noopener">DOE · '+te(['Cooling water balance','冷却水平衡'])+' ↗</a>';
     if(p.id==='heat'||p.id==='cool'){
@@ -245,13 +193,31 @@
     S.cyl(x, y + .16, z, .05, 3.04, o(G));
     S.box(x - .75, y + 2.62, z - .03, x + .75, y + 2.68, z + .03, o(G));
     for (var i = 0; i < 5; i++) S.cyl(x - .7, y + 2.12 + i * .1, z, .17, .06, o(W));   /* louvred shield of the temperature and humidity sensor */
-    S.cyl(x + .7, y + 2.68, z, .02, .32, o(G)); S.fan(x + .7, y + 3.03, z, .24, 3, { k: 'office', f: f, L: 'roof', s: 2 });   /* wind speed */
-    S.box(x - .3, y + 3.24, z - .012, x + .34, y + 3.38, z + .012, o([224, 92, 60]));   /* wind vane */
-    S.box(x - .2, y + 1.1, z + .05, x + .2, y + 1.66, z + .27, o(W));
+    // Cup rotor, shielded outdoor sensor, and the logger facing the service strip.
+    var plant=g.DCPlant;
+    S.cyl(x+.7,y+2.68,z,.02,.32,o(G));
+    S.cyl(x+.7,y+2.985,z,.049,.085,o(G));
+    for(var j=0;j<3;j++){
+      var a=j*Math.PI*2/3,cx=x+.7+.218*Math.cos(a),cz=z+.218*Math.sin(a);
+      plant.rod(S,[x+.7,y+3.03,z],[cx,y+3.03,cz],.009,o(G));
+      S.cyl(cx,y+2.978,cz,.064,.104,o([52,70,85]));
+    }
+    S.cyl(x,y+3.17,z,.023,.15,o(G));
+    S.box(x-.32,y+3.291,z-.013,x+.358,y+3.314,z+.013,o(G));
+    S.box(x+.126,y+3.225,z-.013,x+.338,y+3.393,z+.013,o([224,92,60]));
+    S.cyl(x-.7,y+2.169,z,.047,.509,o(G));
+    S.box(x-.232,y+1.105,z-.259,x+.232,y+1.717,z-.045,o(W));
+    S.box(x-.219,y+1.123,z-.274,x+.219,y+1.694,z-.258,o(G));
+    plant.sign(S,x,y+1.415,z-.278,.31,.408,8,171,'roof','office',f);
+    S.box(x+.166,y+1.54,z-.282,x+.192,y+1.575,z-.268,o([81,227,189],{m:GE.M.glow}));
+    S.pipe([[x-.7,y+2.18,z],[x-.7,y+2.59,z],[x-.062,y+2.59,z],[x-.062,y+1.61,z],[x-.062,y+1.61,z-.09]],.014,o([51,72,89]));
     S.pick([x - .95, y, z - .4, x + .98, y + 3.45, z + .4], 'office', f, 'roof');
-    S.picks[S.picks.length - 1].tip = ['Weather station — outdoor temperature and humidity, needed to compare months and to correct guarantee tests', '气象站 — 测量室外温度及湿度，用于比较各月指标并修正保证值试验'];
+    S.picks[S.picks.length-1].tip=['Weather station — local outdoor temperature, humidity and wind. Check the exposure before comparing sites.', '气象站 — 记录室外温湿度与风速。跨站点比较前须核实传感器安装环境。'];
     S.mod = m0;
     S.meta.wx = [x, y, z, f];
+    S.instruments.push({id:'wx',b:0,f:f,L:'roof',kind:'office',p:[x,y+3.42,z],
+      cam:{t:[x,y+1.902,z],d:4.23,yaw:Math.PI-.335,pit:.149,f:-1,fov:1.026,local:true},
+      targets:[[x,y+1.415,z-.282],[x-.7,y+2.325,z-.176]],details:{display:171}});
   }
   var build0 = SITE.build;
   SITE.build = function (c, pl) { var S = build0.apply(SITE, arguments); try { weather(S); } catch (er) { console.error(er); } return S; };

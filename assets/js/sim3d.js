@@ -410,13 +410,14 @@
       var on = 0, dir = 1;
       if (INSIDE) { var lv = LIT && LIT[i]; on = lv ? 1 : (gp.idle ? (LIT ? .26 : .7) : 0); GST[i * 4] = on; GST[i * 4 + 1] = gp.spd; GST[i * 4 + 2] = gp.per; GST[i * 4 + 3] = gp.pl; if (on > 0) GON++; return; }
       var visible=LAYERS.allows(gp.name)||(door&&gp.name==='chw');
+      if(gp.name==='solar'&&NIGHT_T)visible=false;
       if(single==='liquid'&&!door&&!KPI){
         if((LOOP==='fw'&&!RACKOPEN&&gp.name==='tcs')||((LOOP==='tcs'||RACKOPEN)&&gp.name==='fw'))visible=false;
       }
       if (FLOWS && visible) {
         var v=LIT && LIT[i];
         var outage=FLOWK && (FLOWK.join(',')==='gen,fuel'||FLOWK.some(function(k){return /^o[1-5]$/.test(k);}));
-        var isolated=outage && /^(pln|mvring|txlv|lvups|bus|bess)$/.test(gp.name);
+        var isolated=outage && /^(pln|mvring|txlv|solar|lvups|bus|bess)$/.test(gp.name);
         // Keep operating services moving behind the focus. Standby and emergency
         // circuits are animated only in an explicit demonstration.
         if(v){on=Math.min(1,Math.abs(v));dir=v<0?-1:1;}
@@ -559,7 +560,9 @@
   /* ================================================================ drawing */
   var ROOFOFF = false, ROOFK = ['tower', 'dry', 'chiller', 'crah', 'cdu', 'fws', 'tes', 'chwp', 'cwp', 'wue', 'trim', 'makeup', 'wtreat', 'earth', 'resair'];
   function roomVisit(){
-    if(!SCN||!SCN.stationRooms||!TOUR||MODE!==2)return null;
+    if(!SCN||!SCN.stationRooms||MODE!==2)return null;
+    if(KPI&&KPI.id==='grid'&&SCN.revenue)return SCN.stationRooms.find(function(room){return room.id===SCN.revenue.room;})||null;
+    if(!TOUR)return null;
     var id=({meter:'intakeMV',termination:'intakeMV',breaker:'intakeMV',drive:'gisHall',gis:'gisHall',diameter:'gisHall'})[TOUR]||TOUR;
     return SCN.stationRooms.find(function(room){return room.id===id;})||null;
   }
@@ -586,7 +589,7 @@
     if(Ly==='pumpLid')return MODE===2&&TOUR==='pump'&&eye(CAM)[1]<4.23;
     if(Ly&&Ly.slice(0,8)==='fireZone')return Ly==='fireZone'+BUILD+'-'+LEVEL;
     if(Ly==='plantDeck')return MODE===2&&!ROOFOFF&&CUT===255&&!!TOUR;
-    if(Ly==='relayLid')return MODE===2&&TOUR==='relay';
+    if(Ly==='relayLid')return MODE===2&&(TOUR==='relay'||!!(KPI&&KPI.id==='grid'&&SCN.revenue&&SCN.revenue.room==='relay'));
     if(Ly==='earthView')return MODE===2&&TOUR==='earthing';
     if(Ly==='txCore'||Ly==='txSkin'){
       var exposed=MODE===2&&(TOUR==='windings'||TOUR==='oil');

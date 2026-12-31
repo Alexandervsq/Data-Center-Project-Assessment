@@ -25,6 +25,8 @@
     pln: { tags: ['grid', 'o6'], kind: 'hv', spd: 9, per: 14, pl: .35 },
     mvring: { tags: ['mvsg', 'cable', 'o6'], kind: 'mv', spd: 7, per: 10 },
     txlv: { tags: ['tx', 'lv', 'o6'], kind: 'lv', spd: 5, per: 6 },
+    solar: {tags:['grid','lv'], kind:'lv', spd:4, per:3},
+    recovery: {tags:['phe','pipes'],kind:'chws',spd:1.56,per:3},
     lvups: { tags: ['lv', 'ups', 'o3', 'o4', 'o6'], kind: 'lv', spd: 4, per: 5 },
     gen: { tags: ['gen', 'fuel', 'o2', 'o3', 'o4', 'o5', 'ldb'], kind: 'gen', spd: 5, per: 6, idle: false },
     fuel: { tags: ['fuel', 'fuelsys', 'gen', 'o5'], kind: 'fuel', spd: 1.4, per: 3, idle: false },

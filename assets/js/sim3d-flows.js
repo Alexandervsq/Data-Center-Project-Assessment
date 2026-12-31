@@ -7,9 +7,9 @@
     liquid:'cdu manifold tcs dry gpurack leak rackopen',air:'crah aisle rack gpurack hallfloor rackopen',heat:'crah aisle rack gpurack rackopen tower dry chiller',refrigerant:'chiller crah',
     network:'mmr fibre mda rack gpurack',fire:'fire agent vesda sprk fap hydrant',control:'noc access cctv gate fence mantrap fap'};
   var layers=[
-    ['power','Electricity','电力','#f4ad34','pln mvring txlv lvups bess bus upsbat gen fuel exhaust',
+    ['power','Electricity','电力','#f4ad34','pln mvring txlv solar lvups bess bus upsbat gen fuel exhaust',
      'grid intakeMV cableBay terminal linegear termination breaker meter gisHall gis diameter drive interbus gis150 primary windings mv tx ups ports','Utility → transformers → UPS → racks. Generator on standby.','市电 → 变压器 → UPS → 机柜。发电机待机。'],
-    ['water','Circulating water','循环水','#23bbf1','chw cw tes phe mkp',
+    ['water','Circulating water','循环水','#23bbf1','chw cw tes phe recovery mkp',
      'chiller pumps coil reject','Blue supply • coral return • heat leaves through the condenser.','蓝色供水，橙红色回水。热量由冷凝器排出。'],
     ['liquid','Rack coolant','机柜冷却液','#00d8c0','fw tcs rdhx',
      'drybank waterPump exchange distribution manifold','Facility water and rack coolant exchange heat across the CDU plates.','设施水和机柜冷却液经CDU板片换热，两个回路相互隔离。'],

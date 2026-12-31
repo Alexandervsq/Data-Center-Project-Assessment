@@ -27,7 +27,7 @@ function sightline(s,cam,targets,name,rack,display=182){
   const low=o.map((v,i)=>Math.min(v,...targets.map(t=>t[i]))-.006),high=o.map((v,i)=>Math.max(v,...targets.map(t=>t[i]))+.006);
   let found=false;
   for(const buf of Object.values(s.ch)){
-    if(cam.f<0&&buf.L==='hallLid'||cam.f>=0&&buf.L==='roof'||buf.type!=='main'||buf.tr||!['int','hallLid','site','casework','span','utilityMain','roof','plantRoom'].includes(buf.L)||buf.L==='casework'&&!rack)continue;
+    if(cam.f<0&&buf.L==='hallLid'||cam.f>=0&&buf.L==='roof'||buf.type!=='main'||buf.tr||!['int','hallLid','site','casework','span','utilityMain','roof','plantRoom','relayLid'].includes(buf.L)&&!buf.L.startsWith('sg')||buf.L==='casework'&&!rack)continue;
     const {ix,u8,f}=buf,xyz=i=>[f[i],f[i+1],f[i+2]];
     triangles:for(let t=0;t<buf.ni;t+=3){
       const i=ix[t]*10,j=ix[t+1]*10,k=ix[t+2]*10;
@@ -54,11 +54,18 @@ function check(r){
   assert.ok(water.every(q=>q.instrument&&q.instrument.kind!=='fire'));
   assert.equal(s.services.branches.length,plan.b);
   const meters=DCKPI.meters(ctx.R), pts=DC3DKpi.points(s,ctx,0,0);
-  for(const id of ['heat','cool','refr','water','makeup','reuse']){
+  assert.deepEqual(pts.map(p=>p.id),meters.map(p=>p.id),r.id+' all scheduled meters reachable');
+  for(const id of ['grid','gen','pv','bess','ups','heat','cool','refr','water','makeup','reuse','erf','fuel','wx']){
     const planned=meters.find(p=>p.id===id), view=pts.find(p=>p.id===id);
     assert.equal(!!view,!!planned,r.id+' '+id+' meter schedule');
     if(view)assert.ok(view.instrument,r.id+' '+id+' mounted');
   }
+  assert.equal(pts.find(q=>q.id==='grid').instrument.details.room,s.meta.kv===20?'intakeMV':'relay');
+  assert.equal(!!s.gid.solar,ctx.p.pvKWp>0);
+  assert.equal(!!s.gid.recovery,ctx.p.erfPct>0);
+  const pue=DC3DKpi.values(ctx).find(q=>q.id==='PUE');
+  assert.ok(pts.every(q=>q.id!=='bess'||!DC3DKpi.usedBy(pue,q)));
+  assert.ok(pts.every(q=>q.cam.local),r.id+' every meter has a validated local view');
   if(plan.G.air==='ACCH'){
     assert.equal(s.services.evaporators.length,(ctx.R.me.chN||0)+(ctx.R.me.chR||0));
     for(const ev of s.services.evaporators){
@@ -113,6 +120,9 @@ for(const tier of [1,3]){
   assert.equal(el.useBusway,false);assert.equal(el.feedsPerRack,tier===1?1:2);
 }
 check({id:'Extra floor',input:{...refs[6].input,floors:3,ov:{floors:true}}});
+for(const example of [edge,refs[6].input]){
+  check({id:'Optional services',input:{...example,pvKWp:46,erfPct:8,waterReuse:5,ov:{pvKWp:true,erfPct:true,waterReuse:true}}});
+}
 for(const cooling of ['DX','IEC']){
   check({id:cooling,input:{...edge,cooling,waterReuse:10,ov:{cooling:true,waterReuse:true}}});
 }

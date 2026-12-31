@@ -548,6 +548,7 @@
     if (el.bess && el.bess.containers) {
       var gB = GR('bess'), bp = [];
       for (i = 0; i < el.bess.containers; i++) { var bxx = mvx0 - 4 + (i % 3) * 13.4, bzz = bzz0 + Math.floor(i / 3) * 6.4; EQ.bess(S, bxx, bzz, {}); S.box(bxx, 0, bzz + 2.9, bxx + 3, 2.2, bzz + 4.4, { c: C.lv, k: 'bess', mz: M.grille, pick: 1 }); bp.push([bxx + 1.5, 1.2, bzz + 3.6]); }
+      out.pcs=[bp[0][0],1.435,bzz0+4.4];
       S.anchor('bess', [mvx0 + 2, 2.9, bzz0 + 1.2], 0, 'site', 2); S.count('bess', el.bess.containers);
       bp.slice(0, 6).forEach(function (q) { S.flow(gB, [[q[0], q[1], q[2]], [q[0], .3, q[2] + 1.4], [mvx0 + mvW / 2, .3, q[2] + 1.4], [mvx0 + mvW / 2, .3, mvz0 + mvL + .5], [mvx0 + mvW / 2, 1.5, mvz0 + mvL - .6]], .15, FC.batt, { L: 'site', k: 'bess' }); });
       S.tag(gB, [bp[0][0], 3.6, bp[0][2]], T('BESS ⇄ 20 kV: absorbs GPU load swings, shaves peaks', '储能⇄20 kV：吸收GPU负荷波动、削峰'));

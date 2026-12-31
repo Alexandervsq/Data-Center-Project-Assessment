@@ -528,7 +528,8 @@
     if(!open){
       part(.003,.245,.014,.034,1.314,.755,col);
       part(-.008,.567,.073,.015,.63,.624,steel);
-      tap(S,[x-.026,.885,zz],.428,.502,32,role==='met'?103:102);
+      tap(S,[x-.026,.885,zz],.428,.502,32,role==='met'?182:102);
+      if(role==='met')S.revenue={point:[x-.029,.885,zz],room:'intakeMV'};
       tap(S,[x-.023,.396,zz],.165,.169,32,100);
       for(var row=0;row<5;row++)part(-.007,1.258+.043*row,.082,.036,.013,.619,mat);
       part(-.034,.813,.687,.034,.256,.021,dark);
@@ -737,8 +738,11 @@
         box(S,u,y+.261,zz,.793,2.005,.577,steel);
         box(S,u+.012,y+.29,v-.057,.762,1.954,.062,j%3?enamel:wall);
         box(S,u+.059,y+1.162,v+.015,.656,.76,.034,shadow);
-        tap(S,[f,y+1.525,v+.059],.586,.66,4,j%3===2?102:104);
-        tap(S,[f,y+2.065,v+.015],.36,.137,4,[113,115,125,126,127,123,124][j%7]);
+        // The first panel receives the metering secondaries. It is distinct from a protection relay.
+        var revenue=r===0&&j===0;
+        tap(S,[f,y+1.525,v+.059],.586,.66,4,revenue?182:j%3===2?102:104);
+        if(revenue)S.revenue={point:[f,y+1.525,v+.062],room:'relay'};
+        tap(S,[f,y+2.065,v+.015],.36,.137,4,revenue?111:[113,115,125,126,127,123,124][j%7]);
         box(S,u+.105,y+.461,v+.014,.574,.231,.028,mat,'int',M.louvre);
         box(S,u+.675,y+.811,v+.021,.041,.226,.045,shadow);
         for(var p=0;p<3;p++)box(S,u+.107+p*.166,y+.976,v+.017,.067,.043,.041,p===2?yellow:green,'int',M.glow);

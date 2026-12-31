@@ -217,6 +217,155 @@
         }
       }
     }
+    function readout(id,x,y,z,cap,col,d){
+      var display=instrumentFace(x,y,z,1,182,cap,col);
+      var unit=station(id,[x,y,z+.084],d,1,[display],{display:182});
+      unit.p=[x,y+.249,z+.091];unit.cam.fov=1.16;
+      return unit;
+    }
+    function power(info){
+      var yard=info.yard, gen=yard.gen[0];
+      info.fl.forEach(function(fl,level){
+        var e=fl.eA.ups?fl.eA:fl.eB, r=e&&e.ups;
+        if(!r)return;
+        layer('ups','int',level);
+        // A close view in the actual UPS service aisle on the chosen floor.
+        var x=r[0]+.435,y=e.y+1.463,z=r[2]+r[3];
+        box(x,y,z+.063,.656,.569,.097,grey);
+        readout('ups',x,y,z+.148,196,C.busA,.908);
+        plate(x,y-.447,z+.081,.241,.109,151);
+      });
+      if(gen){
+        layer('gen');
+        // Weatherproof output breaker and AC energy register at the generator end.
+        var x=gen.x-.572,y=1.542,z=yard.zg;
+        box(x,y-.238,z+.085,.834,1.402,.165,grey);
+        box(x,y-.24,z+.179,.786,1.336,.033,steel);
+        box(x,y+.482,z+.167,.913,.044,.425,black);
+        box(x,y-.597,z+.213,.636,.326,.085,black,M.grille);
+        box(x+.339,y-.258,z+.245,.053,.271,.084,grey);
+        plate(x-.2,y-.344,z+.205,.183,.123,100);
+        readout('gen',x,y,z+.239,195,amber,1.297);
+      }
+      layer('fuel');
+      yard.tanks.forEach(function(tank,i){
+        var end=yard.supply[i],x=tank[0],y=1.257,z=end[2];
+        var gauge=totaliser(x,y,z,purge,192,'fuel',false);
+        var top=tank[1]+.154;
+        line([[x,tank[1]-.091,tank[2]],[x,top,tank[2]],[x,top,z],[x-1.16,top,z],[x-1.16,y,z],gauge.inlet],.065,purge,'fuel');
+        line([gauge.outlet,[end[0],y,z],end],.066,purge,'fuel');
+        [-.488,.488].forEach(function(a){box(x+a,.628,z,.063,1.154,.087,steel);});
+        if(!i)station('fuel',[x,y+.146,z+.115],1.939,1,[gauge.screen],{display:192}).p=[x,y+.49,z+.109];
+      });
+    }
+    function intake(){
+      S.mod=-1;
+      if(S.revenue){
+        layer('sub','int');
+        var face=S.revenue.point,mv=S.revenue.room==='intakeMV';
+        var grid=station('grid',face,mv?1.233:1.064,1,[face],{display:182,room:S.revenue.room,kv:X.sub.kv});
+        grid.cam.yaw=mv?-Math.PI/2+.086:-.084;grid.cam.fov=1.164;
+        grid.p=[face[0],face[1]+(mv?.292:.378),face[2]];
+      }
+      if(X.sub.pcs){
+        layer('bess');
+        var pc=X.sub.pcs,x=pc[0],y=pc[1],z=pc[2];
+        box(x,y,z+.045,.896,1.238,.09,steel);
+        readout('bess',x,y,z+.124,187,C.cdu,1.113);
+        [-1,1].forEach(function(dir){
+          plate(x+dir*.168,y-.395,z+.097,.294,.113,dir>0?151:150);
+        });
+      }
+    }
+    // Optional power and heat recovery. These are illustrative transfer points
+    // for the study, not a layout or capacity guarantee for an entire array.
+    function solar(){
+      if(!(X.p.pvKWp>0))return;
+      S.mod=-1;layer('lv');
+      var x=site.mbx+5.98,z=site.mbz+15.195;
+      // Module frames, cell ribbons and paired home runs on the parking canopy.
+      for(var j=0;j<6;j++){
+        var px=site.mbx+.789+j*1.081;
+        for(var i=0;i<6;i++){
+          var pz=site.mbz+1.86+i*2.207;
+          box(px,2.88,pz,1.064,.16,2.165,steel);
+          box(px,2.969,pz,1.025,.025,2.111,rgb('#1a385a'));
+          for(var cell=1;cell<6;cell++)box(px-.51+.17*cell,2.986,pz,.007,.01,2.084,steel);
+          for(var row=1;row<12;row++)box(px,2.986,pz-1.044+.174*row,1.019,.01,.006,grey);
+        }
+        for(var pole=0;pole<2;pole++){
+          var rx=px-.089+.178*pole, rz=z-.17+.076*pole;
+          line([[rx,2.896,site.mbz+1.92],[rx,2.896,rz],[x-.61+.143*pole,2.896,rz]],.017,pole?purge:black,'solar');
+        }
+      }
+      box(x,1.182,z-.27,1.911,2.364,.122,grey);
+      box(x-.529,1.37,z-.067,.632,1.006,.314,white,M.cubicle);
+      box(x-.54,1.123,z+.104,.542,.337,.045,black,M.grille);
+      plate(x-.689,1.649,z+.102,.144,.099,124);
+      plate(x-.372,1.649,z+.102,.144,.099,123);
+      box(x-.53,1.649,z+.103,.138,.015,.012,black);
+      box(x-.466,1.649,z+.103,.017,.037,.012,black);
+      box(x+.329,1.33,z-.071,.823,1.081,.373,steel);
+      plate(x+.327,1.051,z+.12,.226,.115,100);
+      var meter=readout('pv',x+.329,1.543,z+.154,123,green,1.48);
+      meter.cam.t[0]-=.218;
+      for(var polarity=0;polarity<2;polarity++){
+        var dx=x-.61+.143*polarity;
+        var zz=z-.17+.076*polarity;
+        line([[dx,2.896,zz],[dx,1.833,zz]],.019,polarity?purge:black,'solar');
+      }
+      line([[x-.443,1.268,z],[x+.336,1.268,z]],.043,amber,'solar');
+      var board=X.M0.fl.map(function(fl){return fl.eA.LV[0];}).find(Boolean);
+      if(board){
+        line([[x+.336,1.268,z],[x+.336,.11,z],[x+.336,.11,board[2]],[board[0],.11,board[2]],board],.043,amber,'solar');
+      }
+    }
+    function recover(){
+      if(!(X.p.erfPct>0))return;
+      S.mod=-1;layer('phe');
+      var x=sx,z=sz+10.62,a=X.M0.an;
+      box(x-.368,.08,z,4.52,.16,1.748,C.pave,M.conc);
+      // Plate heat exchanger. Primary fluid stays on site, secondary supply and
+      // return cross the property boundary as a pair.
+      for(var i=0;i<18;i++)box(x-2.116+i*.06,1.034,z,.051,1.692,.907,i===0||i===17?blue:steel);
+      [.36,1.68].forEach(function(y){
+        box(x-1.61,y,z+.496,1.24,.044,.046,grey);
+      });
+      box(x+.312,1.04,z-.402,2.36,1.766,.117,white,M.clad);
+      [0,1].forEach(function(j){
+        var y=1.297-.768*j,c=j?C.pipeS:C.pipeR;
+        var xx=x+1.635-.342*j, zz=z+.326*j;
+        var path=[[x-1.105,y,z],[x-.87,y,z],[xx,y,z]];
+        if(j)path.push([xx,y,zz]);
+        path.push([xx,.138,zz],[site.fx1,.138,zz]);
+        if(j)path.reverse();
+        line(path,.094,c,'recovery');
+        P.collar(S,x-.567,y,z,'x',.14,L,true,k,f);
+        plate(x+.953,y,z+.099,.201,.096,j?150:151);
+        S.cyl(x-.567,y+.141,z,.038,.143,style(steel));
+        box(x-.567,y+.29,z,.156,.124,.15,black);
+        line([[x-.567,y+.29,z],[x-.567,y+.29,z-.221],[x+.223,y+.29,z-.221],[x+.223,1.055,z-.221]],.017,black);
+        var inlet=[x-2.152,y,z+.185*j],via=[x-2.49-j*.246,y,z+.185*j];
+        if(a.hx!=null){
+          var source=[a.hx+.9,a.yR,X.M0.m.z+X.BW*.43+j*.684],h=.096+.069*j;
+          var leg=[source,[source[0]+1.693+j*.245,source[1],source[2]],[source[0]+1.693+j*.245,h,source[2]],[via[0],h,source[2]],[via[0],h,via[2]],via,inlet];
+          if(j)leg.reverse();
+          line(leg,.074,c,'recovery','span');
+        }else{
+          // An air-cooled scheme needs a recovery coil. Its feasibility is not
+          // inferred from an ERF target alone.
+          if(!j)box(x-3.28,1.021,z,1.01,1.95,1.234,grey,M.louvre);
+          var leg=[[x-2.862,y,via[2]],via,inlet];
+          if(j)leg.reverse();
+          line(leg,.074,c,'recovery');
+        }
+      });
+      P.collar(S,x+.387,.529,z,'x',.161,L,true,k,f);
+      line([[x+.387,.528,z],[x+.387,.91,z-.113]],.022,grey);
+      box(x+.231,1.056,z,.074,1.768,.68,grey);
+      var target=instrumentFace(x+.22,1.049,z+.374,1,191,199,C.cdu);
+      station('erf',[x-.19,1.046,z+.473],2.067,1,[target],{display:191}).p=[x+.22,1.511,z+.46];
+    }
     // Boundary intake and optional qualified reuse are distinct meters. Underground routes
     // are drawn just above grade only when inspecting water infrastructure.
     var sx=site.fx1-8.2,sz=Math.min(X.M0.m.z+X.BW*.65,(site.fz0+site.fz1)*.5-11),tier=X.R.p.tier,service=[],under=.132;
@@ -311,7 +460,10 @@
         station('makeup',[x,.93,z+.116],1.83,1,[fill.screen],{wet:false});
       }
       equipment(info);
+      power(info);
     });
+    intake();
+    solar();recover();
     S.mod=old;
   }
   g.DC3DUtilities={build:build};

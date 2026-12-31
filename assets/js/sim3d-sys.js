@@ -277,6 +277,17 @@
       if (net.er[0] !== net.mda) S.tag(gFib, [net.mda[0], 3.6, net.mda[2]], T('Core switches • MDA', '主配线区 • 核心交换机'));
     });
     /* ---------------------------------------------------------------- per building */
+    // A small yard may share another building's bulk fuel supply. The metered
+    // transfer point is upstream of the engine day tank and its local return.
+    var stores=[];
+    X.MODS.forEach(function(module){
+      var yard=module.yard;
+      yard.supply=yard.tanks.map(function(tank){
+        var point=[tank[0]+1.16,.3,yard.fz1-.553];
+        stores.push(point);
+        return point;
+      });
+    });
     X.MODS.forEach(function (info, bi) {
       var m = info.m, x0 = m.x, z0 = m.z, x1 = x0 + BL, z1 = z0 + BW, Y = info.yard, A0 = info.an, full = bi === 0, few = !full && X.big; S.mod = bi;
       /* ---------------------------------------------------------------- power: transformer yard → LV (every floor), LV → UPS → batteries; UPS → busways */
@@ -336,8 +347,9 @@
       Y.gen.forEach(function(q,ix) {
         feeder([q.x,1.4,q.z],ix,true);
         if(!ix) S.tag(gGen,[q.x,5,q.z],T('Standby • generator → ATS','备用 • 发电机 → ATS'));
-        if (Y.tanks.length) {
-          var tk = Y.tanks[ix%Y.tanks.length], line = [[tk[0],1,tk[2]],[tk[0],.3,Y.zg+1.8],[q.x+.9,.3,Y.zg+1.8],[q.x+.9,.3,q.z]];
+        var feeds=Y.supply.length?Y.supply:stores;
+        if (feeds.length) {
+          var tk = feeds[ix%feeds.length], line = [tk,[tk[0],.3,Y.zg+1.8],[q.x+.9,.3,Y.zg+1.8],[q.x+.9,.3,q.z]];
           S.flow(gFuel,line,.1,FC.fuel,{L:'site',k:'fuel'});
           S.pipe(line,.07,{c:FC.fuel,k:'fuel',seg:5});
         }

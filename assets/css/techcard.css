@@ -646,7 +646,9 @@ ol.tc-steps li.upd { border-color: #F2C66D; background: #FFFBF2; box-shadow: ins
 .pocket .tc3 .tc3-layers [data-rack-trace]{padding:.52em .5em}
 .pocket .tc3 .tc3-layers select{max-width:10.6em}
 /* 3D: meters of ISO/IEC 30134 (sim3d-kpi.js, site v4.9). Letters as in the measuring-point drawing: navy, orange for the IT energy */
-.tc3-proc .tc3-kchip{margin-left:.5em;--c:#c2410c}
+.tc3-proc .tc3-kchip{margin-left:.5em;--c:#c2410c;position:sticky;right:.1em;z-index:1;box-shadow:0 0 0 .22em #e1edf3,0 2px 5px #17213a40}
+.tc3 .tc3-proc{scroll-padding-inline-end:9em}
+.tc3-proc .tc3-kchip[aria-pressed=false]{background:#fff}
 .tc3-proc .tc3-kchip[aria-pressed=true]{background:#17153f;border-color:#17153f;color:#fff}
 .tc3 .tc3-kl .tc3-bx{padding:.2em .6em .2em .22em;border-radius:1.2em;font-weight:700}
 .tc3 .tc3-kl .tc3-bx b{background:#17153f;min-width:1.75em;height:1.75em;padding:0;border-radius:50%}

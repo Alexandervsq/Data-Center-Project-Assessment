@@ -129,6 +129,14 @@
         // Close the air volume above the partition in eye-level section views.
         box(x+X.CORE,y+3.12,fl.zS-.105,X.BL-2*X.CORE,soffit-y-3.12,.21,zinc,'slab',M.wall,'hallLid');
         box(x+X.CORE,y+3.12,fl.zN-.1,X.BL-2*X.CORE,soffit-y-3.12,.19,zinc,'slab',M.wall,'hallLid');
+        // The north UPS aisle backs onto a solid wall. In a close visit the
+        // exterior skin is hidden, so show the room's internal lining.
+        box(x+.282,y,m.z+.089,X.BL-.564,soffit-y,.167,C.partW,'slab',M.block,'hallLid');
+        box(x+.281,y+.033,m.z+.229,X.BL-.562,.146,.07,ink,'slab',M.steel,'hallLid');
+        for(var px=x+X.CORE+.724;px<right-X.CORE;px+=5.87){
+          box(px,y,m.z+.24,.21,soffit-y,.186,zinc,'slab',M.steel,'hallLid');
+          box(px,soffit-.08,m.z+1.52,2.47,.064,.17,C.wall,'slab',M.glow,'hallLid');
+        }
         [x+X.CORE,right-X.CORE].forEach(function(end){
           box(end-.09,y,fl.zN,.18,soffit-y,fl.zS-fl.zN,zinc,'slab',M.wall,'hallLid');
         });
