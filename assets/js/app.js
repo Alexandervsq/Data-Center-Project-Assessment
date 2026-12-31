@@ -72,7 +72,21 @@
     if (db && JSON.stringify(db) !== JSON.stringify(DBS)) { DBS = db; S.dirty = true; S.restored = true; } else dropDraft();
   })();
   try { var cu = JSON.parse(localStorage.getItem('dcpa_cur2')); if (cu) { S.cur = cu.cur || 'USD'; S.cny = cu.cny || 7.1; } } catch (e) { }
-  function saveDB(quiet) { try { var js = JSON.stringify(DBS); localStorage.setItem(LS_DB, js); S.base = sig(js); S.dirty = false; dropDraft(); markDirtyUI(); } catch (e) { toast(Lt('Browser storage unavailable — export your projects.', '浏览器存储不可用——请导出项目。')); } saveCur(); backupAfterSave(quiet); }
+  function saveDB(quiet) {
+    try {
+      var js=JSON.stringify(DBS);
+      localStorage.setItem(LS_DB,js);
+      S.base=sig(js);S.dirty=false;
+      dropDraft();markDirtyUI();
+    }catch(e){
+      // Never announce a failed write as saved or close the current assessment.
+      touch();
+      toast(Lt('Could not save in this browser. Export the workspace from My projects to keep a copy.', '浏览器保存失败。请在“我的项目”中导出工作区以保留副本。'),6500);
+      return false;
+    }
+    saveCur();backupAfterSave(quiet);
+    return true;
+  }
   /* copy to the backup folder chosen under My projects (assets/js/backup.js); a quiet save never asks for the browser's permission */
   function backupAfterSave(quiet) {
     var BK = window.DCBackup; if (!BK) return;
@@ -122,6 +136,8 @@
     $('#brandTitle').innerHTML = L('Data Center Project Assessment', '数据中心项目评估');
     $('#brandSub').innerHTML = L('Indonesia | Planning | Feasibility | Proposal report', '印度尼西亚·规划·可行性·建议书');
     $('#langs').innerHTML = I18N.switcher();
+    $('#menuBtn').setAttribute('aria-label',Lt('Navigation menu','导航菜单'));
+    $('#menuBtn').setAttribute('aria-controls','tabs');
     setTimeout(markDirtyUI, 0);
     $('#tabs').innerHTML = TABS.map(function (t) { return '<button class="tab' + (S.view === t[0] ? ' on' : '') + '" data-view="' + t[0] + '">' + ic(t[1]) + '<span>' + L(t[2], t[3]) + '</span></button>'; }).join('');
     document.documentElement.lang = I18N.lang() === 'zh' ? 'zh-CN' : 'en'; fitTabs();
@@ -133,8 +149,10 @@
     $$('.view').forEach(function (v) { v.classList.toggle('on', v.id === 'view-' + view); });
     $$('.tab').forEach(function (b) { b.classList.toggle('on', b.dataset.view === view); });
     $('#tabs').classList.remove('open');
+    $('#menuBtn').setAttribute('aria-expanded','false');
     var want = '#' + view + (view === 'assess' ? '/' + S.asub : '');
     if (location.hash.split('/')[0] !== '#' + view || (view === 'assess' && location.hash !== want)) history.replaceState(null, '', want);
+    if(view==='equip')equipmentHash($('#eqDetail')&&S.eq.sel);
     if (window.TC) TC.onShow(view === 'sim');
     window.scrollTo({ top: 0 });
   }
@@ -554,10 +572,12 @@
       if (k === 'name') { active().name = v || 'Untitled'; }
     }
     active().updated = Date.now();
-    recompute();
+    // Changes must be visible to navigation, save and pagehide in the same event.
+    // Only the expensive visual refresh is delayed.
+    touch();recompute();
     if (rerender || RERENDER.indexOf(k) >= 0) renderStepFields();
     else { refreshBadges(); markManual(k); }
-    clearTimeout(timer); timer = setTimeout(function () { touch(); var im = $('#impact'); if (im) im.innerHTML = impactHTML(); renderAHead(); renderSide(); renderHome(); }, 160);
+    clearTimeout(timer); timer = setTimeout(function () { var im = $('#impact'); if (im) im.innerHTML = impactHTML(); renderAHead(); renderSide(); renderHome(); }, 160);
   }
   function markManual(k) {
     if (!AUTO[k]) return;
@@ -607,13 +627,26 @@
     var rd = new FileReader();
     rd.onload = function () {
       try {
-        var o = JSON.parse(rd.result), added = 0;
-        var list = o.projects ? o.projects : (o.input ? [{ name: o.input.name, input: o.input }] : [o]);
-        list.forEach(function (pp) { var inpx = pp.input || pp; if (!inpx || (!inpx.loc && !inpx.type)) return; var pr = { id: uid(), name: pp.name || inpx.name || 'Imported', created: Date.now(), updated: Date.now(), input: newInput(inpx) }; DBS.projects.push(pr); DBS.active = pr.id; added++; });
-        if (!added) throw new Error('none');
-        S.preview = null; touch(); recompute(); renderHome(); go('projects'); toast(Lt('Imported ' + added + ' project(s)', '已导入' + added + '个项目'));
-      } catch (e) { toast(Lt('Invalid file', '文件无效')); }
+        var o=JSON.parse(rd.result);
+        var list=Array.isArray(o.projects)?o.projects:[o];
+        // Prepare and resolve all copies first. A malformed file must never leave
+        // a partial project or change the active selection in a user's workspace.
+        var additions=list.map(function(pp){
+          var fields=pp&&(pp.input||pp);
+          if(!fields||typeof fields!=='object'||Array.isArray(fields)||(!fields.loc&&!fields.type))throw new Error('project');
+          var input=newInput(fields),name=String(pp.name||input.name||Lt('Imported','导入项目'));
+          input.name=name;
+          P.resolve(input);
+          return {id:uid(),name:name,created:Date.now(),updated:Date.now(),input:input};
+        });
+        if(!additions.length)throw new Error('empty');
+        DBS.projects=DBS.projects.concat(additions);
+        DBS.active=additions[additions.length-1].id;
+        S.preview=null;touch();recompute();renderHome();go('projects');
+        toast(Lt('Imported '+additions.length+' project(s)','已导入'+additions.length+'个项目'));
+      } catch(e) { toast(Lt('Invalid project file. Check the file and try again.', '项目文件无效。请检查文件后重试。')); }
     };
+    rd.onerror=function(){toast(Lt('Unable to read the project file.','无法读取项目文件。'));};
     rd.readAsText(file);
   }
   function curProjFile() { var r = curRef(); return r ? { name: curName(), input: refInput(r) } : active(); }
@@ -629,7 +662,7 @@
     v.addEventListener('input', function (ev) { var t = ev.target; if (t.dataset && t.dataset.k && (t.type === 'number' || t.type === 'text')) setVal(t.dataset.k, t.value, false); });
     v.addEventListener('change', function (ev) {
       var t = ev.target;
-      if (t.id === 'fileImport') return importJSON(t.files[0]);
+      if(t.id==='fileImport'){var file=t.files[0];t.value='';return importJSON(file);}
       if (t.id === 'projSel') return openProject(t.value);
       if (t.id === 'aJump') return go(t.value);
       if (t.id === 'curSel') { S.cur = t.value; saveCur(); renderAHead(); renderPage(); return; }
@@ -650,7 +683,7 @@
       if (b.dataset.open) { openProject(b.dataset.open); return; }
       var a = b.dataset.act, id = b.dataset.id;
       if (a === 'bkchoose' || a === 'bknow' || a === 'bkoff') { backupAct(a); return; }
-      if (a === 'savews') { saveDB(); renderSide(); renderAHead(); renderPage(); toast(Lt('Saved to My projects', '已保存至我的项目')); return; }
+      if (a === 'savews') { if(!saveDB())return; renderSide(); renderAHead(); renderPage(); toast(Lt('Saved to My projects', '已保存至我的项目')); return; }
       if (a === 'discardws') { if (!confirm(Lt('Discard all unsaved changes and return to the last saved workspace?', '放弃所有未保存的修改并恢复至上次保存的工作区？'))) return; discardWS(); go(hasProj() ? S.asub : 'projects'); toast(Lt('Changes discarded', '已放弃修改')); return; }
       if (a === 'newproj') { newProject(); go('in1'); return; }
       if (a === 'dupproj') { var src = find(DBS.projects, id || DBS.active); if (src.id) { newProject(JSON.parse(JSON.stringify(src.input)), src.name + ' (' + Lt('copy', '副本') + ')'); go('projects'); toast(Lt('Duplicated', '已复制')); } return; }
@@ -670,8 +703,10 @@
       if (a === 'csv') exportBOQ();
       if (a === 'fincsv') exportFin();
       if (a === 'kpicsv') download(safeName(curName()) + '_KPI_ISO-IEC-30134.csv', csv(window.DCKPI.csvRows(S.x.R)), 'text/csv;charset=utf-8');
-      if (a === 'eq') { S.eq.sel = id; S.eqTab = 'eq'; renderEquip(); show('equip'); }
-      if (a === 'plat') { S.eqTab = 'plat'; renderEquip(); show('equip'); }
+      if(a==='eq'||a==='plat'){
+        leaveAssess('equip',function(){navTo('equip/'+(a==='plat'?'platforms':id));});
+        return;
+      }
     });
   }
   function ropt() { return { money: money, cur: S.cur, fx: fxNow(), lang: I18N.lang() }; }
@@ -997,14 +1032,46 @@
     var mw = r.kind === 'arch' ? (r.input.itMW || 1) : r.mw;
     return '<div class="refcard" data-sub="ref/' + r.id + '"><div class="meta"><span class="chip ' + (r.kind === 'arch' ? 'ind' : 'cyan') + '">' + (r.kind === 'arch' ? L('Benchmark design', '基准设计') : L('Real project', '真实项目')) + '</span>' + (mw ? '<span class="chip">' + F(mw, mw < 1 ? 2 : 0) + ' MW</span>' : '') + '</div><h4>' + L(r.en, r.zh) + '</h4><div class="facts">' + Lp(r.loc) + '</div></div>';
   }
+  // Preserve focus, the caret and Chinese IME composition by replacing only
+  // the result list. An empty result never retains a previous data sheet.
+  function searchKey(s){
+    return String(s||'').trim().toLowerCase().replace(/[‐‑‒–—−]/g,'-').replace(/\s+/g,' ');
+  }
+  function searchStatus(key,count,total,filtered){
+    var text=count?L(count+' of '+total+' results','显示 '+count+' 项，共 '+total+' 项'):
+      L('No matches. Try another term or clear the filters.','没有匹配结果。请更换关键词或清除筛选条件。');
+    return '<div class="search-status"><span role="status">'+text+'</span>'+
+      (filtered?'<button type="button" class="btn small ghost" data-clear-search="'+key+'">'+L('Clear filters','清除筛选')+'</button>':'')+'</div>';
+  }
+  function filterBody(key,head,content,refresh){
+    var target=$('#view-'+key);
+    var results=target.querySelector('.search-results');
+    if(refresh&&results)results.innerHTML=content;
+    else target.innerHTML=head+'<div class="search-results">'+content+'</div>';
+  }
+  function clearSearch(key){
+    var id={ref:'refQ',eq:'eqQ',std:'stdQ',gl:'glQ'}[key];
+    if(!id)return;
+    if(key==='ref'){S.ref={q:'',kind:'all',type:'all'};renderPage();}
+    if(key==='eq'){S.eq.q='';S.eq.sys='all';renderEquip();}
+    if(key==='std'){S.std={q:'',r:'all',a:'all'};renderStd();}
+    if(key==='gl'){S.gl.q='';renderGloss();}
+    if($('#'+id))$('#'+id).focus({preventScroll:true});
+  }
   function libList() {
-    var f = S.ref, q = f.q.toLowerCase();
+    var f = S.ref, q = searchKey(f.q);
     return DB.references.filter(function (r) {
       if (f.kind === 'arch' && r.kind !== 'arch') return false;
       if (f.kind === 'real' && r.kind !== 'real') return false;
       if (f.kind === 'id' && !(r.kind === 'real' && r.country === 'ID')) return false;
       if (f.type !== 'all' && r.type !== f.type) return false;
-      if (q && (r.en + r.zh + (r.loc || []).join(' ') + JSON.stringify(r.facts || r.d)).toLowerCase().indexOf(q) < 0) return false;
+      if(q){
+        if(/^[ar]\d{2,}$/i.test(q))return r.id.toLowerCase()===q;
+        var type=find(DB.dcTypes,r.type),mw=r.input&&r.input.itMW||r.spec&&r.spec.itMW||r.mw;
+        var words=[r.id,r.en,r.zh,r.type,type.en,type.zh,r.country,(r.loc||[]).join(' '),
+          mw?mw+' MW':'',r.facts||r.d||[],r.lessons||[]];
+        if(searchKey(words.join(' ')).indexOf(q)<0)return false;
+      }
       return true;
     });
   }
@@ -1012,9 +1079,9 @@
     var f = S.ref;
     var html = phead('Reference library', '参考项目库', 'Benchmark designs in Indonesian locations carry the complete planning & feasibility assessment — view one as a read-only example or use it as a template. Real projects show publicly reported facts with sources.',
       '位于印尼各地的基准设计包含完整的规划与可研评估——可作为只读示例查看或用作模板。真实项目展示公开报道的信息及来源。') +
-      '<div class="filters"><input class="search" id="refQ" placeholder="' + esc(Lt('Search projects, locations, features…', '搜索项目、地点、特征…')) + '" value="' + esc(f.q) + '">' +
-      '<select class="fsel" id="refKind">' + [['all', 'All references', '全部参考项目'], ['arch', 'Benchmark designs', '基准设计'], ['id', 'Real projects — Indonesia', '真实项目——印尼'], ['real', 'Real projects — all', '真实项目——全部']].map(function (o) { return '<option value="' + o[0] + '"' + (f.kind === o[0] ? ' selected' : '') + '>' + esc(Lt(o[1], o[2])) + '</option>'; }).join('') + '</select>' +
-      '<select class="fsel" id="refType"><option value="all">' + esc(Lt('All types', '全部类型')) + '</option>' + DB.dcTypes.map(function (t) { return '<option value="' + t.id + '"' + (f.type === t.id ? ' selected' : '') + '>' + esc(Lt(t.en, t.zh)) + '</option>'; }).join('') + '</select></div><div id="libBody">' + libBody() + '</div>';
+      '<div class="filters"><input class="search" id="refQ" aria-label="' + esc(Lt('Search references','搜索参考项目')) + '" placeholder="' + esc(Lt('Search projects, locations, features…', '搜索项目、地点、特征…')) + '" value="' + esc(f.q) + '">' +
+      '<select class="fsel" id="refKind" aria-label="' + esc(Lt('Reference group','项目分组')) + '">' + [['all', 'All references', '全部参考项目'], ['arch', 'Benchmark designs', '基准设计'], ['id', 'Real projects — Indonesia', '真实项目——印尼'], ['real', 'Real projects — all', '真实项目——全部']].map(function (o) { return '<option value="' + o[0] + '"' + (f.kind === o[0] ? ' selected' : '') + '>' + esc(Lt(o[1], o[2])) + '</option>'; }).join('') + '</select>' +
+      '<select class="fsel" id="refType" aria-label="' + esc(Lt('Facility type','设施类型')) + '"><option value="all">' + esc(Lt('All types', '全部类型')) + '</option>' + DB.dcTypes.map(function (t) { return '<option value="' + t.id + '"' + (f.type === t.id ? ' selected' : '') + '>' + esc(Lt(t.en, t.zh)) + '</option>'; }).join('') + '</select></div><div id="libBody">' + libBody() + '</div>';
     return html;
   }
   /* ---------- real-project technical parameters and findings by facility type */
@@ -1087,15 +1154,14 @@
         '每个物理机柜位只计一次（IT-01）：标准机柜由设施供货；机架级集成AI系统随自带机柜到货，设施仅提供机柜位、供电及液冷接口。GPU/AI系统（IT-08）位于高密度机柜位内——不是额外机柜。机柜PDU（EL-14）按每路计数：标准机柜每柜2条（A+B）；约43 kW以上风冷机柜每路2条（每柜4条）；使用OEM电源架并由母线插接箱供电的集成系统不需要机柜PDU。') + '</div></div>';
   }
   function libBody() {
-    var list = libList(), arch = list.filter(isArch), real = list.filter(function (r) { return r.kind === 'real'; }), html = '';
-    if (S.ref.kind !== 'arch') html += '<h3>' + L('What real projects show — parameters by facility type', '真实项目结论——按设施类型的技术参数') + '</h3><div class="small muted" style="margin:-4px 0 10px">' + L('Ranges from publicly reported values (operators, trade press, datasheets); averages marked as derived are IT ÷ racks. Click a project for its parameters and sources.', '范围来自公开报道数值（运营商、行业媒体、数据表）；标注为推算的平均值=IT÷机柜数。点击项目查看参数及来源。') + '</div>' +
-      '<div class="grid g2" style="margin-bottom:18px">' + DB.dcTypes.filter(function (t) { return S.ref.type === 'all' || t.id === S.ref.type; }).map(typeCard).join('') + '</div>';
+    var list = libList(), arch = list.filter(isArch), real = list.filter(function (r) { return r.kind === 'real'; }), html = searchStatus('ref',list.length,DB.references.length,!!S.ref.q||S.ref.type!=='all'||S.ref.kind!=='all');
+    if (!searchKey(S.ref.q)&&S.ref.kind==='all'&&real.length) html += '<h3>' + L('What real projects show — parameters by facility type', '真实项目结论——按设施类型的技术参数') + '</h3><div class="small muted" style="margin:-4px 0 10px">' + L('Ranges from publicly reported values (operators, trade press, datasheets); averages marked as derived are IT ÷ racks. Click a project for its parameters and sources.', '范围来自公开报道数值（运营商、行业媒体、数据表）；标注为推算的平均值=IT÷机柜数。点击项目查看参数及来源。') + '</div>' +
+      '<div class="grid g2" style="margin-bottom:18px">' + DB.dcTypes.filter(function (t) { return real.some(function(r){return r.type===t.id;}); }).map(typeCard).join('') + '</div>';
     if (arch.length) html += '<h3>' + L('Benchmark designs (Indonesia)', '基准设计（印尼）') + ' (' + arch.length + ')</h3><div class="card flat" style="padding:0;overflow:hidden"><div class="tblw"><table class="t"><thead><tr><th>' + L('Project', '项目') + '</th><th class="r">MW</th><th>Tier</th><th>' + L('Platform', '平台') + '</th><th class="r">' + L('Racks', '机柜') + '</th><th>' + L('Cooling', '制冷') + '</th><th class="r">PUE</th><th class="r">CAPEX</th><th class="r">USD M/MW</th><th class="r">' + L('Months', '月') + '</th><th class="r">IRR / TCO</th><th></th></tr></thead><tbody>' +
-      arch.map(function (r) { var x = resolveRef(r), R = x.R; return '<tr><td style="cursor:pointer" data-sub="ref/' + r.id + '"><b>' + L(r.en, r.zh) + '</b><div class="small muted">' + Lp(r.loc) + '</div></td><td class="r">' + F(R.cap.itMW, R.cap.itMW < 1 ? 2 : 0) + '</td><td>' + ['I', 'II', 'III', 'IV'][x.p.tier - 1] + '</td><td class="small">' + (R.cap.hdR ? L(R.hdP.en.split(' (')[0].split(' —')[0], R.hdP.zh.split('（')[0].split('——')[0]) : L(R.stdP.en.split(' (')[0], R.stdP.zh.split('（')[0])) + '</td><td class="r">' + F(R.cap.racks) + '</td><td class="small">' + L(R.cool.obj.en.replace(/ \(.*\)/, ''), R.cool.obj.zh.replace(/（.*）/, '')) + '</td><td class="r">' + F(R.eff.pue, 2) + '</td><td class="r">' + money(R.capex.total) + '</td><td class="r">' + F(R.capex.perMW, 1) + '</td><td class="r">' + R.sched.total + '</td><td class="r">' + (x.p.revModel === 'lease' ? pct(R.fin.irrTV) : money(R.fin.lcocAll, 0) + '/kW·mo') + '</td>' +
+      arch.map(function (r) { var x = resolveRef(r), R = x.R; return '<tr><td style="cursor:pointer" data-sub="ref/' + r.id + '"><span class="small muted">' + esc(r.id) + ' </span><b>' + L(r.en, r.zh) + '</b><div class="small muted">' + Lp(r.loc) + '</div></td><td class="r">' + F(R.cap.itMW, R.cap.itMW < 1 ? 2 : 0) + '</td><td>' + ['I', 'II', 'III', 'IV'][x.p.tier - 1] + '</td><td class="small">' + (R.cap.hdR ? L(R.hdP.en.split(' (')[0].split(' —')[0], R.hdP.zh.split('（')[0].split('——')[0]) : L(R.stdP.en.split(' (')[0], R.stdP.zh.split('（')[0])) + '</td><td class="r">' + F(R.cap.racks) + '</td><td class="small">' + L(R.cool.obj.en.replace(/ \(.*\)/, ''), R.cool.obj.zh.replace(/（.*）/, '')) + '</td><td class="r">' + F(R.eff.pue, 2) + '</td><td class="r">' + money(R.capex.total) + '</td><td class="r">' + F(R.capex.perMW, 1) + '</td><td class="r">' + R.sched.total + '</td><td class="r">' + (x.p.revModel === 'lease' ? pct(R.fin.irrTV) : money(R.fin.lcocAll, 0) + '/kW·mo') + '</td>' +
         '<td class="nowrap"><button type="button" class="btn small ghost" data-sub="ref/' + r.id + '">' + L('Details', '详情') + '</button> <button type="button" class="btn small ghost" data-act="prev" data-id="' + r.id + '" title="' + esc(Lt('Open the complete assessment read-only', '只读打开完整评估')) + '">' + ic('play') + L('Example', '示例') + '</button> <button type="button" class="btn small" data-act="usetpl" data-id="' + r.id + '">' + ic('copy') + L('Template', '模板') + '</button></td></tr>'; }).join('') + '</tbody></table></div></div>';
     if (real.length) html += '<h3 style="margin-top:18px">' + L('Real-world projects (public information)', '真实项目（公开信息）') + ' (' + real.length + ')</h3><div class="grid g4">' + real.map(function (r) {
-      return '<div class="refcard" data-sub="ref/' + r.id + '"><div class="meta"><span class="chip cyan">' + esc(r.country) + '</span><span class="chip">' + L(find(DB.dcTypes, r.type).en || r.type, find(DB.dcTypes, r.type).zh) + '</span>' + (r.mw ? '<span class="chip amber">≈ ' + F(r.mw) + ' MW</span>' : '') + '</div><h4>' + L(r.en, r.zh) + '</h4><div class="facts">' + Lp(r.loc) + '<br>' + Lp(r.facts[0]) + '</div></div>'; }).join('') + '</div>';
-    if (!list.length) html += '<div class="card">' + L('No matching projects.', '没有匹配的项目。') + '</div>';
+      return '<div class="refcard" role="button" tabindex="0" data-sub="ref/' + r.id + '"><div class="meta"><span class="chip cyan">' + esc(r.id)+' · '+esc(r.country) + '</span><span class="chip">' + L(find(DB.dcTypes, r.type).en || r.type, find(DB.dcTypes, r.type).zh) + '</span>' + (r.mw ? '<span class="chip amber">≈ ' + F(r.mw) + ' MW</span>' : '') + '</div><h4>' + L(r.en, r.zh) + '</h4><div class="facts">' + Lp(r.loc) + '<br>' + Lp(r.facts[0]) + '</div></div>'; }).join('') + '</div>';
     return html;
   }
   function renderRefs() { var b = $('#libBody'); if (b) b.innerHTML = libBody(); }
@@ -1167,13 +1233,18 @@
     var box = $('#eqDetail'), e = find(DB.equipment, id);
     if (!box || !e.id) { S.eq.sel = id; renderEquip(); return; }
     S.eq.sel = id;
-    Array.prototype.forEach.call(document.querySelectorAll('#view-equip .libitem'), function (el) { el.classList.toggle('on', el.dataset.eq === id); });
+    Array.prototype.forEach.call(document.querySelectorAll('#view-equip .libitem'), function (el) { el.classList.toggle('on', el.dataset.eq === id); el.setAttribute('aria-pressed',String(el.dataset.eq===id)); });
     box.innerHTML = equipDetail(e); bindTpg(e);
     /* bring the top of the new detail into view only when it is above the screen (desktop) or below the list (phone); the list itself does not move */
     var list = $('#view-equip .liblist'), stacked = list && getComputedStyle(list).position !== 'sticky', top = box.getBoundingClientRect().top, hdr = 150;
     if (stacked || top < hdr) window.scrollTo({ top: Math.max(0, window.scrollY + top - (stacked ? 70 : hdr)), behavior: 'smooth' });
   }
-  function renderEquip() {
+  function equipmentHash(id){
+    if(S.view!=='equip')return;
+    var path='#equip'+(S.eqTab==='plat'?'/platforms':id?'/'+id:'');
+    if(location.hash!==path)history.replaceState(null,'',path);
+  }
+  function renderEquip(refresh) {
     var tabs = '<div class="seg" style="max-width:520px;margin-bottom:14px"><button class="' + (S.eqTab === 'eq' ? 'on' : '') + '" data-eqtab="eq">' + L('Equipment & TPG', '设备与TPG') + '</button><button class="' + (S.eqTab === 'plat' ? 'on' : '') + '" data-eqtab="plat">' + L('IT platforms & cabinets', 'IT平台与机柜') + '</button></div>';
     var head = '<h2 class="sec">' + L('Equipment, IT platforms & racks', '设备、IT平台与机柜') + '</h2><div class="sec-sub">' + L(DB.equipment.length + ' equipment items with specification clauses and TPG; ' + DB.platforms.length + ' IT rack platforms and ' + DB.cabinets.length + ' cabinet ranges.', DB.equipment.length + '项设备规范及TPG；' + DB.platforms.length + '种IT机柜平台及' + DB.cabinets.length + '类机柜。') + '</div>' + tabs;
     if (S.eqTab === 'plat') {
@@ -1181,18 +1252,30 @@
         DB.platforms.map(function (pl) { return '<tr><td><b>' + L(pl.en, pl.zh) + '</b>' + (pl.provisional ? ' <span class="chip amber">' + L('provisional', '暂定') + '</span>' : '') + '</td><td>' + pl.cat + '</td><td class="small">' + esc(pl.vendor) + '</td><td class="r">' + pl.kw + '</td><td class="r">' + pl.kwPeak + '</td><td>' + pl.cool + (pl.liq ? ' ' + F(pl.liq * 100) + '%' : '') + '</td><td class="nowrap">' + pl.w + '×' + pl.d + ' | ' + pl.u + 'U</td><td class="r">' + F(pl.kg) + '</td><td class="r">' + (pl.gpu || '–') + '</td><td class="small">' + Lp(pl.note) + (pl.src ? ' <a href="' + esc(pl.src) + '" target="_blank" rel="noopener">↗</a>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>' +
         '<div class="card" style="padding:0;overflow:hidden;margin-top:14px"><div class="tblw"><table class="t"><thead><tr><th>' + L('Cabinet range', '机柜系列') + '</th><th>' + L('Brand', '品牌') + '</th><th>' + L('Widths', '宽度') + '</th><th>' + L('Depths', '深度') + '</th><th>' + L('Heights', '高度') + '</th><th class="r">' + L('Static load', '静载') + '</th><th>' + L('Notes', '说明') + '</th></tr></thead><tbody>' +
         DB.cabinets.map(function (cb) { return '<tr><td><b>' + L(cb.en, cb.zh) + '</b></td><td>' + esc(cb.brand) + '</td><td>' + cb.w.join(' / ') + ' mm</td><td>' + cb.d.join(' / ') + ' mm</td><td>' + cb.u.join(' / ') + 'U</td><td class="r">' + F(cb.kg) + ' kg</td><td class="small">' + Lp(cb.note) + (cb.src ? ' <a href="' + esc(cb.src) + '" target="_blank" rel="noopener">↗</a>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
-      return;
+      equipmentHash();return;
     }
     var prev = $('#view-equip .liblist'), keep = prev ? prev.scrollTop : 0;
-    var f = S.eq, q = f.q.toLowerCase();
-    var match = function (e) { return (!q || (e.id + e.en + e.zh + e.fn.join(' ') + e.std.join(' ')).toLowerCase().indexOf(q) >= 0) && (f.sys === 'all' || e.sys === f.sys); };
-    var list = '<div class="liblist">' + DB.systems.map(function (s) { var items = DB.equipment.filter(function (e) { return e.sys === s.id && match(e); }); if (!items.length) return '';
-      return '<div class="libgrp"><i style="background:' + s.color + '"></i>' + L(s.en, s.zh) + '</div>' + items.map(function (e) { return '<div class="libitem' + (e.id === f.sel ? ' on' : '') + '" data-eq="' + e.id + '"><span class="id">' + e.id + '</span><span>' + L(e.en, e.zh) + '</span></div>'; }).join(''); }).join('') + '</div>';
-    var e = find(DB.equipment, f.sel); if (!e.id) e = DB.equipment[0];
-    var detail = '<div id="eqDetail">' + equipDetail(e) + '</div>';
-    $('#view-equip').innerHTML = head + '<div class="filters"><input class="search" id="eqQ" placeholder="' + esc(Lt('Search equipment or standard (e.g. UPS, BESS, IEC 62040)…', '搜索设备或标准（如UPS、储能、IEC 62040）…')) + '" value="' + esc(f.q) + '"><select class="fsel" id="eqSys"><option value="all">' + esc(Lt('All systems', '全部系统')) + '</option>' +
-      DB.systems.map(function (x) { return '<option value="' + x.id + '"' + (f.sys === x.id ? ' selected' : '') + '>' + esc(Lt(x.en, x.zh)) + '</option>'; }).join('') + '</select></div><div class="lib">' + list + detail + '</div>';
-    bindTpg(e);
+    var f=S.eq,q=searchKey(f.q);
+    var matches=DB.equipment.filter(function(e){
+      if(f.sys!=='all'&&f.sys!==e.sys)return false;
+      var words=[e.id,e.en,e.zh,e.fn.join(' '),e.std.join(' ')].join(' ');
+      return !q||searchKey(words).indexOf(q)>=0;
+    });
+    var chosen=matches.find(function(e){return e.id===f.sel;})||matches[0];
+    if(chosen)f.sel=chosen.id;
+    var list='<div class="liblist">'+DB.systems.map(function(s){
+      var items=matches.filter(function(e){return e.sys===s.id;});
+      if(!items.length)return '';
+      return '<div class="libgrp"><i style="background:'+s.color+'"></i>'+L(s.en,s.zh)+'</div>'+items.map(function(e){
+        return '<button type="button" class="libitem'+(e===chosen?' on':'')+'" aria-pressed="'+(e===chosen)+'" data-eq="'+e.id+'"><span class="id">'+e.id+'</span><span>'+L(e.en,e.zh)+'</span></button>';
+      }).join('');
+    }).join('')+'</div>';
+    var detail=chosen?'<div class="lib">'+list+'<div id="eqDetail">'+equipDetail(chosen)+'</div></div>':'';
+    var header=head + '<div class="filters"><input class="search" id="eqQ" aria-label="' + esc(Lt('Search equipment','搜索设备')) + '" placeholder="' + esc(Lt('Search equipment or standard (e.g. UPS, BESS, IEC 62040)…', '搜索设备或标准（如UPS、储能、IEC 62040）…')) + '" value="' + esc(f.q) + '"><select class="fsel" id="eqSys" aria-label="' + esc(Lt('Equipment system','设备系统')) + '"><option value="all">' + esc(Lt('All systems', '全部系统')) + '</option>' +
+      DB.systems.map(function (x) { return '<option value="' + x.id + '"' + (f.sys === x.id ? ' selected' : '') + '>' + esc(Lt(x.en, x.zh)) + '</option>'; }).join('') + '</select></div>';
+    filterBody('equip',header,searchStatus('eq',matches.length,DB.equipment.length,!!f.q||f.sys!=='all')+detail,refresh);
+    equipmentHash(chosen&&chosen.id);
+    if(chosen)bindTpg(chosen);
     var nl = $('#view-equip .liblist'), on = nl && nl.querySelector('.libitem.on');
     if (nl && keep) nl.scrollTop = keep;
     if (nl && on && (on.offsetTop < nl.scrollTop || on.offsetTop + on.offsetHeight > nl.scrollTop + nl.clientHeight)) nl.scrollTop = Math.max(0, on.offsetTop - nl.clientHeight / 3);
@@ -1212,11 +1295,11 @@
       '<p class="small">' + L('Indonesian rules: the Grid Code (Permen ESDM 20/2020) for connection and protection, Permen ESDM 10/2021 for the operating certificate (SLO), Permen ESDM 7/2021 for mandatory SNI such as PUIL 2020, and Permen ESDM 13/2025 for line right-of-way. All are listed under Standards & Regulations.', '印尼规定：接入及保护适用电网规范（能矿部2020年第20号令），运行合格证（SLO）适用能矿部2021年第10号令，强制性SNI（如PUIL 2020）适用能矿部2021年第7号令，线路走廊适用能矿部2025年第13号令。均列于标准与法规页面。') + '</p>';
   }
   function kSection(id, en, zh, inner) { return '<div class="card" id="k-' + id + '"><h3 style="font-size:1.12rem">' + L(en, zh) + '</h3>' + inner + '</div>'; }
-  function chainSVG(items, colors) {
-    var W = 900, bw = (W - 20) / items.length - 18, H = 120, zh = I18N.lang() === 'zh', s = '<svg class="diagram" viewBox="0 0 ' + W + ' ' + H + '"><defs><marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5d6280"/></marker></defs>';
+  function chainSVG(name, items, colors) {
+    var W = 900, bw = (W - 20) / items.length - 18, H = 120, zh = I18N.lang() === 'zh', s = '<svg class="diagram" viewBox="0 0 ' + W + ' ' + H + '"><defs><marker id="ak-' + name + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5d6280"/></marker></defs>';
     items.forEach(function (it, i) { var x = 10 + i * (bw + 18); s += '<rect x="' + x + '" y="20" width="' + bw + '" height="62" rx="10" fill="' + colors[i % colors.length] + '"/><text x="' + (x + bw / 2) + '" y="55" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">' + esc(zh ? it[1] : it[0]) + '</text>';
       if (it[2]) s += '<text x="' + (x + bw / 2) + '" y="104" text-anchor="middle" font-size="10.5" fill="#5d6280">' + esc(it[2]) + '</text>';
-      if (i < items.length - 1) s += '<line x1="' + (x + bw + 1) + '" y1="51" x2="' + (x + bw + 16) + '" y2="51" stroke="#5d6280" stroke-width="2" marker-end="url(#ak)"/>'; });
+      if (i < items.length - 1) s += '<line x1="' + (x + bw + 1) + '" y1="51" x2="' + (x + bw + 16) + '" y2="51" stroke="#5d6280" stroke-width="2" marker-end="url(#ak-' + name + ')"/>'; });
     return s + '</svg>';
   }
   /* Rev. 19: cooling equipment — efficiency parameters, chiller classes, instrumentation and references (DCDB.coolEq, kb-core.js) */
@@ -1263,13 +1346,13 @@
     html += kSection('docs', 'Companion knowledge documents', '配套知识文件', '<div class="grid g2"><div class="docbox"><div class="ficon" style="background:#f0544f">' + ic('file') + '</div><div style="flex:1"><h4 style="margin-top:0">' + L('Data Center Knowledge Base — presentation', '数据中心知识库——演示文稿') + '</h4><div class="small muted">' + L(KD.slides + ' bilingual slides (Rev. ' + KD.rev + ', ' + KD.date + '): types, tiers, spaces, power, cooling, IT, safety, lifecycle, cost — plus project development 2026: PLN connection solution, platforms, how racks / GPU systems / PDUs are counted, liquid cooling, BESS, CAPEX / OPEX, returns, schedule, permits, risks, real-project parameters by facility type, linked-parameter rules and the connected design. Slides 39 and 40 cover the KPIs of ISO/IEC 30134 and where to measure them.', KD.slides + '页中英双语（Rev. ' + KD.rev + '，' + KD.date + '）：类型、等级、功能区、电力、制冷、IT、安全、生命周期、投资——另含2026项目开发：PLN接入方案、平台、机柜/GPU系统/PDU计数、液冷、储能、投资/运营成本、回报、进度、许可、风险、按设施类型的真实项目参数、联动参数规则及关联设计。第39、40页介绍ISO/IEC 30134性能指标及其测点。') + '</div><a class="btn small" style="margin-top:8px" href="downloads/Data%20Center%20Knowledge%20Base%20(EN-ZH).pptx" download>' + ic('download') + 'PPTX</a></div></div>' +
       '<div class="docbox"><div class="ficon" style="background:#3f3cbb">' + ic('file') + '</div><div style="flex:1"><h4 style="margin-top:0">' + L('Technical Specification & TPG', '技术规范书及技术参数保证表') + '</h4><div class="small muted">' + L('Bilingual specification (Rev. ' + KD.rev + ', ' + KD.pages + ' pages) with ' + (KD.sections || DB.equipment.length) + ' equipment sections and TPG schedules, plus Part K: project development guidance (technical & commercial), IT counting rules, real-project parameters, the PLN connection solution with its assessment, the connected design and the PLN Grid Impact Study. Section 39 sets the performance KPIs to ISO/IEC 30134 with their measuring points, tests and guarantee table TPG-KPI.', '中英双语规范（Rev. ' + KD.rev + '，' + KD.pages + '页），含' + (KD.sections || DB.equipment.length) + '个设备章节及TPG表，另含K部分：项目开发指南（技术与商业）、IT计数规则、真实项目参数、PLN接入方案及评估、关联设计及PLN电网影响研究。第39章规定ISO/IEC 30134性能指标，含测点、试验及保证表TPG-KPI。') + '</div><a class="btn small" style="margin-top:8px" href="downloads/Data%20Center%20Technical%20Specification%20%26%20TPG%20(EN-ZH).docx" download>' + ic('download') + 'DOCX</a></div></div></div>');
     html += kSection('what', 'What is a data center?', '什么是数据中心？', '<p>' + L('A data center is a purpose-built facility that houses IT equipment (servers, storage, network) and provides everything needed to run it continuously: conditioned power, cooling, connectivity, physical security and 24/7 operations. IT load (MW) is the basic unit of size; nearly every watt becomes heat.', '数据中心是容纳IT设备（服务器、存储、网络）的专用设施，并提供其持续运行所需的一切：稳定电力、制冷、网络连接、物理安全及7×24运维。IT负载（MW）是规模的基本单位；几乎每一瓦都变成热量。') + '</p>' +
-      chainSVG([['Utility (PLN)', '市电（PLN）', '20 / 150 kV'], ['Power chain', '供电链', 'TX | UPS | GEN'], ['IT racks', 'IT机柜', 'kW → heat'], ['Cooling', '制冷', 'CRAH | CDU | chiller'], ['Atmosphere', '大气', 'tower / dry cooler']], ['#f2a93b', '#e39b1b', '#3f3cbb', '#0ea5c6', '#0b7f99']));
+      chainSVG('overview',[['Utility (PLN)', '市电（PLN）', 'MV / HV'], ['Power chain', '供电链', 'TX | UPS | GEN'], ['IT racks', 'IT机柜', 'kW → heat'], ['Cooling', '制冷', 'CRAH | CDU | chiller'], ['Atmosphere', '大气', 'tower / dry cooler']], ['#f2a93b', '#e39b1b', '#3f3cbb', '#0ea5c6', '#0b7f99']));
     html += kSection('types', 'Types of data centers and size classes', '数据中心类型与规模等级', '<div class="grid g4">' + DB.dcTypes.map(function (t) { return '<div class="card flat" style="margin:0"><h4 style="margin-top:0">' + L(t.en, t.zh) + '</h4><div class="small muted">' + Lp(t.d) + '</div><div class="row" style="margin-top:8px;gap:6px"><span class="chip cyan">' + t.dens[0] + '–' + t.dens[1] + ' kW/rack</span></div></div>'; }).join('') + '</div>' +
       '<div class="tblw" style="margin-top:14px"><table class="t"><thead><tr><th>' + L('Size class', '规模等级') + '</th><th>' + L('IT load', 'IT负载') + '</th><th>' + L('Racks (5–10 kW)', '机柜（5–10 kW）') + '</th></tr></thead><tbody>' + DB.sizeClasses.map(function (s, i) { var lo = i ? DB.sizeClasses[i - 1].max : 0; return '<tr><td>' + L(s.en, s.zh) + '</td><td>' + (s.max > 1e6 ? '> ' + lo + ' MW' : lo + ' – ' + s.max + ' MW') + '</td><td>' + esc(s.racks) + '</td></tr>'; }).join('') + '</tbody></table></div>');
     html += kSection('tiers', 'Tier classification & redundancy', '等级分类与冗余', '<p>' + L('A Tier describes infrastructure topology. The redundancy examples are planning assumptions. Calculate service availability separately. TIA, SNI, GB and EN criteria require independent assessment.', 'Tier描述基础设施拓扑。冗余示例为规划假设，可用性应单独计算。TIA、SNI、GB及EN标准须分别评估。') + ' <a target="_blank" rel="noopener" href="https://uptimeinstitute.com/tiers">Uptime Institute ↗</a></p><div class="tblw"><table class="t"><thead><tr><th>Uptime</th><th>' + L('Example','示例') + '</th><th>' + L('Concurrent maintenance','可同时维护') + '</th><th>' + L('Fault tolerance','容错') + '</th><th>' + L('Operating characteristics','运行特性') + '</th></tr></thead><tbody>' +
       DB.tiers.map(function (t) { return '<tr><td><b>' + L(t.en, t.zh) + '</b></td><td>' + t.red + '</td><td>' + (t.cm ? '✔' : '–') + '</td><td>' + (t.ft ? '✔' : '–') + '</td><td>' + Lp(t.d) + '</td></tr>'; }).join('') + '</tbody></table></div>');
     html += kSection('spaces', 'Functional spaces', '功能区', '<div class="kgrid">' + DB.spaces.map(function (z) { return '<div class="zone"><div class="zh-h" style="background:' + z.color + '">' + L(z.en, z.zh) + '</div><div class="small" style="padding:10px 14px 0;color:var(--muted)">' + Lp(z.d) + '</div><ul>' + z.items.map(function (i) { return '<li>' + L(i[0], i[1]) + '</li>'; }).join('') + '</ul></div>'; }).join('') + '</div>');
-    html += kSection('power', 'Critical power chain & energy storage', '关键供电链与储能', chainSVG([['PLN feeds', 'PLN进线', '20 / 150 kV'], ['MV switchgear', '中压开关柜', 'IEC 62271'], ['Transformers', '变压器', '2,500 kVA'], ['LV + generators', '低压+发电机', 'ATS / paralleling'], ['UPS + batteries', 'UPS+电池', '5–10 min'], ['Busway / PDU', '母线/PDU', 'A + B'], ['Rack power', '机柜供电', '7–190 kW']], ['#f2a93b', '#e39b1b', '#3f3cbb', '#7c3aed', '#7c3aed', '#0ea5c6', '#17153f']) +
+    html += kSection('power', 'Critical power chain & energy storage', '关键供电链与储能', chainSVG('electrical',[['PLN feeds', 'PLN进线', 'MV / HV'], ['MV switchgear', '中压开关柜', 'IEC 62271'], ['Transformers', '变压器', 'MV / LV'], ['LV + generators', '低压+发电机', 'ATS / paralleling'], ['UPS + batteries', 'UPS+电池', 'AC / DC / AC'], ['Busway / PDU', '母线/PDU', 'A + B'], ['Rack power', '机柜供电', 'AC / DC']], ['#f2a93b', '#e39b1b', '#3f3cbb', '#7c3aed', '#7c3aed', '#0ea5c6', '#17153f']) +
       '<div class="grid g3" style="margin-top:12px">' + ['EL-04', 'EL-09', 'EL-23'].map(function (id) { var e = find(DB.equipment, id); return '<div class="small"><b>' + L(e.en, e.zh) + '</b><div class="muted">' + Lp(e.ty) + '</div></div>'; }).join('') + '</div>');
     html += kSection('sub', 'Substations by connection voltage', '各电压等级接入变电站', stationKB());
     html += kSection('cool', 'Cooling technologies, rack density and thermal envelope', '制冷技术、机柜密度与温度范围', '<div class="grid g2"><div><h4>' + L('Cooling technology by rack density (kW/rack)', '按机柜密度的制冷技术（kW/柜）') + '</h4>' + C.ranges([{ label: Lt('DX CRAC', '直膨精密空调'), a: 3, b: 10, color: '#8b8fbf' }, { label: Lt('CRAH / fan wall', '精密空调/风墙'), a: 5, b: 25, color: '#3f3cbb' }, { label: Lt('In-row', '列间空调'), a: 15, b: 40, color: '#7c3aed' }, { label: Lt('Rear-door HX', '背板换热'), a: 20, b: 75, color: '#0ea5c6' }, { label: Lt('Direct-to-chip', '冷板液冷'), a: 40, b: 200, color: '#f0544f' }, { label: Lt('Immersion', '浸没式'), a: 50, b: 200, color: '#f2a93b' }], 0, 200, '') + '</div>' +
@@ -1290,20 +1373,26 @@
 
   /* ========================================================== STANDARDS, GLOSSARY, ABOUT */
   function stdDocs(s) { return DB.stdDocs ? DB.stdDocs(s) : ''; }
-  function renderStd() {
-    var f = S.std, q = f.q.toLowerCase();
-    var list = DB.standards.filter(function (s) { return (f.r === 'all' || s.r === f.r) && (f.a === 'all' || s.a === f.a || (f.a === 'SUB' && s.station) || (f.a === 'KPI' && s.kpi) || (f.a === 'DOC' && s.docs && s.docs.length)) && (!q || (s.c + s.en + s.zh).toLowerCase().indexOf(q) >= 0); }).sort(function (a, b) { return (a.r === 'ID' ? 0 : 1) - (b.r === 'ID' ? 0 : 1); });
-    $('#view-std').innerHTML = '<h2 class="sec">' + L('Standards & regulations', '标准与法规') + '</h2><div class="sec-sub">' + L('Indonesian regulations and national standards first, then international, US, European, Chinese and Singapore references. Always verify the latest editions.', '优先列出印尼法规及国家标准，其次为国际、美国、欧洲、中国及新加坡参考。请始终核实最新版本。') + '<br>' + L('Links lead to the document itself, free of charge, at its publisher or a government. Where there is no link, no free official copy was found.', '链接指向出版方或政府免费公开的文件原文；未附链接者，表示未找到免费的官方文本。') + '</div>' +
-      '<div class="filters"><input class="search" id="stdQ" placeholder="' + esc(Lt('Search code or topic…', '搜索规范或主题…')) + '" value="' + esc(f.q) + '"><select class="fsel" id="stdR"><option value="all">' + esc(Lt('All regions', '全部地区')) + '</option>' + Object.keys(REGN).map(function (k) { return '<option value="' + k + '"' + (f.r === k ? ' selected' : '') + '>' + esc(Lt(REGN[k][0], REGN[k][1])) + '</option>'; }).join('') + '</select>' +
-      '<select class="fsel" id="stdA"><option value="all">' + esc(Lt('All disciplines', '全部专业')) + '</option><option value="SUB"' + (f.a === 'SUB' ? ' selected' : '') + '>' + esc(Lt('Substations', '变电站')) + '</option><option value="KPI"' + (f.a === 'KPI' ? ' selected' : '') + '>' + esc(Lt('KPIs (ISO/IEC 30134)', '性能指标（ISO/IEC 30134）')) + '</option><option value="DOC"' + (f.a === 'DOC' ? ' selected' : '') + '>' + esc(Lt('With free document', '有免费原文')) + '</option>' + Object.keys(AREA).map(function (k) { return '<option value="' + k + '"' + (f.a === k ? ' selected' : '') + '>' + esc(Lt(AREA[k][0], AREA[k][1])) + '</option>'; }).join('') + '</select></div>' +
+  function renderStd(refresh) {
+    var f = S.std, q = searchKey(f.q);
+    var list = DB.standards.filter(function (s) { return (f.r === 'all' || s.r === f.r) && (f.a === 'all' || s.a === f.a || (f.a === 'SUB' && s.station) || (f.a === 'KPI' && s.kpi) || (f.a === 'DOC' && s.docs && s.docs.length)) && (!q || searchKey([s.c,s.en,s.zh].join(' ')).indexOf(q) >= 0); }).sort(function (a, b) { return (a.r === 'ID' ? 0 : 1) - (b.r === 'ID' ? 0 : 1); });
+    var header = '<h2 class="sec">' + L('Standards & regulations', '标准与法规') + '</h2><div class="sec-sub">' + L('Indonesian regulations and national standards first, then international, US, European, Chinese and Singapore references. Always verify the latest editions.', '优先列出印尼法规及国家标准，其次为国际、美国、欧洲、中国及新加坡参考。请始终核实最新版本。') + '<br>' + L('Links lead to the document itself, free of charge, at its publisher or a government. Where there is no link, no free official copy was found.', '链接指向出版方或政府免费公开的文件原文；未附链接者，表示未找到免费的官方文本。') + '</div>' +
+      '<div class="filters"><input class="search" id="stdQ" aria-label="' + esc(Lt('Search standards','搜索标准')) + '" placeholder="' + esc(Lt('Search code or topic…', '搜索规范或主题…')) + '" value="' + esc(f.q) + '"><select class="fsel" id="stdR" aria-label="' + esc(Lt('Region','地区')) + '"><option value="all">' + esc(Lt('All regions', '全部地区')) + '</option>' + Object.keys(REGN).map(function (k) { return '<option value="' + k + '"' + (f.r === k ? ' selected' : '') + '>' + esc(Lt(REGN[k][0], REGN[k][1])) + '</option>'; }).join('') + '</select>' +
+      '<select class="fsel" id="stdA" aria-label="' + esc(Lt('Discipline','专业')) + '"><option value="all">' + esc(Lt('All disciplines', '全部专业')) + '</option><option value="SUB"' + (f.a === 'SUB' ? ' selected' : '') + '>' + esc(Lt('Substations', '变电站')) + '</option><option value="KPI"' + (f.a === 'KPI' ? ' selected' : '') + '>' + esc(Lt('KPIs (ISO/IEC 30134)', '性能指标（ISO/IEC 30134）')) + '</option><option value="DOC"' + (f.a === 'DOC' ? ' selected' : '') + '>' + esc(Lt('With free document', '有免费原文')) + '</option>' + Object.keys(AREA).map(function (k) { return '<option value="' + k + '"' + (f.a === k ? ' selected' : '') + '>' + esc(Lt(AREA[k][0], AREA[k][1])) + '</option>'; }).join('') + '</select></div>';
+    var content=searchStatus('std',list.length,DB.standards.length,!!f.q||f.r!=='all'||f.a!=='all');
+    if(list.length)content+=
       '<div class="card" style="padding:0;overflow:hidden"><div class="tblw"><table class="t"><thead><tr><th>' + L('Code / regulation', '规范/法规') + '</th><th>' + L('Region', '地区') + '</th><th>' + L('Discipline', '专业') + '</th><th>' + L('Scope', '范围') + '</th></tr></thead><tbody>' +
       list.map(function (s) { return '<tr><td><b>' + esc(s.c) + '</b>' + stdDocs(s) + (s.station ? '<div><span class="chip cyan">' + L('Substation', '变电站') + '</span>' + (s.unchecked ? ' <span class="chip amber">' + L('Ask PLN for the current edition', '向PLN索取现行版本') + '</span>' : '') + '</div>' : '') + (s.kpi ? '<div><button type="button" class="chip ind" style="cursor:pointer" data-go="know" data-anchor="' + (/30134-\d/.test(s.c) ? 'kpi-p' + s.c.match(/30134-(\d)/)[1] : 'k-kpi') + '">' + L('KPI guide', '指标说明') + '</button></div>' : '') + '</td><td class="nowrap">' + L(REGN[s.r][0], REGN[s.r][1]) + '</td><td class="nowrap">' + L(AREA[s.a][0], AREA[s.a][1]) + '</td><td>' + L(s.en, s.zh) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+    filterBody('std',header,content,refresh);
   }
-  function renderGloss() {
-    var q = S.gl.q.toLowerCase(), list = DB.glossary.filter(function (g0) { return !q || g0.join(' ').toLowerCase().indexOf(q) >= 0; });
-    $('#view-gloss').innerHTML = '<h2 class="sec">' + L('Glossary', '术语表') + '</h2><div class="sec-sub">' + L(DB.glossary.length + ' key terms with Chinese equivalents', DB.glossary.length + '个关键术语（含英文对照）') + '</div>' +
-      '<div class="filters"><input class="search" id="glQ" placeholder="' + esc(Lt('Search term…', '搜索术语…')) + '" value="' + esc(S.gl.q) + '"></div><div class="card" style="padding:0;overflow:hidden"><div class="tblw"><table class="t"><thead><tr><th>' + L('Term', '术语') + '</th><th>' + L('Chinese', '中文') + '</th><th>' + L('Definition', '定义') + '</th></tr></thead><tbody>' +
+  function renderGloss(refresh) {
+    var q = searchKey(S.gl.q), list = DB.glossary.filter(function (g0) { return !q || searchKey(g0.join(' ')).indexOf(q) >= 0; });
+    var header = '<h2 class="sec">' + L('Glossary', '术语表') + '</h2><div class="sec-sub">' + L(DB.glossary.length + ' key terms with Chinese equivalents', DB.glossary.length + '个关键术语（含英文对照）') + '</div>' +
+      '<div class="filters"><input class="search" id="glQ" aria-label="' + esc(Lt('Search terms','搜索术语')) + '" placeholder="' + esc(Lt('Search term…', '搜索术语…')) + '" value="' + esc(S.gl.q) + '"></div>';
+    var content=searchStatus('gl',list.length,DB.glossary.length,!!S.gl.q);
+    if(list.length)content+='<div class="card" style="padding:0;overflow:hidden"><div class="tblw"><table class="t"><thead><tr><th>' + L('Term', '术语') + '</th><th>' + L('Chinese', '中文') + '</th><th>' + L('Definition', '定义') + '</th></tr></thead><tbody>' +
       list.map(function (g0) { return '<tr><td><b>' + esc(g0[0]) + '</b></td><td>' + esc(g0[1]) + '</td><td>' + L(g0[2], g0[3]) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+    filterBody('gloss',header,content,refresh);
   }
   function renderAbout() {
     $('#view-about').innerHTML = '<h2 class="sec">' + L('About this tool', '关于本工具') + '</h2><div class="sec-sub">' + L('Purpose, method, data and limitations.', '目的、方法、数据与局限。') + '</div><div class="grid g2"><div class="card"><h3>' + L('Purpose', '目的') + '</h3><p>' + L('Helps owners, developers and engineers understand — at planning and feasibility stage — what a data center in a given Indonesian location, type and size requires, and produces a project proposal report.', '帮助业主、开发商及工程师在规划与可研阶段了解位于特定印尼地点、类型与规模的数据中心所需的一切，并生成项目建议书。') + '</p>' +
@@ -1317,7 +1406,7 @@
       '<h4>' + L('Key sources', '主要来源') + '</h4><ul style="padding-left:20px" class="small">' + [['Permen ESDM 7/2024 · III–IV', DB.tariffSource], ['UMP 2026 (Bisnis.com)', 'https://ekonomi.bisnis.com/read/20260108/12/1942811/lengkap-ini-daftar-ump-2026-di-38-provinsi-versi-kemnaker'],
         ['HPE NVIDIA GB300 NVL72 documentation', 'https://www.hpe.com/us/en/collaterals/collateral.a50009244enw.html'], ['Uptime Institute Tier Standard: Topology', 'https://uptimeinstitute.com/uptime_assets/d60e4b92ffa912e586a68d76617c4f12c3700681477064382a03207927a1ee96-00001A.pdf'], ['ANSI/TIA-942-C', ''], ['ISO/IEC 30134', ''], ['Bank Indonesia, Panduan Hijau 2026', window.DCISO.EF.src], ['ASHRAE TC 9.9, reference card', 'https://www.ashrae.org/file%20library/technical%20resources/bookstore/supplemental%20files/therm-gdlns-5th-r-e-refcard.pdf'], ['SNI 8799 (BSN)', 'https://akses-sni.bsn.go.id/'], ['PLN REC sales (Kontan)', 'https://industri.kontan.co.id/news/pln-catat-penjualan-energi-hijau-tembus-1368-twh-pada-semester-i-2025']]
         .map(function (x) { return '<li>' + (x[1] ? '<a href="' + x[1] + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a>' : esc(x[0])) + '</li>'; }).join('') + '</ul>' +
-      '<h4>' + L('Data & privacy', '数据与隐私') + '</h4><p class="small">' + L('Everything runs in your browser and nothing is uploaded. Projects are stored in this browser (localStorage), so each visitor has their own; unsaved changes are kept there too until you save or discard them. To keep a copy on your computer, turn on automatic backup to a folder under My projects (Chrome or Edge), or export the workspace to back up or share.', '所有计算均在浏览器中运行，不上传任何数据。项目存储于本浏览器（localStorage），每位访问者各自独立；未保存的修改也会保留在其中，直至您保存或放弃。如需在电脑中保留副本，可在“我的项目”中开启自动备份到文件夹（Chrome或Edge），或导出工作区进行备份或分享。') + '</p><p class="small">v5.10 | 2026-12 | <a href="https://github.com/Alexandervsq/Data-Center-Project-Assessment" target="_blank" rel="noopener">GitHub</a> | docx.js & ExcelJS (MIT)</p></div></div>';
+      '<h4>' + L('Data & privacy', '数据与隐私') + '</h4><p class="small">' + L('Everything runs in your browser and nothing is uploaded. Projects are stored in this browser (localStorage), so each visitor has their own; unsaved changes are kept there too until you save or discard them. To keep a copy on your computer, turn on automatic backup to a folder under My projects (Chrome or Edge), or export the workspace to back up or share.', '所有计算均在浏览器中运行，不上传任何数据。项目存储于本浏览器（localStorage），每位访问者各自独立；未保存的修改也会保留在其中，直至您保存或放弃。如需在电脑中保留副本，可在“我的项目”中开启自动备份到文件夹（Chrome或Edge），或导出工作区进行备份或分享。') + '</p><p class="small">v5.11 | 2026-12 | <a href="https://github.com/Alexandervsq/Data-Center-Project-Assessment" target="_blank" rel="noopener">GitHub</a> | docx.js & ExcelJS (MIT)</p></div></div>';
   }
 
   /* ========================================================== wiring & routing
@@ -1352,7 +1441,7 @@
       '<div class="row" style="margin-top:16px;gap:8px"><button class="btn" id="mSave">' + ic('download') + L('Save to My projects', '保存至我的项目') + '</button><button class="btn ghost" id="mDiscard">' + L('Discard changes', '放弃修改') + '</button><span class="spacer"></span><button class="btn ghost" id="mStay">' + L('Stay here', '留在此页') + '</button></div></div></div></div>';
     function stay() { closeModal(); markDirtyUI(); history.replaceState(null, '', '#assess/' + S.asub); }
     $('#mClose').onclick = stay; $('#mStay').onclick = stay; $('#modal').onclick = function (e) { if (e.target.id === 'modal') stay(); };
-    $('#mSave').onclick = function () { closeModal(); saveDB(); renderSide(); renderAHead(); toast(Lt('Saved to My projects', '已保存至我的项目')); cb(); };
+    $('#mSave').onclick = function () { if(!saveDB()) { stay();return; } closeModal(); renderSide(); renderAHead(); toast(Lt('Saved to My projects', '已保存至我的项目')); cb(); };
     $('#mDiscard').onclick = function () { closeModal(); discardWS(); toast(Lt('Changes discarded', '已放弃修改')); cb(); };
   }
   function viewOf(path) { var h = String(path || '').replace(/^#/, '').split('/')[0]; return h === 'cards' ? 'sim' : (h === 'refs' ? 'assess' : h); }
@@ -1364,6 +1453,7 @@
     if (v === 'sim' && window.TC) TC.render();
   }
   document.addEventListener('click', function (ev) {
+    var reset=ev.target.closest('[data-clear-search]');if(reset){clearSearch(reset.dataset.clearSearch);return;}
     var l = ev.target.closest('.lang'); if (l) { I18N.set(l.dataset.lang); renderAll(); return; }
     var t = ev.target.closest('.tab'); if (t) { var tv = t.dataset.view; if (tv === 'assess') go(S.asub); else leaveAssess(tv, function () { freshView(tv); }); return; }
     var gl = ev.target.closest('[data-go]'); if (gl) { var gp = gl.dataset.go, an = gl.dataset.anchor; leaveAssess(viewOf(gp), function () { navTo(gp); if (an) setTimeout(function () { var ae = document.getElementById(an); if (ae && ae.tagName === 'DETAILS') ae.open = true; if (ae) window.scrollTo({ top: ae.getBoundingClientRect().top + window.scrollY - 150, behavior: 'instant' }); }, 80); }); return; }
@@ -1371,22 +1461,32 @@
     var et = ev.target.closest('[data-eqtab]'); if (et) { S.eqTab = et.dataset.eqtab; renderEquip(); return; }
     var li = ev.target.closest('[data-eq]'); if (li) { equipSelect(li.dataset.eq); history.replaceState(null, '', '#equip/' + li.dataset.eq); return; }
     if (S.view !== 'assess') { var np = ev.target.closest('[data-act="newproj"]'); if (np) { newProject(); go('in1'); return; } var op = ev.target.closest('[data-open]'); if (op) { openProject(op.dataset.open); return; } }
-    if (ev.target.id === 'menuBtn') $('#tabs').classList.toggle('open');
+    if(ev.target.closest('#menuBtn'))$('#menuBtn').setAttribute('aria-expanded',String($('#tabs').classList.toggle('open')));
   });
   document.addEventListener('input', function (ev) {
     var id = ev.target.id, map = { refQ: ['ref', renderRefs], eqQ: ['eq', renderEquip], stdQ: ['std', renderStd], glQ: ['gl', renderGloss] };
-    if (map[id]) { S[map[id][0]].q = ev.target.value; map[id][1](); var i1 = $('#' + id); i1.focus(); i1.setSelectionRange(i1.value.length, i1.value.length); }
+    if(map[id]){S[map[id][0]].q=ev.target.value; map[id][1](true);}
   });
   document.addEventListener('change', function (ev) {
     var id = ev.target.id;
     if (id === 'refKind') { S.ref.kind = ev.target.value; renderRefs(); } if (id === 'refType') { S.ref.type = ev.target.value; renderRefs(); }
-    if (id === 'eqSys') { S.eq.sys = ev.target.value; renderEquip(); } if (id === 'stdR') { S.std.r = ev.target.value; renderStd(); } if (id === 'stdA') { S.std.a = ev.target.value; renderStd(); }
+    if (id === 'eqSys') { S.eq.sys = ev.target.value; renderEquip(true); } if (id === 'stdR') { S.std.r = ev.target.value; renderStd(true); } if (id === 'stdA') { S.std.a = ev.target.value; renderStd(true); }
   });
-  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeModal(); });
+  document.addEventListener('keydown',function(ev){
+    if(ev.key==='Escape'){
+      closeModal();
+      if($('#tabs').classList.contains('open')){
+        $('#tabs').classList.remove('open');$('#menuBtn').setAttribute('aria-expanded','false');$('#menuBtn').focus();
+      }
+    }
+    if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches('.refcard[role="button"]')){
+      ev.preventDefault();ev.target.click();
+    }
+  });
   if (window.ResizeObserver) new ResizeObserver(fitTabs).observe($('.bar')); else window.addEventListener('resize', fitTabs);
   window.addEventListener('hashchange', function () {
     var hv = viewOf(location.hash);
-    if (S.view === 'assess' && S.dirty && hv !== 'assess') { var hh = location.hash; leaveAssess(hv, function () { history.replaceState(null, '', hh); var v2 = route(hh); freshView(v2); }); return; }
+    if (S.view === 'assess' && S.dirty && hv !== 'assess') { var hh = location.hash; leaveAssess(hv, function () { history.replaceState(null, '', hh); navTo(hh.slice(1)); }); return; }
     var v = route(location.hash);
     if (v === 'assess') { go(S.asub); return; }
     if (v === 'equip') renderEquip();
@@ -1397,7 +1497,7 @@
   /* bridge used by the Project Technology Simulation (assets/js/techcard.js) */
   window.DCApp = {
     activeInput: function () { return hasProj() ? JSON.parse(JSON.stringify(inp())) : null; }, activeName: function () { return hasProj() ? active().name : ''; },
-    openEquipment: function (id) { S.eq.sel = id; S.eqTab = 'eq'; S.eq.q = ''; S.eq.sys = 'all'; renderEquip(); show('equip'); },
+    openEquipment: function(id){leaveAssess('equip',function(){navTo('equip/'+id);});},
     setLang: function (l) { I18N.set(l); renderAll(); }, show: function (v) { if (v === 'assess') go(S.asub); else show(v); }
   };
   /* unsaved changes are kept as a draft, so the browser only warns when they cannot be kept (storage full, or the workspace was saved in another tab since) */
