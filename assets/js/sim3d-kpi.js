@@ -28,22 +28,24 @@
     rpdu: { k: 'rack gpurack rackdoor rackopen pdu busway', w: 'bus',
       t: ['Rack PDU outlets feed the server power supplies. For category 3, sum the kWh delivered to the IT inputs on every feed. Check for non-IT loads and strip losses.', '机架PDU插座连接服务器电源。类别3汇总各路送达IT输入端的电量，核对非IT负荷与配电条损耗。'],
       alt: ['AC feeds enter the rack power shelves. Rectifiers supply a DC busbar, then the compute and switch trays. For category 3, verify the IT input boundary before using shelf telemetry.', '交流电进入机架电源架，经整流送到直流母排，再供计算与交换托盘。类别3采用电源架遥测前须核实IT设备输入边界。'] },
-    cool: { s: 'chiller reject coil', up: 1.3, k: 'chiller pump cwp tower crah cdu dry', w: 'chw cw refr', n: ['Cooling electricity', '制冷用电'],
-      t: ['Electricity of chillers, pumps, towers, air units and CDUs. CER divides the heat removed by this energy.', '冷机、水泵、冷却塔、空调末端及CDU的用电。CER为排出热量除以该电量。'] },
-    heat: { s: 'pumps exchange coil', up: 1.2, o: 'pump', k: 'pipes pump cdu crah tcs manifold', w: 'chw fw tcs', n: ['Heat removed', '排出热量'],
-      t: ['Flow and two temperatures give the heat taken out of the halls, for CER.', '由流量及供回温度得出从机房排出的热量，用于CER。'] },
-    water: { a: 'makeup fire', s: 'pump', d: 22, k: 'makeup fire wtreat', w: 'mkp', n: ['Water intake', '总进水'],
-      t: ['All water that enters the site. WUE divides it by the IT energy.', '进入场区的全部用水。WUE为该水量除以IT电量。'] },
-    makeup: { s: 'reject', up: 3, k: 'tower wtreat makeup dry cwp', w: 'cw mkp plume', n: ['Make-up and blowdown', '补水及排污'],
-      t: ['Evaporation and blowdown are most of the water use of the site.', '蒸发与排污占场区用水的大部分。'], t2: ['Closed water loops need little water. This meter shows a leak early.', '闭式水环路用水很少，该表可及早发现泄漏。'] },
-    reuse: { a: 'wtreat fire', d: 22, k: 'wtreat makeup', n: ['Reused water', '回用水'],
-      t: ['Water passed on for reuse outside the site. WUE category 2 deducts it.', '外送场外回用的水量，WUE类别2将其扣除。'] },
+    cool: { k:'lv chiller pump cwp tower crah cdu dry', w:'txlv chw cw refr', n:['Cooling electricity','制冷用电'],
+      t:['The cooling switchboard supplies motor drives and equipment. Add the electrical kWh of the operating cooling units, pumps, fans and controls once. Include dedicated feeds in other rooms.', '冷却配电柜向驱动器和设备供电。汇总运行中制冷机组、水泵、风机和控制系统的电量，计入其他房间的专用回路，避免重复。'] },
+    heat: { k:'pipes pump cdu crah tcs manifold', w:'chw fw tcs', n:['Heat removed','排出热量'],
+      t:['The flow sensor and paired supply and return probes feed a thermal integrator. It accumulates mass flow × fluid heat capacity × temperature rise over time. Count each heat path once, including separate liquid loops.', '流量计与配对供回水温度探头接至热量积算仪。将质量流量、流体比热容与温升的乘积按时间积分。独立液冷环路也要计入，每条热路径仅统计一次。'],
+      air:['The air sensors measure flow, temperature and humidity. Use mass flow times the return-to-supply enthalpy difference over time. A temperature difference alone misses latent heat.', '传感器测量风量、温度和湿度。将质量流量与回风、送风焓差的乘积按时间积分。只用温差会漏计潜热。'] },
+    water: { k:'makeup wtreat', w:'mkp', n:['Water intake','总进水'],
+      t:['Add each external supply once, including collected rainwater. Divide the total m³ by the IT MWh over the same period. Buried water routes are shown at grade.', '各路外部进水（含收集雨水）只计一次。总进水量（m³）除以同期IT电量（MWh）。埋管投影至地表。'] },
+    makeup: { k:'tower wtreat makeup dry cwp', w:'mkp cw', n:['Make-up and discharge','补水与排污'],
+      t:['Blue supplies treated make-up water. Orange follows discharge to the drain. Check both volumes against evaporation and other losses. The inlet already includes make-up water.', '蓝线为处理后的补水，橙线为排污至排水口。对照蒸发量与其他损失核查两项水量。总进水已包含补水。'],
+      t2:['Dry coolers recirculate fluid in a closed loop. The fill connection is normally isolated. Check any recurring additions for service use or leakage. There is no normal tower blowdown.', '干冷器在闭式环路中循环冷却液。补水接口通常隔离，若频繁补水应核查检修用水或泄漏。无冷却塔常规排污。'] },
+    reuse: {k:'wtreat makeup',w:'mkp',n:['Reuse export','外送回用水'],
+      t:['Use the export meter only for eligible non-industrial reuse outside the site in WUE category 2. Internal recirculation and ordinary discharge do not qualify.', 'WUE类别2仅抵扣经计量且符合条件的场外非工业回用水量。场内循环及一般排水不可抵扣。'] },
     erf: { a: 'phe pipes', s: 'pumps exchange', d: 20, k: 'phe pipes pump', n: ['Heat to a neighbour', '外送热量'],
       t: ['Heat given to a neighbour is metered where it leaves the site, for ERF.', '外送热量在离开场区处计量，用于ERF。'] },
     fuel: { a: 'fuel', d: 22, k: 'fuel gen', n: ['Generator fuel', '发电机燃油'],
       t: ['The diesel burnt gives the generator emissions in CUE category 2.', '柴油消耗量给出CUE类别2中的发电机排放。'] },
-    refr: { a: 'chiller crah', s: 'chiller coil', d: 18, k: 'chiller crah', w: 'refr', n: ['Refrigerant top-ups', '冷媒加注'],
-      t: ['Each top-up is weighed. The leaks count in CUE category 2.', '每次加注均称重记录，泄漏量计入CUE类别2。'] },
+    refr: { k:'chiller crah', w:'refr', n:['Refrigerant log','制冷剂台账'],
+      t:['Record mass added and recovered by unit and refrigerant type. Reconcile the service log with stock and equipment charge changes before converting estimated releases to CO₂e. A top-up alone does not measure a leak.', '按设备和制冷剂品种记录加注与回收质量，核对库存和设备充注量变化，估算实际排放量后折算CO₂e。加注量不能直接代表泄漏量。'] },
     wx: { d: 17, k: 'office', n: ['Weather station', '气象站'],
       t: ['Outdoor temperature and humidity explain a good or a bad month. Guarantee tests are corrected with them.', '室外温湿度用于解释各月指标的高低，并用于修正保证值试验。'] }
   };
@@ -119,6 +121,15 @@
           roof:false,k:set(q.k),w:set(q.w),location:at,views:views,calc:calc});
         return;
       }
+      var list=(S.instruments||[]).filter(function(a){return a.id===r.id;});
+      var instr=list.find(function(a){return a.b===B&&a.f===LV;})||list.find(function(a){return a.b===B;})||list[0];
+      if(instr){
+        var dry=r.id==='makeup'&&!instr.details.wet;
+        out.push({id:r.id,pt:r.pt,n:r.n,dev:r.dev,it:r.use==='it',name:dry?r.name:q.n,
+          text:dry?q.t2:r.id==='heat'&&!instr.details.water?q.air:q.t,p:instr.p,f:instr.f,m:LM[instr.L]||LM.site,cam:instr.cam,
+          roof:instr.L==='roof',k:set(q.k),w:set(q.w),instrument:instr,placements:list,calc:calc});
+        return;
+      }
       var st = stopAt(S, q.s, B, LV), an = anchorAt(S, q.a, B), p, f = 0, m = LM.site, cam;
       if (r.id === 'wx') { if (!wx) return; p = [wx[0], wx[1] + 3.3, wx[2]]; f = wx[3]; }
       else if (r.id === 'pv') { if (!wx) return; p = [wx[0], wx[1] + .9, wx[2] - 5]; f = wx[3]; }
@@ -131,11 +142,17 @@
       cam = st && flat(st.t, p) < st.d * .55 ? st : { t: [p[0], Math.max(.8, p[1] - 1.4), p[2]], d: q.d || 20, yaw: .64, pit: .5, f: f && m === LM.int ? f : -1 };
       cam = free(S, p, cam, B);
       out.push({ calc:calc, id: r.id, pt: r.pt, n: r.n, dev: r.dev, it: r.use === 'it', name: r.id === 'dist' ? r.name : q.n,
-        text: r.id === 'makeup' && !(R.me.ctN || R.me.iecN) ? q.t2 : q.t, p: p, f: f, m: m, cam: cam, roof: p[1] > S.meta.BH + .4, k: set(q.k), w: set(q.w) });
+        text: q.t, p: p, f: f, m: m, cam: cam, roof: p[1] > S.meta.BH + .4, k: set(q.k), w: set(q.w) });
     });
     return out;
   }
 
+  // A letter can cover balancing and diagnostic instruments as well as primary readings.
+  function usedBy(kpi,point){
+    if(kpi.id==='WUE_1'&&point.pt==='H')return point.id==='water';
+    if(point.id==='bess')return false;
+    return kpi.l.indexOf(point.pt)>=0;
+  }
   /* KPI tiles: value, formula in the letters of the points, letters it needs */
   function values(c) {
     var k = Q.compute(c.R), X = { 1: 'C', 2: 'D', 3: 'E' }[k.cat], out = [
@@ -166,7 +183,27 @@
         out+='<b>'+ident+' · '+te(a.type)+'</b>';
       }
     }
+    if(p.instrument){
+      var where=p.instrument;
+      if(where.b>=0&&p.placements.length>1){
+        out+='<select class="tc3-meter-place" data-kpi-unit aria-label="'+te(['Meter location','测点位置'])+'">'+p.placements.map(function(site,i){
+          return '<option value="'+i+'"'+(site===where?' selected':'')+'>'+te(['Building ','楼栋 '])+(site.b+1)+(site.L==='int'?te([' · Floor ',' · 楼层 '])+(site.f+1):'')+'</option>';
+        }).join('')+'</select>';
+      }
+      if(p.id==='water'||p.id==='reuse')out+='<b>'+te(['Site estimate','全场估算'])+' · '+F(k.water*(p.id==='reuse'?k.wrf:1),1)+' '+te(['m³/year','m³/年'])+'</b>';
+      if(p.id==='makeup')out+='<b>'+te(['H · Submeter only','H · 仅作分表'])+'</b>';
+      if(p.id==='cool'||p.id==='heat'){
+        out+='<b>'+te(['Site estimate','全场估算'])+' · '+F(p.id==='heat'?k.heat:k.eCool)+' '+te(p.id==='heat'?['MWh thermal/year','MWh热量/年']:['MWh electric/year','MWh电量/年'])+'</b>';
+      }
+      if(p.id==='refr')out+='<b>'+te(['Site estimate','全场估算'])+' · '+F(k.refT,1)+' t CO₂e/'+te(['year','年'])+'</b>';
+    }
     out+='<span>'+te(p.text)+'</span>';
+    if(p.id==='makeup'||p.id==='reuse')out+='<button type="button" data-kp3="water">'+te(['View site inlet','查看总进水'])+' →</button>';
+    if(p.id==='makeup'&&p.instrument&&p.instrument.details.wet)out+='<a class="tc3-meter-ref" href="https://www.energy.gov/cmei/femp/best-management-practice-10-cooling-tower-management" target="_blank" rel="noopener">DOE · '+te(['Cooling water balance','冷却水平衡'])+' ↗</a>';
+    if(p.id==='heat'||p.id==='cool'){
+      out+='<small>CER = G ÷ F = '+F(k.cer,2)+'</small><button type="button" data-kp3="'+(p.id==='heat'?'cool':'heat')+'">'+te(p.id==='heat'?['F · Cooling power','F · 制冷用电']:['G · Thermal measurement','G · 热量计量'])+' →</button>';
+      if(p.id==='heat')out+='<a class="tc3-meter-ref" target="_blank" rel="noopener" href="https://www.energy.gov/sites/default/files/2025-09/femp_mv_5_0_data-center-addendum_092025.pdf#page=44">DOE · '+te(['Metering guidance','计量指南'])+' ↗</a>';
+    }
     if(cat){
       out+='<nav class="tc3-meter-steps" aria-label="'+te(['Power path','供电路径'])+'">'+['ups','dist','rpdu'].map(function(id,i){
         var name=['C · UPS',te(['D · Row','D · 列配电']),te(['E · Rack','E · 机柜'])][i];
@@ -190,7 +227,7 @@
       (kv ? '<div class="tc3-kf"><b>' + Q.sub(kv.id) + ' = ' + te(kv.f) + '</b><span>' + te(kv.t) + (kv.u ? ' ' + te(['Unit: ', '单位：']) + kv.u + '.' : '') + '</span></div>' :
         '<p class="tc3-in-i">' + te(['Design estimates at ' + F(st.vals.load) + ' % IT load. Choose a KPI to see its meters, or a meter to go there.', 'IT负载' + F(st.vals.load) + '%时的设计估算。选择指标可查看所用测点，选择测点可前往其位置。']) + '</p>') +
       '<ol class="tc3-in-s tc3-ks">' + st.pts.map(function (p) {
-        var on = p.id === st.id, off = kv && kv.l.indexOf(p.pt) < 0;
+        var on = p.id === st.id, off = kv && !usedBy(kv,p);
         return '<li><button type="button" data-kp3="' + p.id + '" aria-expanded="' + on + '" class="' + (on ? 'on' : '') + (p.it ? ' it' : '') + (off ? ' off' : '') + '"><i>' + p.pt + '</i><span>' + te(p.name) + (p.it ? ' <u>' + te(['IT energy', 'IT电量']) + '</u>' : '') + '</span><em>× ' + F(p.n) + '</em></button>' +
           (on ? meterDetail(p) : '') + '</li>'; }).join('') + '</ol>' +
       (nb > 1 ? '<p class="tc3-in-i">' + te(['Select D or E to change buildings and floors. Quantities cover the entire site.', '选择D或E可切换楼栋与楼层，数量按全场统计。']) + '</p>' : '') +
@@ -228,5 +265,5 @@
     var h = document.querySelector('.tc3'); if (h) { var r = h.getBoundingClientRect(); g.scrollTo({ top: Math.max(0, r.top + g.pageYOffset - 130), behavior: 'smooth' }); }
   });
 
-  g.DC3DKpi = { points: points, values: values, panel: panel };
+  g.DC3DKpi = { points: points, values: values, panel: panel, usedBy: usedBy };
 })(window);

@@ -395,8 +395,8 @@
       S.count('pump', Math.min(nPm, half)); S.count('cwp', Math.max(0, nPm - half));
       /* supply and return headers along the annex at high level */
       var hx = x0 + .8, yS = hH - 1.6, yR = hH - 1;
-      S.pipe([[hx, yS, z0 + .8], [hx, yS, z1 - .8]], .3, { c: C.pipeS, L: 'int', k: 'pipes', m: M.insul, seg: 10, pick: 1 });
-      S.pipe([[hx + .9, yR, z0 + .8], [hx + .9, yR, z1 - .8]], .3, { c: C.pipeR, L: 'int', k: 'pipes', m: M.insul, seg: 10 });
+      S.pipe([[hx, yS, z0 + 1.77], [hx, yS, z1 - .8]], .3, { c: C.pipeS, L: 'int', k: 'pipes', m: M.insul, seg: 10, pick: 1 });
+      S.pipe([[hx + .9, yR, z0 + 1.77], [hx + .9, yR, z1 - .8]], .3, { c: C.pipeR, L: 'int', k: 'pipes', m: M.insul, seg: 10 });
       if (!m.b) S.anchor('pipes', [hx, yS + .3, z0 + BW / 2], 0, 'int', 2);
       if (pl.wcc && nCh) { var pz2 = z1 - 3.4; S.box(x0 + 1.4, .15, pz2, x0 + 2.6, 2.4, pz2 + 1.1, { c: C.dry, L: 'int', k: 'phe', m: M.fins, pick: 1 }); S.box(x0 + 3.2, .15, pz2, x0 + 4.4, 2.4, pz2 + 1.1, { c: C.dry, L: 'int', k: 'phe', m: M.fins, pick: 1 }); if (!m.b) S.anchor('phe', [x0 + 2, 2.4, pz2 + .5], 0, 'int', 1); }
       out.hx = hx; out.yS = yS; out.yR = yR; out.x0 = x0; out.x1 = x1;
@@ -604,6 +604,7 @@
     /* ============================================================ every process in 3D, in every building: pipes, cables, fibre, fire mains, flows, tags, particles */
     SYS.systems(X);
     g.DCDetail.build(X);
+    g.DC3DUtilities.build(X);
     g.DC3DFire.build(X);
     if (g.DC3DRack) g.DC3DRack.build(X);
     if (g.DC3DLife) g.DC3DLife.actors(X);

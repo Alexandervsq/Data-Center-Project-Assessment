@@ -580,6 +580,8 @@
     return Object.keys(OPEN_SIDES).join('.');
   }
   function maskFn(Ly) {
+    if(Ly==='plantRoom')return !!(MODE===2&&KPI&&KPI.q&&KPI.q.instrument&&KPI.q.instrument.details.plant);
+    if(Ly==='utilityMain')return !INSIDE&&(KPI?KPI.q&&['water','makeup','reuse'].indexOf(KPI.id)>=0:onlyFlow()==='water'||!!(LIT&&LIT[SCN.gid.mkp]));
     if(Ly==='fireMain')return !INSIDE&&!KPI&&(TOUR==='ringMain'||onlyFlow()==='fire'||!!fireStep(FLOWK));
     if(Ly==='pumpLid')return MODE===2&&TOUR==='pump'&&eye(CAM)[1]<4.23;
     if(Ly&&Ly.slice(0,8)==='fireZone')return Ly==='fireZone'+BUILD+'-'+LEVEL;
@@ -610,7 +612,7 @@
     roofRule(); kindStates(); groupStates();
     var sv = SHV, R = cl(CAM.d * .9, 30, 1600), moved = !sv || Math.hypot(sv.c[0] - CAM.t[0], sv.c[2] - CAM.t[2]) > sv.R * .12 || Math.abs(sv.R - R) > sv.R * .15 || sv.exp !== EXP || sv.mode !== MODE || sv.scn !== SCN;
     var F0 = { cut: CUT, VP: VP, E: e, X: EXP, S: ST4, G: GST, T: TIME, sun: SUN, mask: maskFn };
-    var covered=ROOFOFF+'-'+maskFn('nocLid')+'-'+maskFn('hallLid')+'-'+stationVisibility(e)+'-'+maskFn('txCore')+'-'+maskFn('relayLid')+'-'+maskFn('fireMain')+'-'+maskFn('pumpLid');
+    var covered=ROOFOFF+'-'+maskFn('nocLid')+'-'+maskFn('hallLid')+'-'+stationVisibility(e)+'-'+maskFn('txCore')+'-'+maskFn('relayLid')+'-'+maskFn('fireMain')+'-'+maskFn('pumpLid')+'-'+maskFn('utilityMain')+'-'+maskFn('plantRoom');
     if(!sv||sv.covered!==covered||sv.cut!==CUT)moved=true;
     if (moved && !LITE) { SHV = shadowView(); SHV.covered=covered;SHV.cut=CUT;SHV.exp = EXP; SHV.mode = MODE; SHV.scn = SCN; F0.LVP = SHV.LVP; RD.shadow(F0); }
     var shOn = !LITE && !!SHV;
@@ -772,6 +774,14 @@
       if(MENU&&!ev.target.closest('.tc3-layer-list,.tc3-layers,[data-t3=flow]')){MENU=false;layerUI();}
     });
     HOST.addEventListener('change',function(ev){
+      if(ev.target.hasAttribute('data-kpi-unit')&&KPI&&KPI.q){
+        var unit=KPI.q.placements[+ev.target.value];if(!unit)return;
+        if(BUILD!==unit.b||unit.L==='int'&&LEVEL!==unit.f)METER_LOC='';
+        BUILD=unit.b;if(unit.L==='int')LEVEL=unit.f;
+        kpiGo(KPI.id,KPI.kpi,true);
+        var field=HOST.querySelector('[data-kpi-unit]');if(field)field.focus({preventScroll:true});
+        return;
+      }
       if(ev.target.hasAttribute('data-kpi-level')&&KPI){
         var loc=SCN.meterViews[ev.target.value];if(!loc)return;
         BUILD=loc.b; LEVEL=loc.f; METER_LOC=loc.key;
@@ -1046,7 +1056,7 @@
   function labelList() {
     if(KPI){
       var kv=KPI.kpi&&KPI.vals.find(function(v){return v.id===KPI.kpi;});
-      return KPI.pts.filter(function(q){return (q.m&MODE)&&q.f<=CUT&&(q.id===KPI.id||(!KPI.q||!KPI.q.location)&&(!kv||kv.l.indexOf(q.pt)>=0)&&
+      return KPI.pts.filter(function(q){return (q.m&MODE)&&q.f<=CUT&&(q.id===KPI.id||(!KPI.q||!KPI.q.cam.local)&&(!kv||g.DC3DKpi.usedBy(kv,q))&&
           (!KPI.q||Math.hypot(q.p[0]-KPI.q.p[0],q.p[1]-KPI.q.p[1],q.p[2]-KPI.q.p[2])<KPI.q.cam.d*.42));})   /* close to a meter only its neighbours are named */
         .map(function(q){return {key:'',kind:'kpi',nm:q.name,kp:q.id,no:q.pt,it:q.it,on:q.id===KPI.id,a:{f:q.f,p:q.p}};});
     }
@@ -1224,7 +1234,7 @@
   /* tags along the lit flows: what goes in and what comes out at each piece of equipment */
   function tagsFrame(VP) {
     var box = HOST.querySelector('.tc3-tags'); if (!box) return;
-    if(!LIT||KPI&&KPI.q&&KPI.q.location||TOUR==='zoneMap'||TOUR==='annunciator'||GOAL&&GOAL.legs){if(TAGL.length)box.innerHTML='';TAGL=[];TAGSIG='';return;}
+    if(!LIT||KPI&&KPI.q&&KPI.q.cam.local||TOUR==='zoneMap'||TOUR==='annunciator'||GOAL&&GOAL.legs){if(TAGL.length)box.innerHTML='';TAGL=[];TAGSIG='';return;}
     var sig = !RACKOPEN && FLOWS && SCN && SCN.tags ? Object.keys(LIT).join(',') + '|' + TOUR + '|' + lang() + '|' + SIG : '';
     if (sig !== TAGSIG) {
       TAGSIG = sig; TAGL = [];
@@ -1538,8 +1548,8 @@
     var K = { id: null, kpi: null, pts: g.DC3DKpi.points(SCN, CTX, BUILD, LEVEL, METER_LOC), vals: g.DC3DKpi.values(CTX), k: null }, kv, q;
     K.it = (K.pts.find(function (p) { return p.it; }) || {}).id;
     kv = K.vals.find(function (v) { return v.id === kpi; }); q = K.pts.find(function (p) { return p.id === id; });
-    if (kv) K.kpi = kv.id; if (q) { K.id = q.id; if (kv && kv.l.indexOf(q.pt) < 0) K.kpi = null; }
-    if (q) K.k = q.k; else if (kv) { K.k = {}; K.pts.forEach(function (p) { if (kv.l.indexOf(p.pt) >= 0) for (var x in p.k) K.k[x] = 1; }); }
+    if (kv) K.kpi = kv.id; if (q) { K.id = q.id; if (kv && !g.DC3DKpi.usedBy(kv,q)) K.kpi = null; }
+    if (q) K.k = q.k; else if (kv) { K.k = {}; K.pts.forEach(function (p) { if (g.DC3DKpi.usedBy(kv,p)) for (var x in p.k) K.k[x] = 1; }); }
     K.q = q || null; return K;
   }
   /* the part of the picture that the buttons and the panel leave free: [x0, y0, x1, y1] in canvas units. The panel stands beside
@@ -1632,7 +1642,7 @@
   /* ================================================================ API */
   function sigOf(c) {
     var R = c.R, el = R.el || {}, me = R.me || {}, cap = R.cap || {}, sp = R.sp || {}, hv = el.hv || {}, p = c.p || {};
-    return JSON.stringify([p.hdPlat,p.stdPlat,p.cabinet,p.rackU,p.raised,me.cp,me.model&&me.model.cws,p.floors, p.rackW, p.rackD, p.prefab, p.battery, p.siteArea, p.phases, p.type, cap.racks, cap.hdR, cap.stdR, cap.itMW, el.useBusway,el.feedsPerRack,el.bwA,el.bwHdA,el.rowsHd, el.rowsStd, el.rowHd, el.rowStd, el.genTotal, el.genSize, el.txTotal, el.txSize,
+    return JSON.stringify([p.tier,p.waterReuse,p.erfPct,p.pvKWp,p.hdPlat,p.stdPlat,p.cabinet,p.rackU,p.raised,me.cp,me.model&&me.model.cws,p.floors, p.rackW, p.rackD, p.prefab, p.battery, p.siteArea, p.phases, p.type, cap.racks, cap.hdR, cap.stdR, cap.itMW, el.useBusway,el.feedsPerRack,el.bwA,el.bwHdA,el.rowsHd, el.rowsStd, el.rowHd, el.rowStd, el.genTotal, el.genSize, el.txTotal, el.txSize,
       el.upsTotal, el.tanks, el.tankSize, el.bess && el.bess.containers, hv.kv, hv.circ, hv.ht && hv.ht.total, hv.ibt && hv.ibt.total, hv.mv && hv.mv.boards, sp.halls, sp.gfa, sp.elecRoom, sp.mechRoom, sp.siteNeed, sp.floorLoad,
       R.cool && R.cool.tech, R.cool && R.cool.airTech, me.chN, me.chR, me.chSize, me.ctN, me.ctR, me.dcN, me.dcR, me.cduN, me.cduR, me.cracN, me.cracR, me.iecN, me.iecR, me.term && [me.term.id, me.term.n, me.term.r], me.tesM3, me.pumps, R.fs && R.fs.gasZones]);
   }

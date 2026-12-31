@@ -115,11 +115,12 @@
     if (k.loop) add('G', ['Chilled-water and warm-water loops', '冷冻水及温水环路'], HEAT, (me.chN ? me.chN + me.chR : 0) + (me.cduN ? halls : 0) + (me.chN ? halls : 0), 'CER', ['ME-23'], 'req', 'heat');
     else add('G', ['Supply and return air of the cooling units', '制冷机组送回风'], ['air flow and temperature sensors', '风量及温度传感器'], Math.max(1, (me.cracN ? me.cracN + me.cracR : 0) + (me.iecN ? me.iecN + me.iecR : 0)), 'CER', ['MC-04'], 'opt', 'heat');
     add('H', ['Site water intake', '总进水'], WAT, R.p.tier >= 3 ? 2 : 1, 'WUE', ['ME-19'], 'req', 'water');
-    if (me.ctN || me.dcN || me.iecN) add('H', ['Make-up and blowdown of the heat rejection plant', '散热设备补水及排污'], WAT, 2 * Math.max(1, Math.ceil(((me.ctN || 0) + (me.ctR || 0) + (me.dcN || 0) + (me.iecN || 0)) / 6)), 'WUE', ['ME-23'], 'req', 'makeup');
+    if (me.ctN || me.iecN) add('H', ['Make-up and discharge at wet cooling equipment', '湿式散热设备补水与排污'], WAT, 2 * Math.max(1, Math.ceil(((me.ctN || 0) + (me.ctR || 0) + (me.iecN || 0) + (me.iecR || 0)) / 6)), 'WUE check', ['ME-23'], 'opt', 'makeup');
+    else if(me.dcN) add('H', ['Closed loop fill check', '闭式环路补水核查'], WAT, Math.max(1,Math.ceil(((me.dcN||0)+(me.dcR||0))/6)), 'WUE check', ['ME-23'], 'opt', 'makeup');
     if (k.wrf > 0) add('H', ['Water passed on for reuse', '外送回用水'], WAT, 1, 'WUE_2', ['ME-19'], 'req', 'reuse');
     if (k.erf > 0) add('J', ['Heat handed over at the boundary', '边界处外送热量'], HEAT, 1, 'ERF', ['ME-23', 'ME-05'], 'req', 'erf');
     add('K', ['Generator fuel supply', '发电机供油'], ['fuel flow meter', '燃油流量计'], el.tanks, 'CUE_2', ['EL-06'], 'req', 'fuel');
-    add('K', ['Refrigerant log', '冷媒台账'], ['weights at each top-up', '每次加注称重记录'], 1, 'CUE_2', ['ME-23'], 'req', 'refr');
+    if(me.chN||me.cracN)add('K', ['Refrigerant log', '冷媒台账'], ['charge and recovery mass log', '加注与回收质量记录'], 1, 'CUE_2', ['ME-23'], 'req', 'refr');
     add('L', ['Weather station: temperature and humidity', '气象站：温度及湿度'], ['± 0.2 K, ± 2 % RH', '±0.2 K，±2% RH'], 1, 'PUE | CER', ['MC-04'], 'req', 'wx');
     return out;
   }

@@ -233,7 +233,7 @@
     var cp = me.cp || { chws: 14, chwDT: 8, airDT: 12, twAppr: 4 }, model = me.model || {}, wb = (R.L && R.L.wb) || 28, cws = model.cws || (wb + (cp.twAppr || 4));
     var tS = F1(cp.chws, 0), tR = F1(cp.chws + cp.chwDT, 0), aS = 24, aR = F1(24 + cp.airDT, 0);
     var gTx = GR('txlv'), gLU = GR('lvups'), gBus = GR('bus'), gUB = GR('upsbat'), gGen = GR('gen'), gFuel = GR('fuel'), gCHW = GR('chw'), gCW = GR('cw'), gFW = GR('fw'), gTCS = GR('tcs');
-    var gTES = GR('tes'), gPHE = GR('phe'), gMKP = GR('mkp'), gFib = GR('fibre'), gFib2 = GR('fibre2'), gSec = GR('sec');
+    var gTES = GR('tes'), gPHE = GR('phe'), gFib = GR('fibre'), gFib2 = GR('fibre2'), gSec = GR('sec');
     var gMon = GR('mon'), gAir = GR('air'), gPl = GR('plume'), gWm = GR('warm'), gEx = GR('exhaust'), gRf = GR('refr');
     var IN = function (fl) { return { L: 'int', f: fl }; }, SP = { L: 'span', f: 0 };
     function o2(b, k) { return { L: b.L, f: b.f, k: k }; }
@@ -407,7 +407,7 @@
           }
           if (info.east.tes) { var te = info.east.tes; S.pipe([[te[0], 1.2, te[1]], [A0.x1 + .5, 1.2, te[1]]], .2, { c: C.pipeS, L: 'site', k: 'tes', m: M.insul }); S.flow(gTES, [[te[0], 1.2, te[1]], [A0.x1 + .5, 1.2, te[1]], [A0.x1 - .5, srcY, te[1]], [srcX, srcY, te[1]]], .2, FC.chws, { L: 'site', f: 0, k: 'tes' }); if (full) S.tag(gTES, [te[0], pl.tesH + 2, te[1]], T('Stored chilled water carries the load while chillers restart', '蓄冷水在冷机重启期间承担负荷')); }
           if (pl.wcc) S.flow(gPHE, [[A0.x0 + 2, 2.4, z0 + BW - 3], [A0.x0 + 2, srcY, z0 + BW - 3], [srcX, srcY, z0 + BW - 3]], .14, FC.chws, { L: 'int', f: 0, k: 'phe' });
-          if (info.east.mkp && pl.wcc && tw.length) { var mk = info.east.mkp, tw2 = tw[0]; S.pipe([[mk[0], 3.8, mk[1]], [mk[0], BH + .8, mk[1]], [tw2.x + tw2.w, BH + .8, mk[1]], [tw2.x + tw2.w, BH + .8, tw2.z + tw2.d / 2]], .08, { c: C.pipeG, L: 'site', k: 'makeup' }); S.flow(gMKP, [[mk[0], 3.8, mk[1]], [mk[0], BH + .8, mk[1]], [tw2.x + tw2.w, BH + .8, mk[1]], [tw2.x + tw2.w, BH + .8, tw2.z + tw2.d / 2]], .1, FC.mkp, o2(SP, 'makeup')); }
+          // Water intake, wet plant make-up and metered discharge share the utility model.
         }
       }
       // One paired riser per building. All cooler banks and every CDU connect to it.

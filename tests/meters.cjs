@@ -22,31 +22,66 @@ function crosses(a,b,c,o,d){
   const r=dot(v,z)/det;
   return r>0.001&&r<.999;
 }
-function sightline(s,cam,targets,name,rack){
+function sightline(s,cam,targets,name,rack,display=182){
   const o=eye(cam),rays=targets.map(t=>sub(t,o));
   const low=o.map((v,i)=>Math.min(v,...targets.map(t=>t[i]))-.006),high=o.map((v,i)=>Math.max(v,...targets.map(t=>t[i]))+.006);
   let found=false;
   for(const buf of Object.values(s.ch)){
-    if(buf.type!=='main'||buf.tr||!['int','hallLid','site','casework','span'].includes(buf.L)||buf.L==='casework'&&!rack)continue;
+    if(cam.f<0&&buf.L==='hallLid'||cam.f>=0&&buf.L==='roof'||buf.type!=='main'||buf.tr||!['int','hallLid','site','casework','span','utilityMain','roof','plantRoom'].includes(buf.L)||buf.L==='casework'&&!rack)continue;
     const {ix,u8,f}=buf,xyz=i=>[f[i],f[i+1],f[i+2]];
     triangles:for(let t=0;t<buf.ni;t+=3){
       const i=ix[t]*10,j=ix[t+1]*10,k=ix[t+2]*10;
       for(let a=0;a<3;a++)if(f[i+a]<low[a]&&f[j+a]<low[a]&&f[k+a]<low[a]||f[i+a]>high[a]&&f[j+a]>high[a]&&f[k+a]>high[a])continue triangles;
       const byte=i*4;
-      if(u8[byte+37]>cam.f)continue;
+      if(cam.f>=0&&u8[byte+37]>cam.f)continue;
       if(rack&&(u8[byte+39]&4))continue; // Selected cabinet replaces the low-detail rack skin.
-      if(u8[byte+38]===182)found=true;
+      if(u8[byte+38]===display)found=true;
       for(const d of rays)assert.ok(!crosses(xyz(i),xyz(j),xyz(k),o,d),name+' blocked by '+buf.L+' '+DC3DGeo.KIND[u8[byte+36]]+' '+xyz(i));
     }
   }
   // Each meter should have a real physical instrument in front of its camera.
   assert.ok(found,name+' missing instrument');
 }
-let count=0;
+let count=0,instruments=0;
 function check(r){
   const ctx=DCPropose.resolve(structuredClone(r.input)),plan=DCLayout.designPlan(ctx),s=DC3DSite.build(ctx,plan);
   const {el}=ctx.R, it=DCKPI.meters(ctx.R).filter(q=>q.use==='it');
   assert.equal(it.length,1);
+  const water=DC3DKpi.points(s,ctx,0,0).filter(q=>q.pt==='H');
+  const WUE=DC3DKpi.values(ctx).find(q=>q.id==='WUE_1');
+  assert.deepEqual(water.filter(q=>DC3DKpi.usedBy(WUE,q)).map(q=>q.id),['water']);
+  assert.equal(s.services.intake.length,water.find(q=>q.id==='water').n);
+  assert.ok(water.every(q=>q.instrument&&q.instrument.kind!=='fire'));
+  assert.equal(s.services.branches.length,plan.b);
+  const meters=DCKPI.meters(ctx.R), pts=DC3DKpi.points(s,ctx,0,0);
+  for(const id of ['heat','cool','refr','water','makeup','reuse']){
+    const planned=meters.find(p=>p.id===id), view=pts.find(p=>p.id===id);
+    assert.equal(!!view,!!planned,r.id+' '+id+' meter schedule');
+    if(view)assert.ok(view.instrument,r.id+' '+id+' mounted');
+  }
+  if(plan.G.air==='ACCH'){
+    assert.equal(s.services.evaporators.length,(ctx.R.me.chN||0)+(ctx.R.me.chR||0));
+    for(const ev of s.services.evaporators){
+      assert.ok(ev.inlet[0][1]>ev.outlet.at(-1)[1]);
+      assert.ok(ev.inlet.every(pt=>pt.every(Number.isFinite)));
+      assert.ok(ev.outlet.every(pt=>pt.every(Number.isFinite)));
+    }
+  }
+  const wet=ctx.R.me.ctN||ctx.R.me.iecN;
+  assert.equal(!!s.services.reuse,ctx.p.waterReuse>0);
+  for(const u of s.instruments){
+    sightline(s,u.cam,u.targets,r.id+' '+u.b+' '+u.id,false,u.details.display||190);
+    instruments+=u.targets.length;
+    if(u.id==='makeup')assert.equal(u.details.wet,!!wet);
+  }
+  for(const b of s.services.branches){
+    assert.equal(b.feed[0],b.source);assert.equal(b.feed.at(-1),b.service[0]);
+    if(!wet)assert.equal(b.branches.length,0);
+    for(const q of b.branches){
+      assert.ok(q.supply[0][1]>0&&q.drain.at(-1)[1]>0);
+      assert.notDeepEqual(q.supply.at(-1),q.drain[0]);
+    }
+  }
   assert.equal(Object.keys(s.meterViews).filter(k=>!k.endsWith('-alt')).length,new Set(s.cabinets.map(q=>q.mod+'-'+q.f)).size);
   for(const [key,at] of Object.entries(s.meterViews)){
     const label=r.id+' '+key, pts=DC3DKpi.points(s,ctx,at.b,at.f,key);
@@ -78,4 +113,8 @@ for(const tier of [1,3]){
   assert.equal(el.useBusway,false);assert.equal(el.feedsPerRack,tier===1?1:2);
 }
 check({id:'Extra floor',input:{...refs[6].input,floors:3,ov:{floors:true}}});
+for(const cooling of ['DX','IEC']){
+  check({id:cooling,input:{...edge,cooling,waterReuse:10,ov:{cooling:true,waterReuse:true}}});
+}
 console.log('PASS',count,'clear distribution and rack instrument sightlines');
+console.log('PASS',instruments,'clear utility instruments');

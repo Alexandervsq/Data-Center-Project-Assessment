@@ -136,13 +136,13 @@
       txt(i===5?ink:paper,label,96,96,126,167);
     });
     // Extra two columns keep the original atlas coordinates, including double-width dynamic signs.
-    ['FEED   A','FEED   B','kWh','TAP   A','TAP   B','AC   A','AC   B','AC   /   DC','IT   IN','DC   BUS'].forEach(function(v,j){
+    ['FEED   A','FEED   B','kWh','TAP   A','TAP   B','AC   A','AC   B','AC   /   DC','IT   IN','DC   BUS','m³','kWh th','L','kg','MCC','GEN','UPS','FILL','BLEED','ΔT'].forEach(function(v,j){
       var tint=j===0||j===3||j===5?'#f5b54b':j===1||j===4||j===6?'#61bafb':mint;
       plate(180+j,'#14232f');
-      if(j===2){
+      if(j===2||j>=10&&j<=13||j===19){
         fill('#475c65',5,4,182,184);fill('#0b1a21',10,10,172,172);
-        txt(paper,'ENERGY',84,31,20,128);disk(mint,161,29,5);
-        fill('#102e38',18,51,156,69);txt(mint,'kWh',96,86,52);
+        txt(paper,j===2||j===11?'ENERGY':j===19?'T1 / T2':'TOTAL',84,31,20,128);disk(mint,161,29,5);
+        fill('#102e38',18,51,156,69);txt(mint,v,96,86,52);
         for(var i=0;i<4;i++){disk('#879a9f',40+i*37,149,12);disk('#273b45',40+i*37,149,9);}
       }else{
         fill(tint,0,0,8,192);fill(tint,184,0,8,192);txt(paper,v,96,97,105,153);
